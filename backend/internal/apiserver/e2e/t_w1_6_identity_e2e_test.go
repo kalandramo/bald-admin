@@ -111,7 +111,7 @@ func TestWave1_6_VerifyCredential(t *testing.T) {
 	}
 
 	// 错误密码 → valid=false（仍 200，业务结果）。
-	code, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
+	_, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
 		map[string]any{"identity_type": "EMAIL", "identifier": ident, "password": "wrong"})
 	_ = json.Unmarshal(raw, &vr)
 	if vr.Valid {
@@ -119,7 +119,7 @@ func TestWave1_6_VerifyCredential(t *testing.T) {
 	}
 
 	// 不存在的凭证 → valid=false（不报错）。
-	code, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
+	_, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
 		map[string]any{"identity_type": "EMAIL", "identifier": "nobody@x.com", "password": "x"})
 	_ = json.Unmarshal(raw, &vr)
 	if vr.Valid {

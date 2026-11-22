@@ -3,6 +3,7 @@ package gin
 
 import (
 	"errors"
+	"io"
 	"net/http"
 
 	gingonic "github.com/gin-gonic/gin"
@@ -102,7 +103,12 @@ func RegisterMessage(
 		var req struct {
 			UserID string `json:"user_id"`
 		}
-		_ = c.ShouldBindJSON(&req)
+		// user_id 可选——空 body 合法（ShouldBindJSON 返回 io.EOF）；
+		// 但格式错误的非空 body 不应静默吞掉，统一走 400 错误出口。
+		if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+			bindErr(c, err)
+			return
+		}
 		if err := biz.RevokeMessage(c.Request.Context(), c.Param("id"), req.UserID); err != nil {
 			writeMsgErr(c, err)
 			return

@@ -12,26 +12,9 @@ import (
 
 	"github.com/kalandramo/bald-admin/internal/apiserver"
 	filestore "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file/filestore"
-	auditlogd "github.com/kalandramo/bald-admin/internal/apiserver/domains/auditlogd"
 	authd "github.com/kalandramo/bald-admin/internal/apiserver/domains/authd"
-	cachemonitord "github.com/kalandramo/bald-admin/internal/apiserver/domains/cachemonitord"
-	dashboardd "github.com/kalandramo/bald-admin/internal/apiserver/domains/dashboardd"
-	dictd "github.com/kalandramo/bald-admin/internal/apiserver/domains/dictd"
-	filed "github.com/kalandramo/bald-admin/internal/apiserver/domains/filed"
-	identityd "github.com/kalandramo/bald-admin/internal/apiserver/domains/identityd"
-	languaged "github.com/kalandramo/bald-admin/internal/apiserver/domains/languaged"
-	menud "github.com/kalandramo/bald-admin/internal/apiserver/domains/menud"
-	messaged "github.com/kalandramo/bald-admin/internal/apiserver/domains/messaged"
-	mfad "github.com/kalandramo/bald-admin/internal/apiserver/domains/mfad"
-	orgd "github.com/kalandramo/bald-admin/internal/apiserver/domains/orgd"
 	permgroupd "github.com/kalandramo/bald-admin/internal/apiserver/domains/permgroupd"
-	permissiond "github.com/kalandramo/bald-admin/internal/apiserver/domains/permissiond"
-	pland "github.com/kalandramo/bald-admin/internal/apiserver/domains/pland"
-	portald "github.com/kalandramo/bald-admin/internal/apiserver/domains/portald"
-	secretd "github.com/kalandramo/bald-admin/internal/apiserver/domains/secretd"
 	taskd "github.com/kalandramo/bald-admin/internal/apiserver/domains/taskd"
-	tenantd "github.com/kalandramo/bald-admin/internal/apiserver/domains/tenantd"
-	userd "github.com/kalandramo/bald-admin/internal/apiserver/domains/userd"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	appauthz "github.com/kalandramo/bald-admin/internal/security/authz"
@@ -61,7 +44,6 @@ import (
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/middleware/bundle"
-	"github.com/kalandramo/bald/pkg/store"
 	nacoscontract "github.com/kalandramo/bald/registry/nacos/contract"
 	"github.com/kalandramo/bald/transport/asynq"
 	asynqcontract "github.com/kalandramo/bald/transport/asynq/contract"
@@ -150,130 +132,43 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 	// 而域有 Services」合成纯域回调，std server Provider 据此照常构建 gRPC 面，
 	// 拦截器链经 WithGRPCOptions（下方，业务声明保留）照常生效。gateway 转码
 	//（registerGateway）是独立声明，不受影响。
-	// AppSpec 声明的域的依赖登记：Domain 是包级声明值（生成物
-	// internal/bootstrap/domains.gen.go 直接引用），依赖经 getter 迟到取用本函数
-	// 作用域变量（repos/authenticator/authorizer/bizCache 的赋值点见下方
-	// BeforeStart）；先登记再收集选项，域 Wire 晚于 BeforeStart，届时读到已就绪实例。
-	tenantd.Setup(tenantd.Deps{
-		Store: func() *store.Store[authmodel.Tenant] { return repos.Tenant },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	userd.Setup(userd.Deps{
-		Store: func() *store.Store[authmodel.User] { return repos.User },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	secretd.Setup(secretd.Deps{
-		Store: func() *store.Store[authmodel.Secret] { return repos.Secret },
-		Cache: func() cache.Cache { return bizCache },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	menud.Setup(menud.Deps{
-		Store: func() *store.Store[authmodel.Menu] { return repos.Menu },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	permissiond.Setup(permissiond.Deps{
-		Store:       func() *store.Store[authmodel.Permission] { return repos.Permission },
-		PolicyStore: func() *store.Store[authmodel.RolePolicy] { return repos.RolePolicy },
-		Authn:       func() authn.Authenticator { return authenticator },
-		Authz:       func() authz.Authorizer { return authorizer },
-	})
-	dictd.Setup(dictd.Deps{
-		TypeStore:  func() *store.Store[authmodel.DictType] { return repos.DictType },
-		EntryStore: func() *store.Store[authmodel.DictEntry] { return repos.DictEntry },
-		Cache:      func() cache.Cache { return bizCache },
-		Authn:      func() authn.Authenticator { return authenticator },
-		Authz:      func() authz.Authorizer { return authorizer },
-	})
-	filed.Setup(filed.Deps{
-		Store:         func() *store.Store[authmodel.File] { return repos.File },
+	// AppSpec 声明的域的依赖登记：装配接线由生成物
+	// internal/bootstrap/domains.gen.go 的 setupDeclaredDomainDeps 按
+	// appspec.json domains[].deps 逐域拼装——本函数只提供取值源
+	// DomainDepSources（固定字段集，不随域增长）。新增业务域 = 改 appspec.json
+	// 的 deps + 重新生成，本文件零改动（判据①②的落点）。
+	//
+	// 全部字段都是迟到 getter：真实实例在本函数作用域变量的赋值点才就绪（见
+	// 下方 BeforeStart），域 Wire 晚于 BeforeStart，届时读到已就绪实例。
+	setupDeclaredDomainDeps(DomainDepSources{
+		Store:         func() *Repositories { return repos },
+		Authn:         func() authn.Authenticator { return authenticator },
+		Authz:         func() authz.Authorizer { return authorizer },
+		Cache:         func() cache.Cache { return bizCache },
 		ObjectStorage: func() filestore.ObjectStorage { return ObjectStorageBridge },
 		S3Storage:     func() *s3oss.Storage { return S3Storage },
 		Bucket:        func() string { return FileBucket },
-		Authn:         func() authn.Authenticator { return authenticator },
-		Authz:         func() authz.Authorizer { return authorizer },
-	})
-	auditlogd.Setup(auditlogd.Deps{
-		Store: func() *store.Store[authmodel.AuditRecord] { return repos.Audit },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	orgd.Setup(orgd.Deps{
-		OrgUnitStore:  func() *store.Store[authmodel.OrgUnit] { return repos.OrgUnit },
-		PositionStore: func() *store.Store[authmodel.Position] { return repos.Position },
-		UserStore:     func() *store.Store[authmodel.User] { return repos.User },
-		Authn:         func() authn.Authenticator { return authenticator },
-		Authz:         func() authz.Authorizer { return authorizer },
-	})
-	languaged.Setup(languaged.Deps{
-		Store: func() *store.Store[authmodel.Language] { return repos.Language },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	portald.Setup(portald.Deps{
-		UserStore:       func() *store.Store[authmodel.User] { return repos.User },
-		RoleStore:       func() *store.Store[authmodel.Role] { return repos.Role },
-		PermissionStore: func() *store.Store[authmodel.Permission] { return repos.Permission },
-		MenuStore:       func() *store.Store[authmodel.Menu] { return repos.Menu },
-		Authn:           func() authn.Authenticator { return authenticator },
-		Authz:           func() authz.Authorizer { return authorizer },
-	})
-	cachemonitord.Setup(cachemonitord.Deps{
-		RDB:   func() goredis.UniversalClient { return RedisClient },
-		Authn: func() authn.Authenticator { return authenticator },
-		Authz: func() authz.Authorizer { return authorizer },
-	})
-	// 纯 HTTP 域（AppSpec 声明 httpOnly：无 proto 产物，biz/routes 仍走
-	// domain 节点；Services 不声明）。
-	mfad.Setup(mfad.Deps{
-		FactorStore: func() *store.Store[authmodel.UserMFAFactor] { return repos.MFAFactor },
-		Challenges:  func() mfa.ChallengeStore { return mfaChallenges },
-		Authn:       func() authn.Authenticator { return authenticator },
-		Authz:       func() authz.Authorizer { return authorizer },
-	})
-	identityd.Setup(identityd.Deps{
-		CredentialStore:  func() *store.Store[authmodel.UserCredential] { return repos.Credential },
-		LoginPolicyStore: func() *store.Store[authmodel.LoginPolicy] { return repos.LoginPolicy },
-		Authn:            func() authn.Authenticator { return authenticator },
-		Authz:            func() authz.Authorizer { return authorizer },
-	})
-	taskd.Setup(taskd.Deps{
-		TaskStore: func() *store.Store[authmodel.Task] { return repos.Task },
-		Authn:     func() authn.Authenticator { return authenticator },
-		Authz:     func() authz.Authorizer { return authorizer },
-	})
-	messaged.Setup(messaged.Deps{
-		MessageStore:  func() *store.Store[authmodel.InternalMessage] { return repos.Message },
-		CategoryStore: func() *store.Store[authmodel.InternalMessageCategory] { return repos.MessageCategory },
-		RecipientStore: func() *store.Store[authmodel.InternalMessageRecipient] {
-			return repos.Recipient
+		RedisClient:   func() goredis.UniversalClient { return RedisClient },
+		MFAChallenges: func() mfa.ChallengeStore { return mfaChallenges },
+
+		// auth 域（登录链路）的装配层抉择产物。
+		Signer:         func() authnjwt.Signer { return Signer },
+		ReloadPolicies: func() func() error { return ReloadPolicies },
+		TokenStore:     func() token.Store { return tokenStore },
+		CaptchaStore:   func() captcha.Store { return captchaStore },
+		PlatformResolver: func() func(*authmodel.User) bool {
+			return authmodel.IsPlatformUser
 		},
-		UserStore: func() *store.Store[authmodel.User] { return repos.User },
-		Authn:     func() authn.Authenticator { return authenticator },
-		Authz:     func() authz.Authorizer { return authorizer },
-	})
-	dashboardd.Setup(dashboardd.Deps{
-		AuditStore: func() *store.Store[authmodel.AuditRecord] { return repos.Audit },
-		RoleStore:  func() *store.Store[authmodel.Role] { return repos.Role },
-		UserStore:  func() *store.Store[authmodel.User] { return repos.User },
-		Authn:      func() authn.Authenticator { return authenticator },
-		Authz:      func() authz.Authorizer { return authorizer },
-	})
-	permgroupd.Setup(permgroupd.Deps{
-		GroupStore:   func() *store.Store[authmodel.PermissionGroup] { return repos.PermGroup },
-		EvalLogStore: func() *store.Store[authmodel.PolicyEvaluationLog] { return repos.PolicyEvalLog },
-		Authn:        func() authn.Authenticator { return authenticator },
-		Authz:        func() authz.Authorizer { return authorizer },
-	})
-	pland.Setup(pland.Deps{
-		PlanStore:   func() *store.Store[authmodel.Plan] { return repos.Plan },
-		ModuleStore: func() *store.Store[authmodel.PlanModule] { return repos.PlanModule },
-		QuotaStore:  func() *store.Store[authmodel.PlanQuota] { return repos.PlanQuota },
-		Authn:       func() authn.Authenticator { return authenticator },
-		Authz:       func() authz.Authorizer { return authorizer },
+		TokenTTL: func() (time.Duration, time.Duration) {
+			if svrOpts.Auth.AccessTTLMinutes <= 0 {
+				return 0, 0 // 禁用 TTL 抉择：SetTokenTTL 对零值忽略 = 默认 TTL
+			}
+			var refresh time.Duration
+			if svrOpts.Auth.RefreshTTLHours > 0 {
+				refresh = time.Duration(svrOpts.Auth.RefreshTTLHours) * time.Hour
+			}
+			return time.Duration(svrOpts.Auth.AccessTTLMinutes) * time.Minute, refresh
+		},
 	})
 
 	opts := []appkit.Option{
@@ -336,37 +231,10 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		// 「不启用」= 移除 sse 段。
 		sseServerProvider(func() authn.Authenticator { return authenticator }),
 
-		// --- 手写域：auth ---
-		// auth 不在 appspec.json 的 domains 内（gen domain 要求 proto service
-		// 对齐），声明与依赖注入在同一处；其余 19 域见生成物 domains.gen.go 的 domainOptions。
-		// 登录防护三件（限流/熔断/重试）构造器住 authd 域（
-		// config.go）：域 Wire 自读 Settings 快照的 biz.login.* 段并自行构造，装配层
-		// 不再出现业务阈值；flag 通道经 authd.FlagOptions 声明（下方 Bind）。其余
-		// 独有依赖（TokenStore/验证码/平台判据/TTL）按基础设施纪律住装配层——
-		// BeforeStart 抉择，域经 Deps getter 迟到取用（本函数作用域变量）。
-		authd.Domain(authd.Deps{
-			Signer:         func() authnjwt.Signer { return Signer },
-			UserStore:      func() *store.Store[authmodel.User] { return repos.User },
-			TenantStore:    func() *store.Store[authmodel.Tenant] { return repos.Tenant },
-			ReloadPolicies: func() func() error { return ReloadPolicies },
-			Authn:          func() authn.Authenticator { return authenticator },
-			TokenStore:     func() token.Store { return tokenStore },
-			CaptchaStore:   func() captcha.Store { return captchaStore },
-			PlatformResolver: func() func(*authmodel.User) bool {
-				return authmodel.IsPlatformUser
-			},
-			TokenTTL: func() (time.Duration, time.Duration) {
-				if svrOpts.Auth.AccessTTLMinutes <= 0 {
-					return 0, 0 // 禁用 TTL 抉择：SetTokenTTL 对零值忽略 = 默认 TTL
-				}
-				var refresh time.Duration
-				if svrOpts.Auth.RefreshTTLHours > 0 {
-					refresh = time.Duration(svrOpts.Auth.RefreshTTLHours) * time.Hour
-				}
-				return time.Duration(svrOpts.Auth.AccessTTLMinutes) * time.Minute, refresh
-			},
-			Authz: func() authz.Authorizer { return authorizer },
-		}),
+		// auth 域的依赖登记也在生成物内（appspec.json 声明 http_only + deps）：
+		// 本函数不再出现任何按域的 Setup/Domain 调用——域增长只改声明与生成物。
+		// auth 的登录防护三件（限流/熔断/重试）构造器住 authd 域，域 Wire 自读
+		// biz.login.* 段；本函数只经 DomainDepSources 提供基础设施取值源。
 
 		// --- 业务自持段白名单 ---
 		// 本地配置文件 + fsnotify 热更新 + StrictContract 开关由生成物声明；

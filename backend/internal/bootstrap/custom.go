@@ -29,7 +29,11 @@ func customOptions(_ string) []appkit.Option {
 //
 // 生成物 variant_<name>.gen.go 的 init 经 customVariantOpts 取出——变体
 // 声明/实现对账仍由生成物负责，业务只在命中时提供接线。
+//
+//nolint:unused // AppSpec 当前未声明 variants，生成物尚未调用此钩子；规范 appspec-r06 要求保留三钩子。
 var variantOpts = map[string][]appkit.Option{}
 
 // customVariantOpts 返回变体 name 的自定义接线（未登记返回 nil）。
+//
+//nolint:unused // 同上：变体未声明时生成物不引用，但钩子必须保留供变体实现登记。
 func customVariantOpts(name string) []appkit.Option { return variantOpts[name] }

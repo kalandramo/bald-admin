@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "bald gen app",
-  "spec": "7bae80b2ed3111fabfdc7cc7262734228cfc1457064c465294f02e6cf869b2c5",
+  "spec": "30f195ae2cd5e28c230fa54e2774822a498157b368c2cfb860d7f30b1b1f3919",
   "files": [
     {
       "path": ".dockerignore",
@@ -61,7 +61,7 @@
     {
       "path": "internal/bootstrap/domains.gen.go",
       "ownership": "owned",
-      "hash": "d35544e1c3f4291b1ab85c64f8b6bcdbb7761b2ecc8b81f213d6537aa8386c3a"
+      "hash": "344d95d48c290bcb3bd813fc84d8ed7793af3b02feb9ae5a766bd4d4d8da8ad6"
     },
     {
       "path": "internal/bootstrap/seed/policies.go",

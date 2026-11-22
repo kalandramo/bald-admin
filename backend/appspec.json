@@ -9,31 +9,245 @@
       "name": "tenant",
       "protoPackage": "go.bald.admin.tenant.v1",
       "service": "go.bald.admin.tenant.v1.TenantService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/tenantd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/tenantd",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.Tenant",
+          "expr": "func() *store.Store[authmodel.Tenant] { return src.Store().Tenant }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/tenant",
+      "grpcBizType": "Biz"
     },
     {
       "name": "user",
       "protoPackage": "go.bald.admin.user.v1",
       "service": "go.bald.admin.user.v1.UserService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/userd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/userd",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/user",
+      "grpcBizType": "Biz"
     },
     {
       "name": "secret",
       "protoPackage": "go.bald.admin.v1",
       "service": "go.bald.admin.v1.SecretService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/secretd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/secretd",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.Secret",
+          "expr": "func() *store.Store[authmodel.Secret] { return src.Store().Secret }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Cache",
+          "id": "cache.biz",
+          "expr": "func() cache.Cache { return src.Cache() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/cache"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/secret",
+      "grpcBizType": "SecretBiz"
     },
     {
       "name": "menu",
       "protoPackage": "go.bald.admin.menu.v1",
       "service": "go.bald.admin.menu.v1.MenuService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/menud"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/menud",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.Menu",
+          "expr": "func() *store.Store[authmodel.Menu] { return src.Store().Menu }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/menu",
+      "grpcBizType": "Biz"
     },
     {
       "name": "permission",
       "protoPackage": "go.bald.admin.permission.v1",
       "service": "go.bald.admin.permission.v1.PermissionService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/permissiond"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/permissiond",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.Permission",
+          "expr": "func() *store.Store[authmodel.Permission] { return src.Store().Permission }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "PolicyStore",
+          "id": "store.RolePolicy",
+          "expr": "func() *store.Store[authmodel.RolePolicy] { return src.Store().RolePolicy }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/permission",
+      "grpcBizType": "Biz"
     },
     {
       "name": "dict",
@@ -42,19 +256,184 @@
         "go.bald.admin.dict.v1.DictTypeService",
         "go.bald.admin.dict.v1.DictEntryService"
       ],
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/dictd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/dictd",
+      "deps": [
+        {
+          "field": "TypeStore",
+          "id": "store.DictType",
+          "expr": "func() *store.Store[authmodel.DictType] { return src.Store().DictType }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "EntryStore",
+          "id": "store.DictEntry",
+          "expr": "func() *store.Store[authmodel.DictEntry] { return src.Store().DictEntry }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Cache",
+          "id": "cache.biz",
+          "expr": "func() cache.Cache { return src.Cache() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/cache"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/dict",
+      "grpcBizType": "Biz"
     },
     {
       "name": "file",
       "protoPackage": "go.bald.admin.file.v1",
       "service": "go.bald.admin.file.v1.FileService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/filed"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/filed",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.File",
+          "expr": "func() *store.Store[authmodel.File] { return src.Store().File }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "ObjectStorage",
+          "id": "storage.object",
+          "expr": "func() filestore.ObjectStorage { return src.ObjectStorage() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file/filestore"
+            }
+          ]
+        },
+        {
+          "field": "S3Storage",
+          "id": "storage.s3",
+          "expr": "func() *s3oss.Storage { return src.S3Storage() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/oss/s3",
+              "alias": "s3oss"
+            }
+          ]
+        },
+        {
+          "field": "Bucket",
+          "id": "storage.bucket",
+          "expr": "func() string { return src.Bucket() }",
+          "imports": []
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file",
+      "grpcBizType": "Biz"
     },
     {
       "name": "auditlog",
       "protoPackage": "go.bald.admin.audit.v1",
       "service": "go.bald.admin.audit.v1.AuditService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/auditlogd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/auditlogd",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.AuditRecord",
+          "expr": "func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auditlog",
+      "grpcBizType": "Biz"
     },
     {
       "name": "org",
@@ -63,60 +442,773 @@
         "go.bald.admin.identity.v1.OrgUnitService",
         "go.bald.admin.identity.v1.PositionService"
       ],
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/orgd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/orgd",
+      "deps": [
+        {
+          "field": "OrgUnitStore",
+          "id": "store.OrgUnit",
+          "expr": "func() *store.Store[authmodel.OrgUnit] { return src.Store().OrgUnit }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "PositionStore",
+          "id": "store.Position",
+          "expr": "func() *store.Store[authmodel.Position] { return src.Store().Position }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "UserStore",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ],
+      "grpcBizPackage": "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/org",
+      "grpcBizType": "Biz"
     },
     {
       "name": "language",
       "protoPackage": "go.bald.admin.dict.v1",
       "service": "go.bald.admin.dict.v1.LanguageService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/languaged"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/languaged",
+      "deps": [
+        {
+          "field": "Store",
+          "id": "store.Language",
+          "expr": "func() *store.Store[authmodel.Language] { return src.Store().Language }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "portal",
       "protoPackage": "go.bald.admin.admin.v1",
       "service": "go.bald.admin.admin.v1.AdminPortalService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/portald"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/portald",
+      "deps": [
+        {
+          "field": "UserStore",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "RoleStore",
+          "id": "store.Role",
+          "expr": "func() *store.Store[authmodel.Role] { return src.Store().Role }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "PermissionStore",
+          "id": "store.Permission",
+          "expr": "func() *store.Store[authmodel.Permission] { return src.Store().Permission }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "MenuStore",
+          "id": "store.Menu",
+          "expr": "func() *store.Store[authmodel.Menu] { return src.Store().Menu }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "cachemonitor",
       "protoPackage": "go.bald.admin.admin.v1",
       "service": "go.bald.admin.admin.v1.RedisCacheMonitorService",
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/cachemonitord"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/cachemonitord",
+      "deps": [
+        {
+          "field": "RDB",
+          "id": "redis.raw",
+          "expr": "func() goredis.UniversalClient { return src.RedisClient() }",
+          "imports": [
+            {
+              "path": "github.com/redis/go-redis/v9",
+              "alias": "goredis"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "identity",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/identityd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/identityd",
+      "deps": [
+        {
+          "field": "CredentialStore",
+          "id": "store.UserCredential",
+          "expr": "func() *store.Store[authmodel.UserCredential] { return src.Store().Credential }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "LoginPolicyStore",
+          "id": "store.LoginPolicy",
+          "expr": "func() *store.Store[authmodel.LoginPolicy] { return src.Store().LoginPolicy }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "dashboard",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/dashboardd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/dashboardd",
+      "deps": [
+        {
+          "field": "AuditStore",
+          "id": "store.AuditRecord",
+          "expr": "func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "RoleStore",
+          "id": "store.Role",
+          "expr": "func() *store.Store[authmodel.Role] { return src.Store().Role }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "UserStore",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "message",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/messaged"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/messaged",
+      "deps": [
+        {
+          "field": "MessageStore",
+          "id": "store.InternalMessage",
+          "expr": "func() *store.Store[authmodel.InternalMessage] { return src.Store().Message }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "CategoryStore",
+          "id": "store.InternalMessageCategory",
+          "expr": "func() *store.Store[authmodel.InternalMessageCategory] { return src.Store().MessageCategory }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "RecipientStore",
+          "id": "store.InternalMessageRecipient",
+          "expr": "func() *store.Store[authmodel.InternalMessageRecipient] { return src.Store().Recipient }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "UserStore",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "mfa",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/mfad"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/mfad",
+      "deps": [
+        {
+          "field": "FactorStore",
+          "id": "store.UserMFAFactor",
+          "expr": "func() *store.Store[authmodel.UserMFAFactor] { return src.Store().MFAFactor }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Challenges",
+          "id": "mfa.challenge",
+          "expr": "func() mfa.ChallengeStore { return src.MFAChallenges() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/security/mfa"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "permgroup",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/permgroupd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/permgroupd",
+      "deps": [
+        {
+          "field": "GroupStore",
+          "id": "store.PermissionGroup",
+          "expr": "func() *store.Store[authmodel.PermissionGroup] { return src.Store().PermGroup }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "EvalLogStore",
+          "id": "store.PolicyEvaluationLog",
+          "expr": "func() *store.Store[authmodel.PolicyEvaluationLog] { return src.Store().PolicyEvalLog }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "plan",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/pland"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/pland",
+      "deps": [
+        {
+          "field": "PlanStore",
+          "id": "store.Plan",
+          "expr": "func() *store.Store[authmodel.Plan] { return src.Store().Plan }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "ModuleStore",
+          "id": "store.PlanModule",
+          "expr": "func() *store.Store[authmodel.PlanModule] { return src.Store().PlanModule }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "QuotaStore",
+          "id": "store.PlanQuota",
+          "expr": "func() *store.Store[authmodel.PlanQuota] { return src.Store().PlanQuota }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "task",
       "httpOnly": true,
-      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/taskd"
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/taskd",
+      "deps": [
+        {
+          "field": "TaskStore",
+          "id": "store.Task",
+          "expr": "func() *store.Store[authmodel.Task] { return src.Store().Task }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "httpOnly": true,
+      "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/authd",
+      "deps": [
+        {
+          "field": "Signer",
+          "id": "authn.signer",
+          "expr": "func() authnjwt.Signer { return src.Signer() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/contrib/authn-jwt"
+            }
+          ]
+        },
+        {
+          "field": "UserStore",
+          "id": "store.User",
+          "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "TenantStore",
+          "id": "store.Tenant",
+          "expr": "func() *store.Store[authmodel.Tenant] { return src.Store().Tenant }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/store"
+            },
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "ReloadPolicies",
+          "id": "authz.reload",
+          "expr": "func() func() error { return src.ReloadPolicies() }",
+          "imports": []
+        },
+        {
+          "field": "Authn",
+          "id": "authn",
+          "expr": "func() authn.Authenticator { return src.Authn() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authn"
+            }
+          ]
+        },
+        {
+          "field": "TokenStore",
+          "id": "token.store",
+          "expr": "func() token.Store { return src.TokenStore() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/security/token"
+            }
+          ]
+        },
+        {
+          "field": "CaptchaStore",
+          "id": "captcha.store",
+          "expr": "func() captcha.Store { return src.CaptchaStore() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/security/captcha"
+            }
+          ]
+        },
+        {
+          "field": "PlatformResolver",
+          "id": "platform.resolver",
+          "expr": "func() func(*authmodel.User) bool { return src.PlatformResolver() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
+              "alias": "authmodel"
+            }
+          ]
+        },
+        {
+          "field": "TokenTTL",
+          "id": "token.ttl",
+          "expr": "func() (time.Duration, time.Duration) { return src.TokenTTL() }",
+          "imports": [
+            {
+              "path": "time"
+            }
+          ]
+        },
+        {
+          "field": "Authz",
+          "id": "authz",
+          "expr": "func() authz.Authorizer { return src.Authz() }",
+          "imports": [
+            {
+              "path": "github.com/kalandramo/bald/pkg/authz"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

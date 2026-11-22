@@ -136,7 +136,7 @@ func TestWave1_5_EnrollConfirmFlow(t *testing.T) {
 	}
 
 	// 状态应为 enabled。
-	code, raw = callRaw(t, base, admin, http.MethodGet, "/v1/mfa/status", nil)
+	_, raw = callRaw(t, base, admin, http.MethodGet, "/v1/mfa/status", nil)
 	_ = json.Unmarshal(raw, &st)
 	if !st.Enabled {
 		t.Fatalf("绑定后 status 应 enabled: %s", raw)

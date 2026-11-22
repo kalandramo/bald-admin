@@ -141,9 +141,7 @@ func PermissionToPB(p *authmodel.Permission) *permissionv1.Permission {
 		CreatedAt: timestamppb.New(p.CreatedAt),
 		UpdatedAt: timestamppb.New(p.UpdatedAt),
 	}
-	for _, m := range splitCSV(p.MenuIDs) {
-		pb.MenuIds = append(pb.MenuIds, m)
-	}
+	pb.MenuIds = append(pb.MenuIds, splitCSV(p.MenuIDs)...)
 	return pb
 }
 

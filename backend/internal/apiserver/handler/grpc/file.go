@@ -8,7 +8,6 @@ package grpc
 
 import (
 	"context"
-	"errors"
 
 	"github.com/kalandramo/bald/berrors"
 
@@ -71,10 +70,10 @@ func (s *fileService) ListFiles(ctx context.Context, req *filev1.ListFilesReques
 func (s *fileService) DeleteFile(ctx context.Context, req *filev1.DeleteFileRequest) (*filev1.DeleteFileResponse, error) {
 	deleted, err := s.biz.Delete(ctx, req.GetId())
 	if err != nil {
-		// 对象缺失但元数据存在的场景已由 biz 先查元数据兜底；此处仅区分未找到
-		var be *berrors.Error
-		if errors.As(err, &be) && be.Code == berrors.CodeNotFound {
-			return nil, berrors.NotFound("file/not_found").WithMessage("file not found")
+		// 对象缺失但元数据存在的场景已由 biz 先查元数据兜底；此处仅补 NotFound
+		// 的可展示文案。按稳定 Reason 匹配（errors-r04），不按易变的传输 Code。
+		if berrors.Is(err, filebiz.ErrNotFound) {
+			return nil, filebiz.ErrNotFound.WithMessage("file not found")
 		}
 		return nil, err
 	}

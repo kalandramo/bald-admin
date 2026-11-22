@@ -86,7 +86,7 @@ func TestWave2_5_CategoryCRUD(t *testing.T) {
 	}
 
 	// 查询。
-	st, raw = callRaw(t, base, admin, http.MethodGet, "/v1/message-categories/"+created.ID, nil)
+	st, _ = callRaw(t, base, admin, http.MethodGet, "/v1/message-categories/"+created.ID, nil)
 	if st != http.StatusOK {
 		t.Fatalf("get category status=%d", st)
 	}

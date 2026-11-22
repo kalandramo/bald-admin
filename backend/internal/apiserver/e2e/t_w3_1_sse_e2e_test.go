@@ -54,7 +54,7 @@ func TestWave3_1_PublishDataRequiresCodec(t *testing.T) {
 
 	// 指定一个必然未注册的 codec 名：WithCodec 对未注册名设 nil，
 	// 而 NewServer 的兜底会把 nil 覆盖为 GetCodec("json")（现已注册）。
-	srv := baldsse.NewServer(":0",
+	srv := baldsse.NewServer("127.0.0.1:0",
 		baldsse.WithAutoStream(true),
 		baldsse.WithCodec("no-such-codec-xyz"),
 	)
@@ -77,7 +77,7 @@ func TestWave3_1_PublishDataRequiresCodec(t *testing.T) {
 
 // TestWave3_1_SSEProtocolHeaders —— 订阅端点返回正确的 SSE 协议头。
 func TestWave3_1_SSEProtocolHeaders(t *testing.T) {
-	srv := baldsse.NewServer(":0",
+	srv := baldsse.NewServer("127.0.0.1:0",
 		baldsse.WithPath("/events"),
 		baldsse.WithAutoStream(true),
 		baldsse.WithAutoReplay(true),
@@ -115,7 +115,7 @@ func TestWave3_1_SSEProtocolHeaders(t *testing.T) {
 // 这是实测发现的未文档化约束——锁住它，防止后人误用。
 func TestWave3_1_AutoStreamConstraint(t *testing.T) {
 	// 刻意**不开启** autoStream。
-	srv := baldsse.NewServer(":0", baldsse.WithPath("/events"))
+	srv := baldsse.NewServer("127.0.0.1:0", baldsse.WithPath("/events"))
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/events?stream=never-created", nil)
@@ -136,7 +136,7 @@ func TestWave3_1_AutoStreamConstraint(t *testing.T) {
 // 用 httptest.NewServer 而非 ResponseRecorder：后者在 goroutine 并发写时
 // 非线程安全，且不模拟真实的流式传输。
 func TestWave3_1_PublishToSubscriber(t *testing.T) {
-	srv := baldsse.NewServer(":0",
+	srv := baldsse.NewServer("127.0.0.1:0",
 		baldsse.WithPath("/events"),
 		baldsse.WithAutoStream(true),
 	)
@@ -206,7 +206,7 @@ func TestWave3_1_PublishToSubscriber(t *testing.T) {
 // func(*http.Request, string) error，bald/transport/sse/auth.go:19）。
 func TestWave3_1_AuthorizeHook(t *testing.T) {
 	called := make(chan string, 1)
-	srv := baldsse.NewServer(":0",
+	srv := baldsse.NewServer("127.0.0.1:0",
 		baldsse.WithPath("/events"),
 		baldsse.WithAutoStream(true),
 		baldsse.WithAuthorizeFunc(func(r *http.Request, token string) error {

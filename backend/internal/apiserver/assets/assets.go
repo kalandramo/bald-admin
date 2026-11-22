@@ -1,7 +1,7 @@
 // Package assets 内嵌服务静态资产。
 //
 // openapi.yaml 由 buf.openapi.gen.yaml 直出本目录（proto 注解单一真相源），
-// go:embed 编译进二进制——文档与代码版本零漂移；该文件入库（embed 编译期
+// 经 embed 编译进二进制——文档与代码版本零漂移；该文件入库（embed 编译期
 // 依赖，且 CI 无 buf 环境时也能构建）。
 package assets
 

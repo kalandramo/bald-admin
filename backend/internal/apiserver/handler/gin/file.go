@@ -68,7 +68,7 @@ func RegisterFile(
 			bindErr(c, err)
 			return
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 
 		content, err := io.ReadAll(f)
 		if err != nil {

@@ -9,9 +9,10 @@ bald 中间件/桥接实现，业务不直连引擎。
 > 实现契约（外部依赖禁止 fake/mock/stub）见设计文档 §0。
 >
 > **与 bald codegen 的关系**：`appspec.json` 是本应用的 AppSpec 声明——
-> 19 个业务域在此登记（12 个 proto 域 + 7 个 `httpOnly` 域），域清单
-> `internal/domainset/domains.gen.go` 由它派生（`task gen:domain`；CI 用
-> `task gen:check` 守一致性）。装配骨架（servers / capability / 审计协调 /
+> 20 个业务域在此登记（12 个 proto 域 + 8 个 `httpOnly` 域，含 authd），域清单
+> `internal/bootstrap/domains.gen.go` 由它派生（含依赖接线的
+> `setupDeclaredDomainDeps`；一致性由 `gate.yml` 的 `gen app` / `gen domain
+> --check` 守）。装配骨架（servers / capability / 审计协调 /
 > 配置 flag）与业务层为手写：本应用的装配面承载了生成器不产出的业务钩子
 > （BeforeStart 桥接、组件工厂、管理面），故未整体套用 `gen app` 脚手架。
 
@@ -24,17 +25,25 @@ bald 中间件/桥接实现，业务不直连引擎。
 2. 在 `appspec.json` 的 `domains[]` 登记 name / goPackage，并按域形态三选一：
    `service`（单 proto service）、`services[]`（多 service 聚合，如 dict/org）、
    `httpOnly: true`（无 proto 产物）；
-3. `bald gen domain` 重写 `internal/apiserver` 侧生成物（convert/bind/routes），
-   并在 `internal/bootstrap/assembly.go` 的 appOptionsCore 段注入该域依赖
-   （生成物只列清单，依赖接线仍是显式的）。
+3. 同一处声明该域的**依赖接线**（`deps[]`：field / id / expr / imports），
+   getter 取 `DomainDepSources` 的固定字段（store / authn / authz / cache /
+   storage…）；生成物 `domains.gen.go` 的 `setupDeclaredDomainDeps` 逐域拼装
+   `Setup(Deps{...})`——**装配层零改动**，`assembly.go` 只填一次取值源；
+4. 有 gRPC 面的域再声明 `grpcBizPackage` / `grpcBizType`：契约断言（owned，
+   逐 RPC 方法集 + `var _`，proto 漂移即编译失败）随之自动生成；新域起骨架用
+   `--grpc-skeleton`（seeded，一次）；
+5. `bald gen domain --spec appspec.json --no-bind --adopt` 重写
+   `internal/apiserver` 侧生成物（convert / 契约 / 域清单）。
 
 没有 proto service 的域以 `httpOnly` 声明（mfa / identity / task / message /
-dashboard / permgroup / plan）。唯一例外是 authd：它不在 `appspec.json` 内，
-仍在 `appOptions` 手写声明域与依赖。
+dashboard / permgroup / plan）。`authd` 也在 `appspec.json` 内（`httpOnly` +
+`deps`）——装配层不再有第二个域接线入口。
 
 ```bash
-task gen:domain   # 按 appspec.json 重写域清单（跑在仓库内固定的 bald 版本上）
-task gen:check    # 零写入校验清单与声明一致（CI 门禁）
+# 按 appspec.json 重写生成物（域清单 + 契约 + 授权投影）
+go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --adopt
+# 零写入校验（gate.yml 的 gate 任务已内联；CI 同口径）
+go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --check
 ```
 
 ## 架构

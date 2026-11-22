@@ -65,15 +65,24 @@ type Deps struct {
 	Authz func() authz.Authorizer
 }
 
+// deps 是装配层经 Setup 注入的依赖（包级变量 + 迟到取用，与其余域同一
+// 形态）：Domain 因此是包级声明值，能被生成物 domains.gen.go 的 domainOptions
+// 直接引用，依赖接线由 setupDeclaredDomainDeps 按 appspec.json 派生。
+var deps Deps
+
+// Setup 注入域依赖（装配期调用一次；域 Wire/Serve 晚于其执行，届时读到已
+// 就绪实例）。
+func Setup(d Deps) { deps = d }
+
 const (
 	bizKey    = appkit.ResourceKey("domain.auth.biz")
 	routesKey = appkit.ResourceKey("domain.auth.routes")
 )
 
-// Domain 返回 auth 域的装配声明值（biz+routes 声明节点；biz 节点读取
+// Domain 是 auth 域的装配声明值（biz+routes 声明节点；biz 节点读取
 // biz.login 段并以 ReloadReconcile 参与热更，routes 委托 hgin.RegisterAuth——
 // 传输适配不搬家）；auth 无 gRPC 面，Services 不声明。
-func Domain(d Deps) appkit.Domain {
+func buildDomain() appkit.Domain {
 	var biz *authbiz.Biz
 	wire := func(ctx context.Context, app *appkit.App) error {
 		// 登录防护三件的本域配置（biz.login.*）：域自读 Settings 快照，
@@ -83,15 +92,15 @@ func Domain(d Deps) appkit.Domain {
 		if err != nil {
 			return err
 		}
-		us, err := domains.RequireStore("authd", "user/tenant store", d.UserStore())
+		us, err := domains.RequireStore("authd", "user/tenant store", deps.UserStore())
 		if err != nil {
 			return err
 		}
-		ts, err := domains.RequireStore("authd", "user/tenant store", d.TenantStore())
+		ts, err := domains.RequireStore("authd", "user/tenant store", deps.TenantStore())
 		if err != nil {
 			return err
 		}
-		biz = authbiz.New(d.Signer(), us, ts, d.ReloadPolicies())
+		biz = authbiz.New(deps.Signer(), us, ts, deps.ReloadPolicies())
 		// 登录防护三件（nil=未配置禁用态，
 		// biz 侧 SetLoginXxx 对 nil 不覆盖）。
 		biz.SetLoginLimiter(buildLoginLimiter(cfg))
@@ -100,11 +109,11 @@ func Domain(d Deps) appkit.Domain {
 		// 平台判据（纯函数，无条件注入）/令牌/验证码/TTL：装配层已抉择
 		// 产物，getter 返回零值即禁用态（setter nil 不覆盖）。
 		// 依赖缺席即保持禁用态，不报错。
-		biz.SetPlatformResolver(d.PlatformResolver())
-		biz.SetTokenStore(d.TokenStore())
-		biz.SetAuthenticator(d.Authn())
-		biz.SetCaptchaStore(d.CaptchaStore())
-		access, refresh := d.TokenTTL()
+		biz.SetPlatformResolver(deps.PlatformResolver())
+		biz.SetTokenStore(deps.TokenStore())
+		biz.SetAuthenticator(deps.Authn())
+		biz.SetCaptchaStore(deps.CaptchaStore())
+		access, refresh := deps.TokenTTL()
 		biz.SetTokenTTL(access, refresh)
 		return nil
 	}
@@ -113,7 +122,7 @@ func Domain(d Deps) appkit.Domain {
 		if err != nil {
 			return err
 		}
-		hgin.RegisterAuth(e, d.Authn(), d.Authz(), biz)
+		hgin.RegisterAuth(e, deps.Authn(), deps.Authz(), biz)
 		return nil
 	}
 
@@ -169,3 +178,6 @@ func Domain(d Deps) appkit.Domain {
 		},
 	}
 }
+
+// Domain 是 auth 域的装配声明值（包级：依赖经 Setup 注入，见文件头 deps）。
+var Domain = buildDomain()

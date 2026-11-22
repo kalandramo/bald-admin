@@ -32,7 +32,13 @@ import (
 // 错误 reason 稳定标识（handler 预检与 biz 校验共用，前端按此程序化消费）。
 const (
 	ReasonUploadTooLarge = "file/upload_too_large"
+	ReasonNotFound       = "file/not_found"
 )
+
+// ErrNotFound 是文件未找到的稳定 Reason 哨兵，供传输层按 Reason 匹配。
+// errors-r04：Code 是易变的传输分类，不参与匹配；Reason 才是领域稳定标识。
+// With* 是不可变 builder，取哨兵再 WithMessage 不会污染本实例。
+var ErrNotFound = berrors.NotFound(ReasonNotFound)
 
 // Biz 文件业务：对象存储抽象 + 兜底桶名。FileStore 经 bootstrap 包级引用。
 //
@@ -139,7 +145,7 @@ func (b *Biz) Download(ctx context.Context, id string) (*authmodel.File, []byte,
 	if err != nil {
 		return nil, nil, fmt.Errorf("file: get object: %w", err)
 	}
-	defer obj.Close()
+	defer func() { _ = obj.Close() }()
 
 	data, err := io.ReadAll(obj)
 	if err != nil {
@@ -154,7 +160,7 @@ func (b *Biz) Get(ctx context.Context, id string) (*authmodel.File, error) {
 	w.Filters = append(w.Filters, store.Eq("id", id))
 	m, err := b.fileStore.Get(ctx, w)
 	if err != nil || m == nil {
-		return nil, berrors.NotFound("file/not_found")
+		return nil, berrors.NotFound(ReasonNotFound)
 	}
 	return m, nil
 }

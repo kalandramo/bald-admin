@@ -124,14 +124,14 @@ func startOrgGRPCServer(t *testing.T) (string, func()) {
 			middleware.WithActionResolver(authz.DefaultGRPCAction)),
 	))
 	srv := grpcserver.NewGRPCServerWithRegister(
-		&bootstrapv1.Server_Grpc{Addr: ":0"},
+		&bootstrapv1.Server_Grpc{Addr: "127.0.0.1:0"},
 		[]grpc.ServerOption{grpc.ChainUnaryInterceptor(authChain)},
 		func(s *grpc.Server) {
 			identityv1.RegisterOrgUnitServiceServer(s, secretgrpc.NewOrgServer(orgbiz.New(repos.OrgUnit, repos.Position, repos.User)))
 			identityv1.RegisterPositionServiceServer(s, secretgrpc.NewPositionServer(orgbiz.New(repos.OrgUnit, repos.Position, repos.User)))
 		},
 	)
-	lis, err := net.Listen("tcp", ":0")
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "bald gen domain",
-  "spec": "7bae80b2ed3111fabfdc7cc7262734228cfc1457064c465294f02e6cf869b2c5",
+  "spec": "30f195ae2cd5e28c230fa54e2774822a498157b368c2cfb860d7f30b1b1f3919",
   "files": [
     {
       "path": "internal/apiserver/authz/alias.gen.go",
@@ -69,129 +69,54 @@
       "hash": "73fd0d1dbf88772ec8c7c24c887812cb3ed96fb903b92ba7a680966641f25923"
     },
     {
-      "path": "internal/apiserver/handler/gin/auditlog.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/auditlog.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "4210344b6d39aff237e58378bc1b617efedd8da72bd83200fcb7f6342601bf9c"
+      "hash": "1af51ec04db2641a97f37869fc5c9b2b97021d481ecc11673952a27de39225f9"
     },
     {
-      "path": "internal/apiserver/handler/gin/cachemonitor.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/dict.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "31a3589c9d5793835d59a285380bd5c9270cd58bbd804190878dc2c060a4b4b4"
+      "hash": "cbc8aa8ed6fa8690914dcc399668da373d9d90aef53a1279e0c5d2821bd33fa5"
     },
     {
-      "path": "internal/apiserver/handler/gin/dict.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/file.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "9299d2deb5f7d547d50c7c11d7c772fda3377d347045cca300181c41f9247414"
+      "hash": "8a077d03375912face88d73474cb42ba2e44eeda854a06c3f6f9ba381a190c76"
     },
     {
-      "path": "internal/apiserver/handler/gin/file.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/menu.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "94d7c0fc24ab31f505f1c8b793e7e73d0535210d3be2e1d91de48f09366d8fd7"
+      "hash": "e53cc00daad9a13deca0df861e21f656a012f1ccbd5bbf58e8017602fabc4acb"
     },
     {
-      "path": "internal/apiserver/handler/gin/language.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/org.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "f259fb110eed7ba67e597e668dddabcaa32de4940c4559f02b04d50e3bb51886"
+      "hash": "84cb3d2847de4aa3148764fa0a420579a90ab349fa157eb5d984a350c51ce4ad"
     },
     {
-      "path": "internal/apiserver/handler/gin/menu.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/permission.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "2aae1d0143bdffbaeb375ce1f60b52773fcb88b240191acde9fb0cc19a042632"
+      "hash": "2831f1e85af44c1f9be5b18aaa6b847c39efca763274c084e892a38f4bfdfa73"
     },
     {
-      "path": "internal/apiserver/handler/gin/org.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/secret.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "378b1dd6c578e9281fd1f81a03d8ca318dabd7edc00a9eeb3a0465c56a30ba74"
+      "hash": "3b29cd8eb23f21f4125cc0250503a10b385984ec7822ed56db38cc930f9c8d2a"
     },
     {
-      "path": "internal/apiserver/handler/gin/permission.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/tenant.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "ca4e5b4028b37ba64435a2c2bb2fee67ebe6e73742b627e4456ded861e3fdea5"
+      "hash": "887ec5e439870129c82d60a39aa04abd34ebc93105363297b445a05702849a63"
     },
     {
-      "path": "internal/apiserver/handler/gin/portal.bind.gen.go",
+      "path": "internal/apiserver/handler/grpc/user.grpc_contract.gen.go",
       "ownership": "owned",
-      "hash": "e1f060fd1167b4fb5cf0f7cdf6e531cd30e493f6ed84db61fbeba58bc874f48a"
-    },
-    {
-      "path": "internal/apiserver/handler/gin/secret.bind.gen.go",
-      "ownership": "owned",
-      "hash": "2b85c19aafd29393af26109d32c13d29769c2ac732b8c26ff68b1fb817b23837"
-    },
-    {
-      "path": "internal/apiserver/handler/gin/tenant.bind.gen.go",
-      "ownership": "owned",
-      "hash": "9996409ed541a5f1062dbcd4d091b93f6f9cfee0e7b779eb172e6f46e58334c5"
-    },
-    {
-      "path": "internal/apiserver/handler/gin/user.bind.gen.go",
-      "ownership": "owned",
-      "hash": "3d276cddbe25fb0f2cef9ac88a09551749fdaa80f3256de2c8e72d35e5964595"
-    },
-    {
-      "path": "internal/apiserver/routes/auditlog.gen.go",
-      "ownership": "owned",
-      "hash": "afc9c57dcf06115e5f5fa8a8223d4ceb91a2e0be765b53c2a21d6dce1469c3d3"
-    },
-    {
-      "path": "internal/apiserver/routes/cachemonitor.gen.go",
-      "ownership": "owned",
-      "hash": "475e8c800a5cda040c24aac8a68bb544982fb9d70f7d4907fe3ce5825dfc7894"
-    },
-    {
-      "path": "internal/apiserver/routes/dict.gen.go",
-      "ownership": "owned",
-      "hash": "160ff886c1800ee79484a4104da56fc16fcdf577d3c8c5369cb382eebe71a2c6"
-    },
-    {
-      "path": "internal/apiserver/routes/file.gen.go",
-      "ownership": "owned",
-      "hash": "b8227d981aca486216cb1c8b36047ef5b1cbb8a95b597994fa278c8012310af5"
-    },
-    {
-      "path": "internal/apiserver/routes/language.gen.go",
-      "ownership": "owned",
-      "hash": "6861788ab58bd6084d809bb72a75fc75f9339bece2861eccfb947008294421e6"
-    },
-    {
-      "path": "internal/apiserver/routes/menu.gen.go",
-      "ownership": "owned",
-      "hash": "d00800f387fc4ecdf70c0bedccbd6e1d2dc96e8c536b9a38fa72da9c224ab411"
-    },
-    {
-      "path": "internal/apiserver/routes/org.gen.go",
-      "ownership": "owned",
-      "hash": "817e0082814c5f0240ae6b28cd1b1fe73f7673113054d24a2a10746cb9d02c15"
-    },
-    {
-      "path": "internal/apiserver/routes/permission.gen.go",
-      "ownership": "owned",
-      "hash": "d952343e6479355f671ac29c08d43f9072673e58c5818c4092bbb68567423d60"
-    },
-    {
-      "path": "internal/apiserver/routes/portal.gen.go",
-      "ownership": "owned",
-      "hash": "967e67dfbcb6852738045d9f58c772eb4dca4b40316febcb6cd05aab1ffc333a"
-    },
-    {
-      "path": "internal/apiserver/routes/secret.gen.go",
-      "ownership": "owned",
-      "hash": "77b6d15aad85278892993435593cf85c0c0a125f723c24df5a5c6487931bcba2"
-    },
-    {
-      "path": "internal/apiserver/routes/tenant.gen.go",
-      "ownership": "owned",
-      "hash": "f702dd56e1cd54eff37f664169dc17ffdc4c740c3029284c4e716af58eaf8b2d"
-    },
-    {
-      "path": "internal/apiserver/routes/user.gen.go",
-      "ownership": "owned",
-      "hash": "1e74d41dd3a15e47bf496ccc6c3a64be19cd8871139e41bae031490e216fe275"
+      "hash": "04874872fbfc47df27924845174702e40f84a3abb32f98bada2bf7fe1861eb3f"
     },
     {
       "path": "internal/bootstrap/domains.gen.go",
       "ownership": "owned",
-      "hash": "d35544e1c3f4291b1ab85c64f8b6bcdbb7761b2ecc8b81f213d6537aa8386c3a"
+      "hash": "344d95d48c290bcb3bd813fc84d8ed7793af3b02feb9ae5a766bd4d4d8da8ad6"
     }
   ]
 }

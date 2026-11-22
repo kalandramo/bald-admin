@@ -1,0 +1,71 @@
+# 质量门禁（gates-r02）：lint / race / vuln + 生成物/规范门禁。
+#
+# 为什么单独成文件而不是塞进 taskfile.yml：taskfile.yml 是 `bald gen app`
+# 的 owned 生成物（appspec.manifest.json 清单内），手改会被 `gen app --check`
+# 判红；而闸门是构建工具自己的事，不属于 AppSpec 能声明的装配面。故放这里，
+# 用 `task -t gate.yml <任务>` 调用。CI 的 backend.yml 跑等价的 go 命令。
+#
+# 口径与 bald 框架 Taskfile 一致：工具 pin 版本 + GOBIN 绝对路径执行
+# （PATH 上若有更早的同名旧副本，存在性检查会把它误当成 pin 版本放过）。
+# 命令一律 POSIX sh 写法，不按平台分叉——Windows 装 Git Bash 后同样可跑。
+version: "3"
+
+vars:
+  GOLANGCI_LINT_VERSION: v2.15.0
+  GOVULNCHECK_VERSION: v1.9.0
+  GOBIN_DIR:
+    sh: 'gobin=$(go env GOBIN); [ -n "$gobin" ] || gobin="$(go env GOPATH)/bin"; printf %s "$gobin"'
+
+tasks:
+  tools-golangci-lint:
+    internal: true
+    desc: 确保 GOBIN 里是 pin 版本的 golangci-lint（缺失或版本不符则安装并复读确认）
+    cmds:
+      - cmd: 'bin="{{.GOBIN_DIR}}/golangci-lint"; v="{{.GOLANGCI_LINT_VERSION}}"; "$bin" --version 2>/dev/null | grep -qF "${v#v}" || { go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@"${v}" && "$bin" --version | grep -qF "${v#v}"; } || { echo "golangci-lint: 未能确认 ${bin} 是 pin 的 ${v}"; exit 1; }'
+
+  tools-govulncheck:
+    internal: true
+    desc: 确保 GOBIN 里是 pin 版本的 govulncheck（缺失或版本不符则安装并复读确认）
+    cmds:
+      - cmd: 'bin="{{.GOBIN_DIR}}/govulncheck"; v="{{.GOVULNCHECK_VERSION}}"; "$bin" -version 2>/dev/null | grep -qF "v${v#v}" || { go install golang.org/x/vuln/cmd/govulncheck@"${v}" && "$bin" -version | grep -qF "v${v#v}"; } || { echo "govulncheck: 未能确认 ${bin} 是 pin 的 ${v}"; exit 1; }'
+
+  lint:
+    desc: golangci-lint 五类正确性检查（errcheck/govet/ineffassign/staticcheck/unused）
+    deps: [tools-golangci-lint]
+    cmds:
+      - cmd: '"{{.GOBIN_DIR}}/golangci-lint" run ./...'
+
+  # e2e 包共享全局 repos 状态、依赖外部 redis，-race 下会因时序耦合误判，
+  # 且那不是产品代码的数据竞争——故排除（非 -short 集成语义由 CI test 作业 + MinIO 覆盖）。
+  # 包清单用 go list 派生（新增包自动纳入）；xargs 避免换行被当成单个 import path。
+  race:
+    desc: 竞态检测（全部包，排除依赖外部服务的 e2e；需 cgo）
+    cmds:
+      - cmd: '[ "$(go env CGO_ENABLED)" = "1" ] || { echo "race: -race 需要 cgo + C 编译器（CGO_ENABLED=0 时无法运行）"; exit 1; }'
+      - go list ./... | grep -v '/internal/apiserver/e2e$' | xargs go test -race -timeout 10m
+
+  vuln:
+    desc: govulncheck 扫描代码可达漏洞（需访问 vuln.go.dev）
+    deps: [tools-govulncheck]
+    cmds:
+      - cmd: '"{{.GOBIN_DIR}}/govulncheck" ./...'
+
+  # 提交前一闸全过：build/vet/test + 三闸 + 生成物/规范门禁。
+  # build/vet/test 直接内联（go-task 的 `task:` 不支持跨 taskfile 带 -t 参数，
+  # 故 gate.yml 自包含，不依赖主 taskfile.yml）。
+  gate:
+    desc: 提交前全量门禁（build+vet+test + lint + race + vuln + 生成树 + 规范卡）
+    cmds:
+      - go build ./...
+      - go vet ./...
+      - go test ./...
+      - task: lint
+      - task: race
+      - task: vuln
+      - go run github.com/kalandramo/bald/cli/cmd/bald gen app --spec appspec.json --check
+      # REST 面手写（设计文档「链路 A」），gen domain 派生的 Bind*/RouteTable
+      # 全仓 0 引用——用 --no-bind 关闭，避免 owned 生成物与运行时脱节。
+      # 注意：--no-bind 是命令级 flag，不写入 appspec，故所有 check 入口
+      # （本地 gate + CI）必须统一带它，否则默认口径会误报 missing 而判红。
+      - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --check
+      - go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings

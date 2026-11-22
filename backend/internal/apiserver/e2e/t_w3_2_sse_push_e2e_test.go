@@ -169,7 +169,7 @@ func TestWave3_2_IdempotentDeliverDoesNotDoublePush(t *testing.T) {
 //
 // 仅验证接口形状可对接（真实推送在端到端脚本验证）。
 func TestWave3_2_PublisherAdapter(t *testing.T) {
-	srv := baldsse.NewServer(":0", baldsse.WithAutoStream(true))
+	srv := baldsse.NewServer("127.0.0.1:0", baldsse.WithAutoStream(true))
 	// 适配器在 cmd 包（不可从 e2e import）；此处验证底层 sse.Server
 	// 具备 TryPublish 能力且对未知流返回 false（非阻塞语义）。
 	if srv.TryPublish(context.Background(), "nonexistent", &baldsse.Event{Data: []byte("x")}) {

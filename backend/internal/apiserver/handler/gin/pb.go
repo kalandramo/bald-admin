@@ -14,7 +14,6 @@ package gin
 import (
 	"context"
 	"errors"
-	"io"
 
 	gingonic "github.com/gin-gonic/gin"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -22,33 +21,36 @@ import (
 
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/pkg/storeerr"
 	web "github.com/kalandramo/bald/transport/web"
 
-	validation "github.com/kalandramo/bald-admin/internal/security/validation"
+	validation "github.com/kalandramo/bald/contrib/validation-protovalidate"
 )
 
-// bindPB 按 proto3 JSON 规范把请求体绑定到 proto 消息（DiscardUnknown 兼容宽松客户端）。
+// pbJSONOpts 是本应用 protojson 的统一选项（框架 transport/web 的 per-call
+// Option）：绑定宽松（DiscardUnknown）+ 响应 snake_case（UseProtoNames）。
+// 注：UseProtoNames 是前端 types/api.ts 按 snake_case 建模的硬需求；默认
+// camelCase 会静默错位。Content-Type 去掉 charset 与既有响应逐字节一致。
+var pbJSONOpts = []web.ProtoJSONOption{
+	web.WithProtoJSONOptions(
+		protojson.UnmarshalOptions{DiscardUnknown: true},
+		protojson.MarshalOptions{UseProtoNames: true},
+	),
+	web.WithContentType("application/json"),
+}
+
+// bindPB 按 proto3 JSON 规范把请求体绑定到 proto 消息。
+// 复用框架 web.BindProtoRequest（body="*" 表示整包；pathVars=nil 走 query
+// 兜底，与 grpc-gateway 同形）；编解码选项经 pbJSONOpts 注入。
 func bindPB(c *gingonic.Context, req proto.Message) error {
-	b, err := io.ReadAll(c.Request.Body)
-	if err != nil {
-		return err
-	}
-	if len(b) == 0 {
-		return nil
-	}
-	return protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal(b, req)
+	return web.BindProtoRequest(c, req, "*", nil, pbJSONOpts...)
 }
 
 // writePB 按 proto3 JSON 规范写出响应（与 grpc-gateway 转码结果一致）。
-// UseProtoNames 输出 proto 字段原名（snake_case，如 created_at）：前端 types/api.ts
-// 全部按 snake_case 建模，protojson 默认 camelCase（createdAt）会导致字段静默错位。
+// 状态码与 Content-Type 经 pbJSONOpts + WithStatusCode 注入（框架能力）。
 func writePB(c *gingonic.Context, code int, msg proto.Message) {
-	b, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(msg)
-	if err != nil {
-		web.ErrorResponse(c, err)
-		return
-	}
-	c.Data(code, "application/json", b)
+	opts := append(append([]web.ProtoJSONOption(nil), pbJSONOpts...), web.WithStatusCode(code))
+	web.WriteProtoResponse(c, msg, nil, opts...)
 }
 
 // bindErr 统一绑定失败响应：INVALID_ARGUMENT（400）+ message=错误串、无 details——
@@ -129,24 +131,40 @@ func handlePB[T any, PT interface {
 	writePB(c, code, resp)
 }
 
-// writeBizErr 统一 biz 错误 → 决策⑧错误体（起的三层判定语义保持）：
+// writeBizErr 统一 biz 错误 → 决策⑧错误体（三层判定语义保持）：
 //   - *berrors.Error → 框架 ErrorResponse 主路径（httperr.CodeToHTTP 映射，
 //     message=可展示文案，reason/metadata 进 details）；
-//   - store.ErrNotFound / ErrConflict 哨兵（biz 经 fmt.Errorf %w 包装，errors.Is
-//     可穿透多层）→ NotFound / AlreadyExists 构造后走框架出口（cause 保留全链）；
+//   - store.ErrNotFound / ErrConflict / ErrInvalidToken 哨兵（biz 经 fmt.Errorf
+//     %w 包装，errors.Is 可穿透多层）→ 经 storeerr.ToBError 统一锚定 Code 与
+//     Reason（与 gRPC 面 notFoundOr 同一闸门，J2 单一实现），再 WithCause 保留
+//     全链后走框架出口；
 //   - 其余 → 框架兜底 INTERNAL（500）——内部错误不得吞成 4xx，误导排障。
+//
+// 每个哨兵对应固定 reason（前端按 reason 程序化消费，不可改）：not_found /
+// already_exists / invalid_page_token。
 func writeBizErr(c *gingonic.Context, err error) {
 	if _, ok := berrors.FromError(err); !ok {
-		switch {
-		case errors.Is(err, store.ErrNotFound):
-			err = berrors.NotFound("not_found").WithCause(err)
-		case errors.Is(err, store.ErrConflict):
-			err = berrors.AlreadyExists("already_exists").WithCause(err)
-		case errors.Is(err, store.ErrInvalidToken):
-			// 分页游标非法（框架 tokenPaginator 对非 base64/非十进制 token 返回
-			// 此哨兵）→ 400。不映射会落兜底 500，把客户端错误报成服务端错误。
-			err = berrors.BadRequest("invalid_page_token").WithCause(err)
+		if reason, ok := storeSentinelReason(err); ok {
+			if be, mapped := storeerr.ToBError(err, reason); mapped {
+				err = be.WithCause(err)
+			}
 		}
 	}
 	web.ErrorResponse(c, err)
+}
+
+// storeSentinelReason 把 store 哨兵映射为前端消费的稳定 reason；非哨兵返回
+// (\"\", false)。reason 与改造前逐字一致（语义契约，不可改）。
+func storeSentinelReason(err error) (string, bool) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return "not_found", true
+	case errors.Is(err, store.ErrConflict):
+		return "already_exists", true
+	case errors.Is(err, store.ErrInvalidToken):
+		// 分页游标非法（框架 tokenPaginator 对非 base64/非十进制 token 返回
+		// 此哨兵）→ 400。不映射会落兜底 500，把客户端错误报成服务端错误。
+		return "invalid_page_token", true
+	}
+	return "", false
 }
