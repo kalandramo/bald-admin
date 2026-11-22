@@ -19,6 +19,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	secretgrpc "github.com/kalandramo/bald-admin/internal/apiserver/handler/grpc"
+	"github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	"github.com/kalandramo/bald/cache"
 	"github.com/kalandramo/bald/pkg/appkit"
@@ -76,10 +77,19 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterDict(e, d.Authn(), d.Authz(), biz)
+			// REST 面挂载：组级三件套中间件 + 注解派生绑定（Bind* 由 gen domain
+			// 从 dict.proto 生成，owned；本包不再手写路由注册）。protojson 全仓
+			// 约定经 PBJSONOpts 在注册点透传。
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			svc := hgin.NewDictService(biz)
+			hgin.BindDictType(g, svc, hgin.PBJSONOpts()...)
+			hgin.BindDictEntry(g, svc, hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	// 路由清单引用生成物（与 Bind* 同源于注解）：--plan/doctor 才能列出本域
+	// 路由，跨域路径冲突在计划期报错。
+	dom.RouteTable = routes.Dict
 	dom.Services = func(s *grpc.Server) {
 		dictv1.RegisterDictTypeServiceServer(s, secretgrpc.NewDictTypeServer(biz))
 		dictv1.RegisterDictEntryServiceServer(s, secretgrpc.NewDictEntryServer(biz))

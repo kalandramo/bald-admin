@@ -7,6 +7,7 @@ option go_package = "github.com/kalandramo/bald-admin/api/gen/go/user/v1;userv1"
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
+import "bald/rest/v1/annotations.proto";
 // UserService 用户管理服务。列表/读写天然按当前租户过滤
 // （pkg/store 自动注入 tenant_id），跨租户用户不可见。
 //
@@ -36,6 +37,7 @@ service UserService {
       post: "/v1/user"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateUser 更新用户。

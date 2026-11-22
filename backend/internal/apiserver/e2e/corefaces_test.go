@@ -53,13 +53,18 @@ func registerCoreFaces(t *testing.T, e *gingonic.Engine, routeAuthn authn.Authen
 	}
 	authzr := bootstrappkg.Authorizer
 	apiserver.RegisterBaseFaces(e)
+	// 迁移完成的域走注解派生绑定（Bind* + 组级三件套）；未迁移域保持 Register*。
+	g := hgin.AuthedGroup(e, "", routeAuthn, authzr)
+	dictSvc := hgin.NewDictService(dictbiz.New(repos.DictType, repos.DictEntry, dictCache))
+	hgin.BindDictType(g, dictSvc, hgin.PBJSONOpts()...)
+	hgin.BindDictEntry(g, dictSvc, hgin.PBJSONOpts()...)
 	hgin.RegisterAuth(e, routeAuthn, authzr, auth)
 	hgin.RegisterSecret(e, routeAuthn, authzr, secretbiz.New(repos.Secret, nil))
-	hgin.RegisterTenant(e, routeAuthn, authzr, tenantbiz.New(repos.Tenant))
-	hgin.RegisterUser(e, routeAuthn, authzr, userbiz.New(repos.User))
+	tenantSvc := hgin.NewTenantService(tenantbiz.New(repos.Tenant))
+	hgin.BindTenant(g, tenantSvc, hgin.PBJSONOpts()...)
+	hgin.BindUser(g, hgin.NewUserService(userbiz.New(repos.User)), hgin.PBJSONOpts()...)
 	hgin.RegisterMenu(e, routeAuthn, authzr, menubiz.New(repos.Menu))
 	hgin.RegisterPermission(e, routeAuthn, authzr, permissionbiz.New(repos.Permission, repos.RolePolicy))
-	hgin.RegisterDict(e, routeAuthn, authzr, dictbiz.New(repos.DictType, repos.DictEntry, dictCache))
 	hgin.RegisterFile(e, routeAuthn, authzr, file)
 	hgin.RegisterAudit(e, routeAuthn, authzr, auditlogbiz.New(repos.Audit))
 }

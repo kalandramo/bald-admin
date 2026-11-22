@@ -8,6 +8,7 @@ package identityv1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -1205,7 +1206,7 @@ var File_identity_v1_position_proto protoreflect.FileDescriptor
 
 const file_identity_v1_position_proto_rawDesc = "" +
 	"\n" +
-	"\x1aidentity/v1/position.proto\x12\x19go.bald.admin.identity.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"\xdd\a\n" +
+	"\x1aidentity/v1/position.proto\x12\x19go.bald.admin.identity.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xdd\a\n" +
 	"\bPosition\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -1311,12 +1312,12 @@ const file_identity_v1_position_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2#.go.bald.admin.identity.v1.PositionR\x05items\"P\n" +
 	"\x1cBatchCreatePositionsResponse\x12\x18\n" +
 	"\acreated\x18\x01 \x03(\tR\acreated\x12\x16\n" +
-	"\x06failed\x18\x02 \x03(\tR\x06failed2\xaa\b\n" +
+	"\x06failed\x18\x02 \x03(\tR\x06failed2\xaf\b\n" +
 	"\x0fPositionService\x12\x89\x01\n" +
 	"\rListPositions\x12/.go.bald.admin.identity.v1.ListPositionsRequest\x1a0.go.bald.admin.identity.v1.ListPositionsResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/positions\x12\x92\x01\n" +
 	"\x0eCountPositions\x120.go.bald.admin.identity.v1.CountPositionsRequest\x1a1.go.bald.admin.identity.v1.CountPositionsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/positions/count\x12\x8a\x01\n" +
-	"\vGetPosition\x12-.go.bald.admin.identity.v1.GetPositionRequest\x1a..go.bald.admin.identity.v1.GetPositionResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/positions/{code}\x12\x8f\x01\n" +
-	"\x0eCreatePosition\x120.go.bald.admin.identity.v1.CreatePositionRequest\x1a1.go.bald.admin.identity.v1.CreatePositionResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/positions\x12\x96\x01\n" +
+	"\vGetPosition\x12-.go.bald.admin.identity.v1.GetPositionRequest\x1a..go.bald.admin.identity.v1.GetPositionResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/positions/{code}\x12\x94\x01\n" +
+	"\x0eCreatePosition\x120.go.bald.admin.identity.v1.CreatePositionRequest\x1a1.go.bald.admin.identity.v1.CreatePositionResponse\"\x1d\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/positions\x12\x96\x01\n" +
 	"\x0eUpdatePosition\x120.go.bald.admin.identity.v1.UpdatePositionRequest\x1a1.go.bald.admin.identity.v1.UpdatePositionResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/v1/positions/{code}\x12\x93\x01\n" +
 	"\x0eDeletePosition\x120.go.bald.admin.identity.v1.DeletePositionRequest\x1a1.go.bald.admin.identity.v1.DeletePositionResponse\"\x1c\x82\xd3\xe4\x93\x02\x16*\x14/v1/positions/{code}\x12\xa7\x01\n" +
 	"\x14BatchCreatePositions\x126.go.bald.admin.identity.v1.BatchCreatePositionsRequest\x1a7.go.bald.admin.identity.v1.BatchCreatePositionsResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/positions/batchB\xfb\x01\n" +

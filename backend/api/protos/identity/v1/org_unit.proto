@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "bald/store/v1/store.proto";
 import "buf/validate/validate.proto";
 
+import "bald/rest/v1/annotations.proto";
 // OrgUnitService 组织单元管理（7 个 rpc：List/Count/Get/Create/Update/Delete/BatchCreate）。
 //
 // 设计约定（与 dict/menu/tenant 一致）：
@@ -72,6 +73,7 @@ service OrgUnitService {
       post: "/v1/org-units"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateOrgUnit 更新组织单元（非空字段即更新；code 不可变）。

@@ -31,6 +31,7 @@ import (
 	tenantbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/tenant"
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	secretgrpc "github.com/kalandramo/bald-admin/internal/apiserver/handler/grpc"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	"github.com/kalandramo/bald/pkg/appkit"
@@ -82,12 +83,16 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterTenant(e, d.Authn(), d.Authz(), biz)
+			// REST 面挂载：组级三件套中间件 + 注解派生绑定（owned 生成物）。
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindTenant(g, hgin.NewTenantService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
 	dom.Services = func(s *grpc.Server) {
 		tenantv1.RegisterTenantServiceServer(s, secretgrpc.NewTenantServer(biz))
 	}
+	// 路由清单引用生成物（与 Bind* 同源于注解）：--plan/doctor 可见。
+	dom.RouteTable = routes.Tenant
 	return dom
 }

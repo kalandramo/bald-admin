@@ -7,6 +7,7 @@ option go_package = "github.com/kalandramo/bald-admin/api/gen/go/menu/v1;menuv1"
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
+import "bald/rest/v1/annotations.proto";
 // MenuService 菜单管理服务。
 //
 // 菜单是前端导航树的数据源（自引用树，parent_id），同时是权限点可见性的挂载面
@@ -36,6 +37,7 @@ service MenuService {
       post: "/v1/menu"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateMenu 更新菜单节点（空值/UNSPECIFIED 字段不改）。

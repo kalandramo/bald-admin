@@ -7,6 +7,7 @@ option go_package = "github.com/kalandramo/bald-admin/api/gen/go/dict/v1;dictv1"
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
+import "bald/rest/v1/annotations.proto";
 // LanguageService 语言管理（7 个 rpc：List/Count/Get/Create/BatchCreate/Update/Delete）。
 //
 // 设计约定（与同目录 DictType/DictEntry 一致）：
@@ -43,6 +44,7 @@ service LanguageService {
       post: "/v1/language"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // BatchCreateLanguages 批量创建。**源未实现**（见 service 头注）→ UNIMPLEMENTED。

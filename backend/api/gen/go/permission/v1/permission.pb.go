@@ -7,6 +7,7 @@
 package permissionv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -969,7 +970,7 @@ var File_permission_v1_permission_proto protoreflect.FileDescriptor
 
 const file_permission_v1_permission_proto_rawDesc = "" +
 	"\n" +
-	"\x1epermission/v1/permission.proto\x12\x1bgo.bald.admin.permission.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd9\x01\n" +
+	"\x1epermission/v1/permission.proto\x12\x1bgo.bald.admin.permission.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xd9\x01\n" +
 	"\n" +
 	"Permission\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -1034,16 +1035,16 @@ const file_permission_v1_permission_proto_rawDesc = "" +
 	"\x17DeleteRolePolicyRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x18DeleteRolePolicyResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\x89\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\x93\n" +
 	"\n" +
 	"\x11PermissionService\x12\x93\x01\n" +
 	"\rGetPermission\x121.go.bald.admin.permission.v1.GetPermissionRequest\x1a2.go.bald.admin.permission.v1.GetPermissionResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/permission/{id}\x12\x94\x01\n" +
-	"\x0fListPermissions\x123.go.bald.admin.permission.v1.ListPermissionsRequest\x1a4.go.bald.admin.permission.v1.ListPermissionsResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/permission\x12\x9a\x01\n" +
-	"\x10CreatePermission\x124.go.bald.admin.permission.v1.CreatePermissionRequest\x1a5.go.bald.admin.permission.v1.CreatePermissionResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/permission\x12\x9f\x01\n" +
+	"\x0fListPermissions\x123.go.bald.admin.permission.v1.ListPermissionsRequest\x1a4.go.bald.admin.permission.v1.ListPermissionsResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/permission\x12\x9f\x01\n" +
+	"\x10CreatePermission\x124.go.bald.admin.permission.v1.CreatePermissionRequest\x1a5.go.bald.admin.permission.v1.CreatePermissionResponse\"\x1e\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/permission\x12\x9f\x01\n" +
 	"\x10UpdatePermission\x124.go.bald.admin.permission.v1.UpdatePermissionRequest\x1a5.go.bald.admin.permission.v1.UpdatePermissionResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\x1a\x13/v1/permission/{id}\x12\x9c\x01\n" +
 	"\x10DeletePermission\x124.go.bald.admin.permission.v1.DeletePermissionRequest\x1a5.go.bald.admin.permission.v1.DeletePermissionResponse\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/v1/permission/{id}\x12\x9e\x01\n" +
-	"\x10ListRolePolicies\x124.go.bald.admin.permission.v1.ListRolePoliciesRequest\x1a5.go.bald.admin.permission.v1.ListRolePoliciesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/permission/policy\x12\xa1\x01\n" +
-	"\x10CreateRolePolicy\x124.go.bald.admin.permission.v1.CreateRolePolicyRequest\x1a5.go.bald.admin.permission.v1.CreateRolePolicyResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/permission/policy\x12\xa3\x01\n" +
+	"\x10ListRolePolicies\x124.go.bald.admin.permission.v1.ListRolePoliciesRequest\x1a5.go.bald.admin.permission.v1.ListRolePoliciesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/permission/policy\x12\xa6\x01\n" +
+	"\x10CreateRolePolicy\x124.go.bald.admin.permission.v1.CreateRolePolicyRequest\x1a5.go.bald.admin.permission.v1.CreateRolePolicyResponse\"%\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/permission/policy\x12\xa3\x01\n" +
 	"\x10DeleteRolePolicy\x124.go.bald.admin.permission.v1.DeleteRolePolicyRequest\x1a5.go.bald.admin.permission.v1.DeleteRolePolicyResponse\"\"\x82\xd3\xe4\x93\x02\x1c*\x1a/v1/permission/policy/{id}B\x8b\x02\n" +
 	"\x1fcom.go.bald.admin.permission.v1B\x0fPermissionProtoP\x01ZFgithub.com/kalandramo/bald-admin/api/gen/go/permission/v1;permissionv1\xa2\x02\x04GBAP\xaa\x02\x1bGo.Bald.Admin.Permission.V1\xca\x02\x1bGo\\Bald\\Admin\\Permission\\V1\xe2\x02'Go\\Bald\\Admin\\Permission\\V1\\GPBMetadata\xea\x02\x1fGo::Bald::Admin::Permission::V1b\x06proto3"
 

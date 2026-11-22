@@ -46,7 +46,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
 	github.com/hibiken/asynq v0.26.0
-	github.com/kalandramo/bald/bconf v0.30.0
+	github.com/kalandramo/bald/bconf v0.31.0
 	github.com/kalandramo/bald/berrors v0.1.2
 	github.com/kalandramo/bald/bootstrap v0.13.9
 	github.com/kalandramo/bald/cache v0.3.0
@@ -54,7 +54,7 @@ require (
 	github.com/kalandramo/bald/cache/redis v0.4.3
 	github.com/kalandramo/bald/circuitbreaker v0.2.2
 	github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1
-	github.com/kalandramo/bald/cli v0.16.0
+	github.com/kalandramo/bald/cli v0.17.0
 	github.com/kalandramo/bald/contrib/audit-gorm v0.2.5
 	github.com/kalandramo/bald/contrib/audit-stream v0.4.4
 	github.com/kalandramo/bald/contrib/authn-jwt v0.3.3

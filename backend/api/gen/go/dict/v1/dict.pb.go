@@ -7,6 +7,7 @@
 package dictv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -1302,7 +1303,7 @@ var File_dict_v1_dict_proto protoreflect.FileDescriptor
 
 const file_dict_v1_dict_proto_rawDesc = "" +
 	"\n" +
-	"\x12dict/v1/dict.proto\x12\x15go.bald.admin.dict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfe\x01\n" +
+	"\x12dict/v1/dict.proto\x12\x15go.bald.admin.dict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xfe\x01\n" +
 	"\bDictType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttype_name\x18\x02 \x01(\tR\btypeName\x12\x1d\n" +
@@ -1406,17 +1407,17 @@ const file_dict_v1_dict_proto_rawDesc = "" +
 	"\x16DeleteDictEntryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"3\n" +
 	"\x17DeleteDictEntryResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xbd\x05\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xc2\x05\n" +
 	"\x0fDictTypeService\x12\x80\x01\n" +
 	"\vGetDictType\x12).go.bald.admin.dict.v1.GetDictTypeRequest\x1a*.go.bald.admin.dict.v1.GetDictTypeResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/dict_type/{id}\x12\x81\x01\n" +
-	"\rListDictTypes\x12+.go.bald.admin.dict.v1.ListDictTypesRequest\x1a,.go.bald.admin.dict.v1.ListDictTypesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/dict_type\x12\x87\x01\n" +
-	"\x0eCreateDictType\x12,.go.bald.admin.dict.v1.CreateDictTypeRequest\x1a-.go.bald.admin.dict.v1.CreateDictTypeResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/dict_type\x12\x8c\x01\n" +
+	"\rListDictTypes\x12+.go.bald.admin.dict.v1.ListDictTypesRequest\x1a,.go.bald.admin.dict.v1.ListDictTypesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/dict_type\x12\x8c\x01\n" +
+	"\x0eCreateDictType\x12,.go.bald.admin.dict.v1.CreateDictTypeRequest\x1a-.go.bald.admin.dict.v1.CreateDictTypeResponse\"\x1d\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/dict_type\x12\x8c\x01\n" +
 	"\x0eUpdateDictType\x12,.go.bald.admin.dict.v1.UpdateDictTypeRequest\x1a-.go.bald.admin.dict.v1.UpdateDictTypeResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/v1/dict_type/{id}\x12\x89\x01\n" +
-	"\x0eDeleteDictType\x12,.go.bald.admin.dict.v1.DeleteDictTypeRequest\x1a-.go.bald.admin.dict.v1.DeleteDictTypeResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/v1/dict_type/{id}2\xd5\x05\n" +
+	"\x0eDeleteDictType\x12,.go.bald.admin.dict.v1.DeleteDictTypeRequest\x1a-.go.bald.admin.dict.v1.DeleteDictTypeResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/v1/dict_type/{id}2\xda\x05\n" +
 	"\x10DictEntryService\x12\x84\x01\n" +
 	"\fGetDictEntry\x12*.go.bald.admin.dict.v1.GetDictEntryRequest\x1a+.go.bald.admin.dict.v1.GetDictEntryResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/dict_entry/{id}\x12\x88\x01\n" +
-	"\x0fListDictEntries\x12-.go.bald.admin.dict.v1.ListDictEntriesRequest\x1a..go.bald.admin.dict.v1.ListDictEntriesResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/dict_entry\x12\x8b\x01\n" +
-	"\x0fCreateDictEntry\x12-.go.bald.admin.dict.v1.CreateDictEntryRequest\x1a..go.bald.admin.dict.v1.CreateDictEntryResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/dict_entry\x12\x90\x01\n" +
+	"\x0fListDictEntries\x12-.go.bald.admin.dict.v1.ListDictEntriesRequest\x1a..go.bald.admin.dict.v1.ListDictEntriesResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/dict_entry\x12\x90\x01\n" +
+	"\x0fCreateDictEntry\x12-.go.bald.admin.dict.v1.CreateDictEntryRequest\x1a..go.bald.admin.dict.v1.CreateDictEntryResponse\"\x1e\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/dict_entry\x12\x90\x01\n" +
 	"\x0fUpdateDictEntry\x12-.go.bald.admin.dict.v1.UpdateDictEntryRequest\x1a..go.bald.admin.dict.v1.UpdateDictEntryResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\x1a\x13/v1/dict_entry/{id}\x12\x8d\x01\n" +
 	"\x0fDeleteDictEntry\x12-.go.bald.admin.dict.v1.DeleteDictEntryRequest\x1a..go.bald.admin.dict.v1.DeleteDictEntryResponse\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/v1/dict_entry/{id}B\xdb\x01\n" +
 	"\x19com.go.bald.admin.dict.v1B\tDictProtoP\x01Z:github.com/kalandramo/bald-admin/api/gen/go/dict/v1;dictv1\xa2\x02\x04GBAD\xaa\x02\x15Go.Bald.Admin.Dict.V1\xca\x02\x15Go\\Bald\\Admin\\Dict\\V1\xe2\x02!Go\\Bald\\Admin\\Dict\\V1\\GPBMetadata\xea\x02\x19Go::Bald::Admin::Dict::V1b\x06proto3"

@@ -131,26 +131,47 @@ func handlePB[T any, PT interface {
 	writePB(c, code, resp)
 }
 
-// writeBizErr 统一 biz 错误 → 决策⑧错误体（三层判定语义保持）：
-//   - *berrors.Error → 框架 ErrorResponse 主路径（httperr.CodeToHTTP 映射，
-//     message=可展示文案，reason/metadata 进 details）；
+// writeBizErr 统一 biz 错误 → 决策⑧错误体（三层判定语义保持）——映射归
+// mapBizErr（error 形态，REST service 实现复用），本函数只负责写出。
+func writeBizErr(c *gingonic.Context, err error) {
+	web.ErrorResponse(c, mapBizErr(err))
+}
+
+// mapBizErr biz 错误 → 统一映射（error 形态，供 REST service 实现与
+// writeBizErr 共用）：
+//   - *berrors.Error → 原样（框架 ErrorResponse 主路径：httperr.CodeToHTTP
+//     映射，message=可展示文案，reason/metadata 进 details）；
 //   - store.ErrNotFound / ErrConflict / ErrInvalidToken 哨兵（biz 经 fmt.Errorf
 //     %w 包装，errors.Is 可穿透多层）→ 经 storeerr.ToBError 统一锚定 Code 与
 //     Reason（与 gRPC 面 notFoundOr 同一闸门，J2 单一实现），再 WithCause 保留
-//     全链后走框架出口；
-//   - 其余 → 框架兜底 INTERNAL（500）——内部错误不得吞成 4xx，误导排障。
+//     全链；
+//   - 其余 → 原样交框架兜底 INTERNAL（500）——内部错误不得吞成 4xx，误导排障。
 //
 // 每个哨兵对应固定 reason（前端按 reason 程序化消费，不可改）：not_found /
 // already_exists / invalid_page_token。
-func writeBizErr(c *gingonic.Context, err error) {
+func mapBizErr(err error) error {
 	if _, ok := berrors.FromError(err); !ok {
 		if reason, ok := storeSentinelReason(err); ok {
 			if be, mapped := storeerr.ToBError(err, reason); mapped {
-				err = be.WithCause(err)
+				return be.WithCause(err)
 			}
 		}
 	}
-	web.ErrorResponse(c, err)
+	return err
+}
+
+// notFound 构造业务 404（reason 是前端消费契约，不可改）。
+func notFound(reason, msg string) error {
+	return berrors.NotFound(reason).WithMessage("%s", msg)
+}
+
+// validateMsg 对 proto 消息执行 buf.validate 注解校验（error 形态，REST
+// service 实现用；gin 直接写出的形态见 validatePB）。
+//
+// 为什么 REST 面需要显式调用：gRPC 面经 ValidatorInterceptor 统一拦截，而
+// 生成绑定直连路径不经过 gRPC 拦截器链——两侧必须各自触发同一份注解规则。
+func validateMsg(ctx context.Context, msg proto.Message) error {
+	return pbValidator.Validate(ctx, msg)
 }
 
 // storeSentinelReason 把 store 哨兵映射为前端消费的稳定 reason；非哨兵返回

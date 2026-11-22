@@ -7,6 +7,7 @@ option go_package = "github.com/kalandramo/bald-admin/api/gen/go/permission/v1;p
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
+import "bald/rest/v1/annotations.proto";
 // PermissionService 权限管理服务。
 //
 // 两块职责：
@@ -40,6 +41,7 @@ service PermissionService {
       post: "/v1/permission"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdatePermission 更新权限点（空值字段不改）。
@@ -74,6 +76,7 @@ service PermissionService {
       post: "/v1/permission/policy"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // DeleteRolePolicy 删除角色策略行（同上，重启生效）。

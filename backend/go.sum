@@ -592,8 +592,8 @@ github.com/julienschmidt/httprouter v1.2.0/go.mod h1:SYymIcj16QtmaHHD7aYtjjsJG7V
 github.com/julienschmidt/httprouter v1.3.0/go.mod h1:JR6WtHb+2LUe8TCKY3cZOxFyyO8IZAc4RVcycCCAKdM=
 github.com/kalandramo/bald-crud/viewer v0.3.0 h1:qzFgCqZxxYks6qmtpTnTNYZ0+yM+AvQsnMVdZB+j55g=
 github.com/kalandramo/bald-crud/viewer v0.3.0/go.mod h1:GOiEuYYRKRgOr4bp4Oww+1d6A9n4McTq9ObPTNjBe5g=
-github.com/kalandramo/bald/bconf v0.30.0 h1:nU9fQGRNqjWF4JAjFqPJUhgMgTkMRAF4ywn7rUVrcsk=
-github.com/kalandramo/bald/bconf v0.30.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
+github.com/kalandramo/bald/bconf v0.31.0 h1:Rd1yFop8vEhSQH27W5R43Nr1+UhVMS0KEEGEVXXMBh4=
+github.com/kalandramo/bald/bconf v0.31.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
 github.com/kalandramo/bald/bconfig v0.2.5 h1:mHA0ChA4A4iGOfk5lUPKsHIFVa9/HVbP8n1lj21F3+k=
 github.com/kalandramo/bald/bconfig v0.2.5/go.mod h1:yoL9WundbFGnDTA5kGIqfgzGupG7G6078cq97zoVSSs=
 github.com/kalandramo/bald/berrors v0.1.2 h1:uAf6so1zMSNO56U2RyaRwlArQ98s9z3aqR7xsldnY9w=
@@ -610,8 +610,8 @@ github.com/kalandramo/bald/circuitbreaker v0.2.2 h1:vuCczWNH1JjC9AuaYdxEfIVAq+C1
 github.com/kalandramo/bald/circuitbreaker v0.2.2/go.mod h1:Ua5XUkMuyfBEAnpCXtTttBqUJCT6APWZA+RJwL2KvLA=
 github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1 h1:F2SpU8S7cFydyLuE4PNIQIOCmIZo0rqmanbeoC7XKp4=
 github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1/go.mod h1:rTf+skhDb9ddGXj8P4/eKT/2YAf7nQ67gZ5yUYsBQcw=
-github.com/kalandramo/bald/cli v0.16.0 h1:jx2ynNtshv0bgEYyVxMPZiMm65kqr1PfcRSVzEvANhI=
-github.com/kalandramo/bald/cli v0.16.0/go.mod h1:YjvKeplBOgiLXWWzYVl54rKJUAmvO61AyYi3ErofFr8=
+github.com/kalandramo/bald/cli v0.17.0 h1:tSJ+FjoZgq+4j/XGnWevfDSpbk5nnRqRo/CKEgbGwhY=
+github.com/kalandramo/bald/cli v0.17.0/go.mod h1:YjvKeplBOgiLXWWzYVl54rKJUAmvO61AyYi3ErofFr8=
 github.com/kalandramo/bald/cobramcp v0.4.1 h1:5dpPKKfkL+5FrRzy1zEg/06DaVA5aQGg3gStKgPTKX8=
 github.com/kalandramo/bald/cobramcp v0.4.1/go.mod h1:2vuQ/L45aCVKTp6Vv3zzDL9J+pd1QCMGslB/WWCsVi0=
 github.com/kalandramo/bald/contrib/audit-gorm v0.2.5 h1:MeX6F3uQ68IWq/8nb4SZuxEKtqDcWyr/W9ob6RpR3Iw=
