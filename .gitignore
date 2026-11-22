@@ -29,3 +29,6 @@ coverage/
 # go.work：本地联调产物（跨仓 bald 子 module 引用），不入库
 backend/go.work
 backend/go.work.sum
+
+# 工作区代理数据（评估记录、逐日工作日志）：属本机上下文，不是项目产物
+.workbuddy/

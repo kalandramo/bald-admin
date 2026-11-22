@@ -71,3 +71,17 @@ cd frontend && pnpm install && pnpm dev
 cd backend  && go build ./... && go test ./...
 cd frontend && pnpm exec vue-tsc --noEmit && pnpm lint && pnpm test
 ```
+
+提交前跑一次后端全量门禁（`gates-r02`）：
+
+```bash
+cd backend && task -t gate.yml gate
+# 或单项：task -t gate.yml lint | race | vuln
+```
+
+三闸口径与 CI `.github/workflows/backend.yml` 的 `lint`/`race`/`vuln` 作业一致：
+`lint` 用 pin 版 golangci-lint 的五类正确性检查（规则见 `backend/.golangci.yml`）；
+`vuln` 扫代码可达漏洞；`race` 排除 `internal/apiserver/e2e`（该包共享全局状态、
+依赖外部 redis，`-race` 下时序耦合会误判，其集成语义由 CI `test` 作业 + MinIO 覆盖）。
+门禁放在独立的 `backend/gate.yml` 而非生成的 `taskfile.yml`——后者是 `bald gen app`
+的 owned 产物，手改会被 `gen app --check` 判红。

@@ -6,7 +6,8 @@
 #   那是 app name 派生的配置覆盖命名空间，会被 env 层注入契约校验，把 cmd/app
 #   的装配测试连红过八场——unknown contract keys: .test）。本地无 env 则该组 Skip；
 #   CI 起容器全量跑，桶由 file biz ensureBucket 兜底创建。SQLite/miniredis 组天然离线。
-# - 不加 -race（与本地验证等价原则；runner 上 e2e 真跑已覆盖并发路径）。
+# - 竞态检测在独立 race 作业跑（排除依赖外部 redis 的 e2e 包，理由见该作业注释），
+#   本地等价入口为 `task race`；lint/vuln 同理见各自作业与 backend/taskfile.yml。
 name: backend
 
 on:
@@ -79,8 +80,10 @@ jobs:
       - name: Gen app tree in sync
         run: go run github.com/kalandramo/bald/cli/cmd/bald gen app --spec appspec.json --check
 
+      # REST 面手写（链路 A），派生绑定/路由清单 0 引用——用 --no-bind 关闭。
+      # 该 flag 不写入 appspec，必须与 gate.yml 口径一致，否则默认 check 误报 missing。
       - name: Gen domain tree in sync
-        run: go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
+        run: go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --check
 
       - name: Convention check
         run: go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings
@@ -92,3 +95,66 @@ jobs:
           S3_TEST_SECRET_KEY: minioadmin
           S3_TEST_USE_SSL: "false"
         run: go test ./...
+
+  # 三闸（gates-r02）：与 backend/taskfile.yml 的 lint/race/vuln 同口径。
+  # 工具按 pin 版本安装（升级规则集是显式动作，避免上游新检查静默漂移）。
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: install golangci-lint
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+      - name: golangci-lint
+        run: golangci-lint run ./...
+
+  race:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      # e2e 包共享全局 repos 状态、依赖外部 redis，-race 下会因时序耦合误判，
+      # 且那不是产品代码的数据竞争——故排除（非 -short 集成语义由 test 作业 + MinIO 覆盖）。
+      # go list 派生包清单：新增包自动纳入；xargs 避免换行被当成单个 import path。
+      - name: go test -race
+        run: go list ./... | grep -v '/internal/apiserver/e2e$' | xargs go test -race -timeout 10m
+
+  vuln:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+
+      # govulncheck 只报「代码可达」的漏洞（非模块级清单），可 fail-closed。
+      - name: govulncheck
+        run: govulncheck ./...
