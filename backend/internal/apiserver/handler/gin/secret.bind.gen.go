@@ -37,7 +37,7 @@ type SecretService interface {
 // 两侧——应用的 protojson 全仓约定（DiscardUnknown / UseProtoNames /
 // Content-Type）在注册点一次性注入，生成物不绑定应用侧选项。
 func BindSecret(r gin.IRouter, svc SecretService, opts ...web.ProtoJSONOption) {
-	r.GET("/v1/secrets/:id", func(c *gin.Context) {
+	r.GET("/v1/secret/:id", func(c *gin.Context) {
 		req := &secretv1.GetSecretRequest{}
 		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
@@ -51,7 +51,7 @@ func BindSecret(r gin.IRouter, svc SecretService, opts ...web.ProtoJSONOption) {
 		// 形参），只能整体进 slice。
 		web.WriteProtoResponse(c, resp, err, opts...)
 	})
-	r.DELETE("/v1/secrets/:id", func(c *gin.Context) {
+	r.DELETE("/v1/secret/:id", func(c *gin.Context) {
 		req := &secretv1.DeleteSecretRequest{}
 		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)

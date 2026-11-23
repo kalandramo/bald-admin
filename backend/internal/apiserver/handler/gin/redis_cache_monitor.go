@@ -1,46 +1,34 @@
 package gin
 
-// redis_cache_monitor.go Redis 缓存监控 REST handler。只读运维接口，
-// admin 专属（object 归一化 "redis_cache_monitor"）。
+// redis_cache_monitor.go Redis 缓存监控 REST service 实现（接口由 gen domain
+// 从 redis_cache_monitor.proto 派生，见 redis_cache_monitor.bind.gen.go）。
+// 只读运维接口，admin 专属（object 归一化 "redis_cache_monitor"）。
 
 import (
-	"net/http"
+	"context"
 
-	gingonic "github.com/gin-gonic/gin"
-
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	adminv1 "github.com/kalandramo/bald-admin/api/gen/go/admin/v1"
 	cmbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/cachemonitor"
 )
 
-// RegisterRedisCacheMonitor 挂载缓存监控路由（需认证 + admin 权限）。
-//   - GET /v1/redis-cache-monitor  监控信息（INFO/DBSIZE/SLOWLOG）
-func RegisterRedisCacheMonitor(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *cmbiz.Biz,
-) {
-	authed := e.Group("/v1")
-	authed.Use(authnMiddleware(authenticator))
-	authed.Use(auditMiddleware())
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
+// cachemonitorService 实现 RedisCacheMonitorService REST 接口。
+type cachemonitorService struct {
+	biz *cmbiz.Biz
+}
 
-	authed.GET("/redis-cache-monitor", authzMW, func(c *gingonic.Context) {
-		res, err := biz.Info(c.Request.Context())
-		if err != nil {
-			writeBizErr(c, err)
-			return
-		}
-		writePB(c, http.StatusOK, toMonitorPB(res))
-	})
+// NewCacheMonitorService 构造 cachemonitor 域 REST service 实现。
+func NewCacheMonitorService(biz *cmbiz.Biz) *cachemonitorService {
+	return &cachemonitorService{biz: biz}
+}
+
+func (s *cachemonitorService) GetRedisCacheMonitor(ctx context.Context, _ *adminv1.GetRedisCacheMonitorRequest) (*adminv1.RedisCacheMonitorInfo, error) {
+	res, err := s.biz.Info(ctx)
+	if err != nil {
+		return nil, mapBizErr(err)
+	}
+	return toMonitorPB(res), nil
 }
 
 // toMonitorPB biz 结果 → proto（fail-soft：空视图也返回 200）。
@@ -58,9 +46,6 @@ func toMonitorPB(r *cmbiz.Result) *adminv1.RedisCacheMonitorInfo {
 			Id:           sl.ID,
 			CreatedAt:    timestamppb.New(sl.CreatedAt),
 			DurationUsec: sl.DurationUsec,
-			Args:         sl.Args,
-			ClientAddr:   sl.ClientAddr,
-			ClientName:   sl.ClientName,
 		})
 	}
 	return out

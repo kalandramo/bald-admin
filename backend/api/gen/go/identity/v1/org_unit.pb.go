@@ -408,8 +408,11 @@ func (x *ListOrgUnitsResponse) GetMeta() *v1.PaginationResponseMeta {
 }
 
 type ListOrgUnitChildrenRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	ParentId string                 `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"` // 父节点 **code**（必填；空 → 400）
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 字段名用 code 而非 parent_id：gin 路由树要求同一位置的通配名唯一
+	// （/v1/org-units/{code} 与 /v1/org-units/{parent_id}/children 会 panic
+	// 「conflicts with existing wildcard」）——且该字段语义就是父节点 code。
+	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"` // 父节点 **code**（必填；空 → 400）
 	// 分页参数（作用于该父节点下的直接子节点）。
 	Paging        *v1.PagingRequest `protobuf:"bytes,2,opt,name=paging,proto3" json:"paging,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -446,9 +449,9 @@ func (*ListOrgUnitChildrenRequest) Descriptor() ([]byte, []int) {
 	return file_identity_v1_org_unit_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *ListOrgUnitChildrenRequest) GetParentId() string {
+func (x *ListOrgUnitChildrenRequest) GetCode() string {
 	if x != nil {
-		return x.ParentId
+		return x.Code
 	}
 	return ""
 }
@@ -1239,9 +1242,9 @@ const file_identity_v1_org_unit_proto_rawDesc = "" +
 	"\x06paging\x18\x01 \x01(\v2\x1c.bald.store.v1.PagingRequestR\x06paging\"\x8b\x01\n" +
 	"\x14ListOrgUnitsResponse\x128\n" +
 	"\x05items\x18\x01 \x03(\v2\".go.bald.admin.identity.v1.OrgUnitR\x05items\x129\n" +
-	"\x04meta\x18\x02 \x01(\v2%.bald.store.v1.PaginationResponseMetaR\x04meta\"o\n" +
-	"\x1aListOrgUnitChildrenRequest\x12\x1b\n" +
-	"\tparent_id\x18\x01 \x01(\tR\bparentId\x124\n" +
+	"\x04meta\x18\x02 \x01(\v2%.bald.store.v1.PaginationResponseMetaR\x04meta\"f\n" +
+	"\x1aListOrgUnitChildrenRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x124\n" +
 	"\x06paging\x18\x02 \x01(\v2\x1c.bald.store.v1.PagingRequestR\x06paging\"\x92\x01\n" +
 	"\x1bListOrgUnitChildrenResponse\x128\n" +
 	"\x05items\x18\x01 \x03(\v2\".go.bald.admin.identity.v1.OrgUnitR\x05items\x129\n" +
@@ -1290,10 +1293,10 @@ const file_identity_v1_org_unit_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\".go.bald.admin.identity.v1.OrgUnitR\x05items\"O\n" +
 	"\x1bBatchCreateOrgUnitsResponse\x12\x18\n" +
 	"\acreated\x18\x01 \x03(\tR\acreated\x12\x16\n" +
-	"\x06failed\x18\x02 \x03(\tR\x06failed2\xcc\t\n" +
+	"\x06failed\x18\x02 \x03(\tR\x06failed2\xc7\t\n" +
 	"\x0eOrgUnitService\x12\x86\x01\n" +
-	"\fListOrgUnits\x12..go.bald.admin.identity.v1.ListOrgUnitsRequest\x1a/.go.bald.admin.identity.v1.ListOrgUnitsResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/org-units\x12\xb0\x01\n" +
-	"\x13ListOrgUnitChildren\x125.go.bald.admin.identity.v1.ListOrgUnitChildrenRequest\x1a6.go.bald.admin.identity.v1.ListOrgUnitChildrenResponse\"*\x82\xd3\xe4\x93\x02$\x12\"/v1/org-units/{parent_id}/children\x12\x8f\x01\n" +
+	"\fListOrgUnits\x12..go.bald.admin.identity.v1.ListOrgUnitsRequest\x1a/.go.bald.admin.identity.v1.ListOrgUnitsResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/org-units\x12\xab\x01\n" +
+	"\x13ListOrgUnitChildren\x125.go.bald.admin.identity.v1.ListOrgUnitChildrenRequest\x1a6.go.bald.admin.identity.v1.ListOrgUnitChildrenResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/org-units/{code}/children\x12\x8f\x01\n" +
 	"\rCountOrgUnits\x12/.go.bald.admin.identity.v1.CountOrgUnitsRequest\x1a0.go.bald.admin.identity.v1.CountOrgUnitsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/org-units/count\x12\x87\x01\n" +
 	"\n" +
 	"GetOrgUnit\x12,.go.bald.admin.identity.v1.GetOrgUnitRequest\x1a-.go.bald.admin.identity.v1.GetOrgUnitResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/org-units/{code}\x12\x91\x01\n" +

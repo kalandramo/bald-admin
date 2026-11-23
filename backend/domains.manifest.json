@@ -6,7 +6,7 @@
     {
       "path": "internal/apiserver/authz/alias.gen.go",
       "ownership": "owned",
-      "hash": "af4460246e54829ea25f3fef800409886890894809d4a7aabd72799b10284624"
+      "hash": "ca86373bfaab0d2481eeb385f4eb54c5f426b23d38677ff2b2f45b8bb959a27b"
     },
     {
       "path": "internal/apiserver/handler/convert/auditlog.gen.go",
@@ -101,7 +101,7 @@
     {
       "path": "internal/apiserver/handler/gin/org.bind.gen.go",
       "ownership": "owned",
-      "hash": "8836468e07de6153b87055804f918450f3f8dee99db6028a37af04566f1962d7"
+      "hash": "4e4a5b639edd8f2240955641a156370bfbb100c66b2fb20e6ab64476b6e7d6a0"
     },
     {
       "path": "internal/apiserver/handler/gin/permission.bind.gen.go",
@@ -116,7 +116,7 @@
     {
       "path": "internal/apiserver/handler/gin/secret.bind.gen.go",
       "ownership": "owned",
-      "hash": "c9b180f1601a5d57c8f3780d0b124128405eff4c7299ab75102545bf18d75eec"
+      "hash": "4a7ed87088198e090906f3230ce3312e5897d4ce260377faff5151505476402c"
     },
     {
       "path": "internal/apiserver/handler/gin/tenant.bind.gen.go",
@@ -206,7 +206,7 @@
     {
       "path": "internal/apiserver/routes/org.gen.go",
       "ownership": "owned",
-      "hash": "817e0082814c5f0240ae6b28cd1b1fe73f7673113054d24a2a10746cb9d02c15"
+      "hash": "1c6d96f6db4947afdf6f7e9b73cd00e2898dba980eba053776c22c30efc3ba3d"
     },
     {
       "path": "internal/apiserver/routes/permission.gen.go",
@@ -221,7 +221,7 @@
     {
       "path": "internal/apiserver/routes/secret.gen.go",
       "ownership": "owned",
-      "hash": "77b6d15aad85278892993435593cf85c0c0a125f723c24df5a5c6487931bcba2"
+      "hash": "881c2f29faa43062ac00f1f13b6c9e35ba77da9492f5cac5ed92bea9bfaba827"
     },
     {
       "path": "internal/apiserver/routes/tenant.gen.go",

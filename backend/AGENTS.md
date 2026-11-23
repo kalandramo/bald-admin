@@ -13,10 +13,15 @@ bald convention get <卡id>      # 取卡全文（MCP 工具：bald_convention_g
   不复制、不 vendor bald 代码，始终 Go module 依赖引入。
 - **装配声明化**：改装配先改 appspec.json，再 `bald gen app --adopt` 重新生成；
   owned 生成物（DO NOT EDIT）禁止手改，业务只写填充点；差异用 `--check` 拦截。
-- **域生成走 --no-bind**：本项目 REST 面手写（`docs/设计文档.md` 链路 A），
-  `gen domain` 派生的 `Bind*`/`RouteTable` 全仓 0 引用，已用 `--no-bind` 关闭。
-  重新生成/校验一律带 `--no-bind`（`bald gen domain --spec appspec.json --no-bind --check`）。
-  该 flag 不写入 appspec，忘记带会让默认口径误报 missing——gate.yml 与 CI 已统一带上。
+- **REST 面注解驱动（已迁移）**：A 类域（有 proto 的 12 域）的 REST 路由/
+  绑定/编解码由 `gen domain` 从 google.api.http 注解派生（`Bind*`/`RouteTable`
+  owned 生成物），手写 handler 只剩 service 实现（校验 + biz + 响应构造）。
+  挂载范式：域声明包 `hgin.AuthedGroup(e, "", authn, authz)` + `Bind<短名>(g,
+  svc, hgin.PBJSONOpts()...)` + `dom.RouteTable = routes.<短名>`；校验/错误映射
+  用 pb.go 的 validateMsg/mapBizErr（与 gRPC 面同闸门）；创建类 201 在 proto
+  声明 `(.bald.rest.v1.response_status)`。file 域的上传（multipart）/下载
+  （字节流）是手写逃生口（file.go MountSpecialRoutes）。B 类域（无 proto）
+  走 httpOnly 声明、REST 面手写。
 - **gRPC 面防漂移**：handler 都嵌入 `Unimplemented<T>Server`，proto 新增/改签名会被
   静默吸收（运行时才 Unimplemented）。声明了 `grpcBizPackage` 的域**默认**产
   `*.grpc_contract.gen.go`（逐 RPC 方法集 + `var _` 断言），proto 漂移即编译失败；

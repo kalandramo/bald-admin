@@ -34,11 +34,11 @@ const (
 type SecretServiceClient interface {
 	// GetSecret 取机密。
 	//
-	//	REST: GET /v1/secrets/{id}
+	//	REST: GET /v1/secret/{id}（单数段——与手写时代现网 API 对齐，前端契约不变）
 	GetSecret(ctx context.Context, in *GetSecretRequest, opts ...grpc.CallOption) (*GetSecretResponse, error)
 	// DeleteSecret 删机密。
 	//
-	//	REST: DELETE /v1/secrets/{id}
+	//	REST: DELETE /v1/secret/{id}
 	DeleteSecret(ctx context.Context, in *DeleteSecretRequest, opts ...grpc.CallOption) (*DeleteSecretResponse, error)
 }
 
@@ -81,11 +81,11 @@ func (c *secretServiceClient) DeleteSecret(ctx context.Context, in *DeleteSecret
 type SecretServiceServer interface {
 	// GetSecret 取机密。
 	//
-	//	REST: GET /v1/secrets/{id}
+	//	REST: GET /v1/secret/{id}（单数段——与手写时代现网 API 对齐，前端契约不变）
 	GetSecret(context.Context, *GetSecretRequest) (*GetSecretResponse, error)
 	// DeleteSecret 删机密。
 	//
-	//	REST: DELETE /v1/secrets/{id}
+	//	REST: DELETE /v1/secret/{id}
 	DeleteSecret(context.Context, *DeleteSecretRequest) (*DeleteSecretResponse, error)
 	mustEmbedUnimplementedSecretServiceServer()
 }

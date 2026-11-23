@@ -70,7 +70,7 @@ func local_request_OrgUnitService_ListOrgUnits_0(ctx context.Context, marshaler 
 	return msg, metadata, err
 }
 
-var filter_OrgUnitService_ListOrgUnitChildren_0 = &utilities.DoubleArray{Encoding: map[string]int{"parent_id": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+var filter_OrgUnitService_ListOrgUnitChildren_0 = &utilities.DoubleArray{Encoding: map[string]int{"code": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
 
 func request_OrgUnitService_ListOrgUnitChildren_0(ctx context.Context, marshaler runtime.Marshaler, client OrgUnitServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
@@ -81,13 +81,13 @@ func request_OrgUnitService_ListOrgUnitChildren_0(ctx context.Context, marshaler
 	if req.Body != nil {
 		_, _ = io.Copy(io.Discard, req.Body)
 	}
-	val, ok := pathParams["parent_id"]
+	val, ok := pathParams["code"]
 	if !ok {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "parent_id")
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "code")
 	}
-	protoReq.ParentId, err = runtime.String(val)
+	protoReq.Code, err = runtime.String(val)
 	if err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "parent_id", err)
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "code", err)
 	}
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
@@ -105,13 +105,13 @@ func local_request_OrgUnitService_ListOrgUnitChildren_0(ctx context.Context, mar
 		metadata runtime.ServerMetadata
 		err      error
 	)
-	val, ok := pathParams["parent_id"]
+	val, ok := pathParams["code"]
 	if !ok {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "parent_id")
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "code")
 	}
-	protoReq.ParentId, err = runtime.String(val)
+	protoReq.Code, err = runtime.String(val)
 	if err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "parent_id", err)
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "code", err)
 	}
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
@@ -353,7 +353,7 @@ func RegisterOrgUnitServiceHandlerServer(ctx context.Context, mux *runtime.Serve
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/go.bald.admin.identity.v1.OrgUnitService/ListOrgUnitChildren", runtime.WithHTTPPathPattern("/v1/org-units/{parent_id}/children"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/go.bald.admin.identity.v1.OrgUnitService/ListOrgUnitChildren", runtime.WithHTTPPathPattern("/v1/org-units/{code}/children"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -548,7 +548,7 @@ func RegisterOrgUnitServiceHandlerClient(ctx context.Context, mux *runtime.Serve
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/go.bald.admin.identity.v1.OrgUnitService/ListOrgUnitChildren", runtime.WithHTTPPathPattern("/v1/org-units/{parent_id}/children"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/go.bald.admin.identity.v1.OrgUnitService/ListOrgUnitChildren", runtime.WithHTTPPathPattern("/v1/org-units/{code}/children"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -668,7 +668,7 @@ func RegisterOrgUnitServiceHandlerClient(ctx context.Context, mux *runtime.Serve
 
 var (
 	pattern_OrgUnitService_ListOrgUnits_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "org-units"}, ""))
-	pattern_OrgUnitService_ListOrgUnitChildren_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "org-units", "parent_id", "children"}, ""))
+	pattern_OrgUnitService_ListOrgUnitChildren_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "org-units", "code", "children"}, ""))
 	pattern_OrgUnitService_CountOrgUnits_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "org-units", "count"}, ""))
 	pattern_OrgUnitService_GetOrgUnit_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "org-units", "code"}, ""))
 	pattern_OrgUnitService_CreateOrgUnit_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "org-units"}, ""))

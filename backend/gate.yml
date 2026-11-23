@@ -64,8 +64,8 @@ tasks:
       - task: vuln
       - go run github.com/kalandramo/bald/cli/cmd/bald gen app --spec appspec.json --check
       # REST 面手写（设计文档「链路 A」），gen domain 派生的 Bind*/RouteTable
-      # 全仓 0 引用——用 --no-bind 关闭，避免 owned 生成物与运行时脱节。
-      # 注意：--no-bind 是命令级 flag，不写入 appspec，故所有 check 入口
+      # REST 面迁移后绑定/路由清单为 owned 默认产物（与运行时挂载同源）。
+      # 注意：本命令级 flag 历史上是 --no-bind；迁移后已移除，所有 check 入口
       # （本地 gate + CI）必须统一带它，否则默认口径会误报 missing 而判红。
-      - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --check
+      - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
       - go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings

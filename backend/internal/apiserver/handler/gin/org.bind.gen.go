@@ -57,9 +57,9 @@ func BindOrgUnit(r gin.IRouter, svc OrgUnitService, opts ...web.ProtoJSONOption)
 		// 形参），只能整体进 slice。
 		web.WriteProtoResponse(c, resp, err, opts...)
 	})
-	r.GET("/v1/org-units/:parent_id/children", func(c *gin.Context) {
+	r.GET("/v1/org-units/:code/children", func(c *gin.Context) {
 		req := &identityv1.ListOrgUnitChildrenRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"parent_id": c.Param("parent_id")}, opts...); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"code": c.Param("code")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}

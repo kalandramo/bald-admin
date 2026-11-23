@@ -36,7 +36,7 @@ func PBJSONOpts() []web.ProtoJSONOption {
 // AuthedGroup 构造域 REST 面挂载组：authn → audit → authz 三层中间件
 // （次序契约见 auditMiddleware 注），对象/动作解析器取默认路径归一化
 // （DefaultHTTPObjectFromOperation / DefaultHTTPActionFromOperation）。
-// prefix 留空（"")——注解携带全路径（/v1/...），组只承担中间件不加路径段。
+// prefix 留空（""）——注解携带全路径（/v1/...），组只承担中间件不加路径段。
 //
 // 等价性：与迁移前各 Register* 的「Group + Use(authn) + Use(audit) +
 // 路由级 authzMW」逐项一致——authz 从路由级移到组级只改变挂载位置，
@@ -46,6 +46,21 @@ func AuthedGroup(e *gingonic.Engine, prefix string, a authn.Authenticator, az au
 	g.Use(authnMiddleware(a))
 	g.Use(auditMiddleware())
 	g.Use(authzMiddleware(az))
+	return g
+}
+
+// AuthedGroupWithObject 同 AuthedGroup，但 authz 的 object 固定为给定值——
+// 管理面特例：/admin/v1 的路径首段归一化结果是 "admin"，与 /admin/components
+// 组件目录撞名（给 viewer 开 "admin" 只读会连带放开组件目录，实测回归
+// TestAdmin_Forbidden 由 403 变 200），故固定为 "admin_portal"。
+func AuthedGroupWithObject(e *gingonic.Engine, prefix string, a authn.Authenticator, az authz.Authorizer, object string) *gingonic.RouterGroup {
+	g := e.Group(prefix)
+	g.Use(authnMiddleware(a))
+	g.Use(auditMiddleware())
+	g.Use(mw.GinHandler(mw.Authz(az,
+		mw.WithObjectResolver(func(string) string { return object }),
+		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
+	)))
 	return g
 }
 

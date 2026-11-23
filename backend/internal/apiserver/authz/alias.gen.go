@@ -20,7 +20,6 @@ var ObjectAliases = map[string]string{
 	"orgunit":           "org-units",
 	"position":          "positions",
 	"rediscachemonitor": "redis-cache-monitor",
-	"secret":            "secrets",
 }
 
 // DefaultActions 是全部域逐 RPC 的默认授权动作聚合（handler/convert 派生；
