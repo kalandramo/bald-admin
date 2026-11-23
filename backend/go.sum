@@ -610,8 +610,8 @@ github.com/kalandramo/bald/circuitbreaker v0.2.2 h1:vuCczWNH1JjC9AuaYdxEfIVAq+C1
 github.com/kalandramo/bald/circuitbreaker v0.2.2/go.mod h1:Ua5XUkMuyfBEAnpCXtTttBqUJCT6APWZA+RJwL2KvLA=
 github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1 h1:F2SpU8S7cFydyLuE4PNIQIOCmIZo0rqmanbeoC7XKp4=
 github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1/go.mod h1:rTf+skhDb9ddGXj8P4/eKT/2YAf7nQ67gZ5yUYsBQcw=
-github.com/kalandramo/bald/cli v0.17.0 h1:tSJ+FjoZgq+4j/XGnWevfDSpbk5nnRqRo/CKEgbGwhY=
-github.com/kalandramo/bald/cli v0.17.0/go.mod h1:YjvKeplBOgiLXWWzYVl54rKJUAmvO61AyYi3ErofFr8=
+github.com/kalandramo/bald/cli v0.18.1 h1:yjXkkOONwtxN8mgRV/nXpUR7aJcfN0rKlldajy+tacI=
+github.com/kalandramo/bald/cli v0.18.1/go.mod h1:YjvKeplBOgiLXWWzYVl54rKJUAmvO61AyYi3ErofFr8=
 github.com/kalandramo/bald/cobramcp v0.4.1 h1:5dpPKKfkL+5FrRzy1zEg/06DaVA5aQGg3gStKgPTKX8=
 github.com/kalandramo/bald/cobramcp v0.4.1/go.mod h1:2vuQ/L45aCVKTp6Vv3zzDL9J+pd1QCMGslB/WWCsVi0=
 github.com/kalandramo/bald/contrib/audit-gorm v0.2.5 h1:MeX6F3uQ68IWq/8nb4SZuxEKtqDcWyr/W9ob6RpR3Iw=

@@ -54,7 +54,7 @@ require (
 	github.com/kalandramo/bald/cache/redis v0.4.3
 	github.com/kalandramo/bald/circuitbreaker v0.2.2
 	github.com/kalandramo/bald/circuitbreaker/sentinel v0.1.1
-	github.com/kalandramo/bald/cli v0.17.0
+	github.com/kalandramo/bald/cli v0.18.1
 	github.com/kalandramo/bald/contrib/audit-gorm v0.2.5
 	github.com/kalandramo/bald/contrib/audit-stream v0.4.4
 	github.com/kalandramo/bald/contrib/authn-jwt v0.3.3
