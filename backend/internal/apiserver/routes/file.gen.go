@@ -20,8 +20,6 @@ import "github.com/kalandramo/bald/pkg/appkit"
 // File 是 file 域的路由清单：Path 是实际注册的 gin 形态
 // （路径变量写作 :name），Method 已归一化为大写。
 var File = []appkit.Route{
-	{Method: "POST", Path: "/v1/file/upload", RPC: "UploadFile"},
-	{Method: "GET", Path: "/v1/file/:id/download", RPC: "DownloadFile"},
 	{Method: "GET", Path: "/v1/file/:id", RPC: "GetFile"},
 	{Method: "GET", Path: "/v1/file", RPC: "ListFiles"},
 	{Method: "DELETE", Path: "/v1/file/:id", RPC: "DeleteFile"},

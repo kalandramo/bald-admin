@@ -39,13 +39,16 @@ const (
 type FileServiceClient interface {
 	// UploadFile 上传文件：校验后写入 MinIO 并登记元数据。
 	//
-	//	REST(gateway): POST /v1/file/upload（JSON body，content 为 base64）
-	//	REST(gin):     POST /v1/file/upload（multipart form：file + directory）
+	// **无 google.api.http 注解（有意）**：REST 面的 multipart 上传由手写逃生口
+	// 承载（handler/gin/file.go MountSpecialRoutes——protojson 绑定装不下文件流，
+	// 且请求体硬上限/尺寸预检需要 gin 原生能力）；gateway 面（bytes→base64 JSON）
+	// 经 gRPC 方法可用。无注解 → 注解派生绑定不产出该路由，避免与手写路由
+	// 同路径双注册（gin panic）。
 	UploadFile(ctx context.Context, in *UploadFileRequest, opts ...grpc.CallOption) (*UploadFileResponse, error)
 	// DownloadFile 下载文件内容（bytes）。
 	//
-	//	REST(gateway): GET /v1/file/{id}/download（JSON）
-	//	REST(gin):     GET /v1/file/{id}/download（流式，Content-Disposition）
+	// **无 google.api.http 注解（有意）**：REST 面的字节流下载（Content-Disposition
+	// + 二进制 mime）由手写逃生口承载——protojson 编码不适用于原始流。
 	DownloadFile(ctx context.Context, in *DownloadFileRequest, opts ...grpc.CallOption) (*DownloadFileResponse, error)
 	// GetFile 取文件元数据。
 	//
@@ -132,13 +135,16 @@ func (c *fileServiceClient) DeleteFile(ctx context.Context, in *DeleteFileReques
 type FileServiceServer interface {
 	// UploadFile 上传文件：校验后写入 MinIO 并登记元数据。
 	//
-	//	REST(gateway): POST /v1/file/upload（JSON body，content 为 base64）
-	//	REST(gin):     POST /v1/file/upload（multipart form：file + directory）
+	// **无 google.api.http 注解（有意）**：REST 面的 multipart 上传由手写逃生口
+	// 承载（handler/gin/file.go MountSpecialRoutes——protojson 绑定装不下文件流，
+	// 且请求体硬上限/尺寸预检需要 gin 原生能力）；gateway 面（bytes→base64 JSON）
+	// 经 gRPC 方法可用。无注解 → 注解派生绑定不产出该路由，避免与手写路由
+	// 同路径双注册（gin panic）。
 	UploadFile(context.Context, *UploadFileRequest) (*UploadFileResponse, error)
 	// DownloadFile 下载文件内容（bytes）。
 	//
-	//	REST(gateway): GET /v1/file/{id}/download（JSON）
-	//	REST(gin):     GET /v1/file/{id}/download（流式，Content-Disposition）
+	// **无 google.api.http 注解（有意）**：REST 面的字节流下载（Content-Disposition
+	// + 二进制 mime）由手写逃生口承载——protojson 编码不适用于原始流。
 	DownloadFile(context.Context, *DownloadFileRequest) (*DownloadFileResponse, error)
 	// GetFile 取文件元数据。
 	//

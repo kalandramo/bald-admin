@@ -86,7 +86,7 @@
     {
       "path": "internal/apiserver/handler/gin/file.bind.gen.go",
       "ownership": "owned",
-      "hash": "84c0dffaf01d040cf8e531396618ab9bdf95139e7e43610ffeed243287fbb937"
+      "hash": "6c642e9fbab893de778aade7f0c5349816046703df62ebd633a6d717e56fd874"
     },
     {
       "path": "internal/apiserver/handler/gin/language.bind.gen.go",
@@ -191,7 +191,7 @@
     {
       "path": "internal/apiserver/routes/file.gen.go",
       "ownership": "owned",
-      "hash": "b8227d981aca486216cb1c8b36047ef5b1cbb8a95b597994fa278c8012310af5"
+      "hash": "24f223355542ec4d8f019717dc88bee3560eccd46fcd7bca327035b2356de237"
     },
     {
       "path": "internal/apiserver/routes/language.gen.go",
