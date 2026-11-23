@@ -96,7 +96,7 @@ func (s *fileService) DownloadFile(ctx context.Context, req *filev1.DownloadFile
 // 下载）。与生成绑定共用同一挂载组（组级三件套中间件一致）。
 func (s *fileService) MountSpecialRoutes(g *gingonic.RouterGroup) {
 	// POST /v1/file/upload：multipart/form-data。
-	g.POST("/file/upload", func(c *gingonic.Context) {
+	g.POST("/v1/file/upload", func(c *gingonic.Context) {
 		// 请求体硬上限（含 chunked 传输）：biz 的 MaxUploadSize 校验在整包读入
 		// 之后，恶意大包会先吃满内存/临时盘；multipart 头声明的 part 大小经
 		// fh.Size 预检提前拒绝，MaxBytesReader 兜底无 Content-Length 的流式场景
@@ -136,7 +136,7 @@ func (s *fileService) MountSpecialRoutes(g *gingonic.RouterGroup) {
 	})
 
 	// GET /v1/file/:id/download：原始字节流（Content-Disposition + 二进制 mime）。
-	g.GET("/file/:id/download", func(c *gingonic.Context) {
+	g.GET("/v1/file/:id/download", func(c *gingonic.Context) {
 		m, data, err := s.biz.Download(c.Request.Context(), c.Param("id"))
 		if err != nil {
 			writeBizErr(c, err)
