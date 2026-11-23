@@ -32,18 +32,20 @@ bald 中间件/桥接实现，业务不直连引擎。
 4. 有 gRPC 面的域再声明 `grpcBizPackage` / `grpcBizType`：契约断言（owned，
    逐 RPC 方法集 + `var _`，proto 漂移即编译失败）随之自动生成；新域起骨架用
    `--grpc-skeleton`（seeded，一次）；
-5. `bald gen domain --spec appspec.json --no-bind --adopt` 重写
-   `internal/apiserver` 侧生成物（convert / 契约 / 域清单）。
+5. `bald gen domain --spec appspec.json --adopt` 重写 `internal/apiserver`
+   侧生成物（**注解派生 REST 绑定** `handler/gin/<域>.bind.gen.go` + 路由清单
+   `routes/<域>.gen.go` / convert / 契约 / 域清单）——REST 面由 proto 的
+   google.api.http 注解派生，手写 handler 只剩 service 实现。
 
 没有 proto service 的域以 `httpOnly` 声明（mfa / identity / task / message /
-dashboard / permgroup / plan）。`authd` 也在 `appspec.json` 内（`httpOnly` +
-`deps`）——装配层不再有第二个域接线入口。
+dashboard / permgroup / plan），REST 面手写；`authd` 也在 `appspec.json` 内
+（`httpOnly` + `deps`）——装配层不再有第二个域接线入口。
 
 ```bash
-# 按 appspec.json 重写生成物（域清单 + 契约 + 授权投影）
-go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --adopt
+# 按 appspec.json 重写生成物（REST 绑定 + 路由清单 + 契约 + 授权投影 + 域清单）
+go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --adopt
 # 零写入校验（gate.yml 的 gate 任务已内联；CI 同口径）
-go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --no-bind --check
+go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
 ```
 
 ## 架构
@@ -198,9 +200,10 @@ backend/                                (独立 go module)
 ├── internal/
 │   ├── apiserver/
 │   │   ├── biz/v1/<域>/            业务逻辑
-│   │   ├── handler/gin/ + grpc/    协议接入层（HTTP 路由 / gRPC service）
+│   │   ├── handler/gin/ + grpc/    协议接入层（REST service 实现 + 注解派生绑定 / gRPC service）
 │   │   ├── handler/convert/        proto ↔ 内部类型
-│   │   ├── domains/                每域的装配声明（Domain 值 + Deps）
+│   │   ├── domains/                每域的装配声明（Domain 值 + Deps；REST 挂载经 AuthedGroup + Bind*）
+│   │   ├── routes/                 owned 生成物：注解派生路由清单（RouteTable）
 │   │   ├── model/                  gorm 模型
 │   │   ├── assets/                 内嵌 openapi.yaml
 │   │   └── e2e/                    端到端测试（真实 gin+store+拦截器链）
