@@ -69,10 +69,11 @@ func startTaskREST(t *testing.T, sched taskbiz.Scheduler) string {
 	}
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（与 A 类 e2e 一致），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterTask(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, tb)
+	g := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindTask(g, hgin.NewTaskService(tb), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

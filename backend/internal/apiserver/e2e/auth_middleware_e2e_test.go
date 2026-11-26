@@ -37,7 +37,9 @@ func setup(t *testing.T) *gingonic.Engine {
 
 func login(t *testing.T, e *gingonic.Engine, username, password string) string {
 	t.Helper()
-	body, _ := json.Marshal(authbiz.Credential{Username: username, Password: password})
+	// LoginRequest 是 proto（snake_case 绑定，DiscardUnknown）；authbiz.Credential
+	// 无 json tag 会序列化为大写键，被 protojson 丢弃——按真实前端形状发小写键。
+	body, _ := json.Marshal(map[string]string{"username": username, "password": password})
 	req := httptest.NewRequest(http.MethodPost, "/v1/login", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -45,7 +47,11 @@ func login(t *testing.T, e *gingonic.Engine, username, password string) string {
 	if w.Code != http.StatusOK {
 		t.Fatalf("login %s: got %d, body=%s", username, w.Code, w.Body.String())
 	}
-	var pair authbiz.TokenPair
+	// D5：expires_at 由 Unix 秒改 RFC3339 字符串（Timestamp），不能再
+	// unmarshal 到 authbiz.TokenPair.ExpiresAt int64。只取 access_token。
+	var pair struct {
+		AccessToken string `json:"access_token"`
+	}
 	if err := json.Unmarshal(w.Body.Bytes(), &pair); err != nil {
 		t.Fatalf("decode token: %v", err)
 	}
@@ -127,7 +133,7 @@ func TestDeleteSecret_RealDelete(t *testing.T) {
 // TestBadCredential 错误密码应 401。
 func TestBadCredential(t *testing.T) {
 	e := setup(t)
-	body, _ := json.Marshal(authbiz.Credential{Username: "admin", Password: "wrong"})
+	body, _ := json.Marshal(map[string]string{"username": "admin", "password": "wrong"})
 	req := httptest.NewRequest(http.MethodPost, "/v1/login", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -262,13 +268,19 @@ func TestAuthzChain_EvalLogsRecorded(t *testing.T) {
 		deny.ID, deny.UserID, deny.PermissionID, deny.RequestMethod, deny.Result, deny.EffectDetails)
 
 	// 4) 读面端点从恒空变为真实数据（permgroup 路由在本用例内挂载）。
-	hgin.RegisterPermGroup(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, pg)
+	pgGroup := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindPermissionGroup(pgGroup, hgin.NewPermissionGroupService(pg), hgin.PBJSONOpts()...)
+	hgin.BindPolicyEvaluationLog(pgGroup, hgin.NewPolicyEvaluationLogService(pg), hgin.PBJSONOpts()...)
 	w := do(e, http.MethodGet, "/v1/policy-evaluation-logs", admin)
 	if w.Code != http.StatusOK {
 		t.Fatalf("GET /v1/policy-evaluation-logs: want 200 got %d (%s)", w.Code, w.Body.String())
 	}
+	// created_at 在 B 类批次 1 后由 UnixNano 数字改 RFC3339 字符串（D5），
+	// 用 RawMessage 接收避免 unmarshal 到 int64 报错；本用例只关心 id。
 	var list struct {
-		Items []pgbiz.EvalLog `json:"items"`
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
 		t.Fatalf("decode list: %v", err)

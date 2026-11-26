@@ -14,18 +14,34 @@ import convert "github.com/kalandramo/bald-admin/internal/apiserver/handler/conv
 // 归一化结果不一致的域）。消费入口（行为不在生成物里）：contrib/authz-casbin
 // 的 NewAlias——双向等价解析，桥接请求面命名与策略行命名空间（见该包文档）。
 var ObjectAliases = map[string]string{
-	"adminportal":       "admin",
-	"dictentry":         "dict_entry",
-	"dicttype":          "dict_type",
-	"orgunit":           "org-units",
-	"position":          "positions",
-	"rediscachemonitor": "redis-cache-monitor",
+	"adminportal":         "admin",
+	"authlogout":          "auth",
+	"authpublic":          "login",
+	"authtoken":           "auth",
+	"credential":          "credentials",
+	"dictentry":           "dict_entry",
+	"dicttype":            "dict_type",
+	"identitypublic":      "credentials",
+	"loginpolicy":         "login-policies",
+	"message":             "messages",
+	"messagecategory":     "message-categories",
+	"mfapublic":           "mfa",
+	"orgunit":             "org-units",
+	"permissiongroup":     "permission-groups",
+	"plan":                "plans",
+	"planmodule":          "plan-modules",
+	"planquota":           "plan-quotas",
+	"policyevaluationlog": "policy-evaluation-logs",
+	"position":            "positions",
+	"recipient":           "recipients",
+	"rediscachemonitor":   "redis-cache-monitor",
+	"task":                "tasks",
 }
 
 // DefaultActions 是全部域逐 RPC 的默认授权动作聚合（handler/convert 派生；
 // internal/bootstrap/seed/policies.go 的默认策略行以它对账——
 // object = pkg/authz.DefaultGRPCObject(fullMethod)）。
-var DefaultActions = mergeActions(convert.TenantActions, convert.UserActions, convert.SecretActions, convert.MenuActions, convert.PermissionActions, convert.DictActions, convert.FileActions, convert.AuditlogActions, convert.OrgActions, convert.LanguageActions, convert.PortalActions, convert.CachemonitorActions)
+var DefaultActions = mergeActions(convert.TenantActions, convert.UserActions, convert.SecretActions, convert.MenuActions, convert.PermissionActions, convert.DictActions, convert.FileActions, convert.AuditlogActions, convert.OrgActions, convert.LanguageActions, convert.PortalActions, convert.CachemonitorActions, convert.IdentityActions, convert.DashboardActions, convert.MessageActions, convert.MfaActions, convert.PermgroupActions, convert.PlanActions, convert.TaskActions, convert.AuthActions)
 
 // mergeActions 聚合多张动作表（FullMethod 键全局唯一；覆盖路径不可达，保留为防御）。
 func mergeActions(ms ...map[string]string) map[string]string {

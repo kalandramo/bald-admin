@@ -44,8 +44,13 @@ func startMessageREST(t *testing.T) string {
 	// 域路径形态——共面挂载 + 逐域 Register*，
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterTask(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, taskbiz.New(repos.Task))
-	hgin.RegisterMessage(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, msgbiz.New(repos.Message, repos.MessageCategory, repos.Recipient, repos.User))
+	tg := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindTask(tg, hgin.NewTaskService(taskbiz.New(repos.Task)), hgin.PBJSONOpts()...)
+	mb := msgbiz.New(repos.Message, repos.MessageCategory, repos.Recipient, repos.User)
+	hgin.BindMessage(tg, hgin.NewMessageService(mb), hgin.PBJSONOpts()...)
+	hgin.BindMessageCategory(tg, hgin.NewMessageCategoryService(mb), hgin.PBJSONOpts()...)
+	hgin.BindInbox(tg, hgin.NewInboxService(mb), hgin.PBJSONOpts()...)
+	hgin.BindRecipient(tg, hgin.NewRecipientService(mb), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

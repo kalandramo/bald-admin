@@ -56,10 +56,13 @@ func startMFAREST(t *testing.T, cs mfa.ChallengeStore) string {
 	authBiz.SetAuthenticator(bootstrappkg.Authenticator)
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（公开 challenge/verify 挂裸 e），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterMFA(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, mfabiz.New(repos.MFAFactor, cs))
+	mb := mfabiz.New(repos.MFAFactor, cs)
+	hgin.BindMFAPublic(e, hgin.NewMFAPublicService(mb), hgin.PBJSONOpts()...)
+	mg := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindMFA(mg, hgin.NewMFAService(mb), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

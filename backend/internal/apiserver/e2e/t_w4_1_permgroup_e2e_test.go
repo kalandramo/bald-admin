@@ -40,10 +40,13 @@ func startPermGroupREST(t *testing.T) string {
 	authBiz.SetAuthenticator(bootstrappkg.Authenticator)
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（与 A 类 e2e 一致），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterPermGroup(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, pgbiz.New(repos.PermGroup, repos.PolicyEvalLog))
+	g := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	pgSvc := pgbiz.New(repos.PermGroup, repos.PolicyEvalLog)
+	hgin.BindPermissionGroup(g, hgin.NewPermissionGroupService(pgSvc), hgin.PBJSONOpts()...)
+	hgin.BindPolicyEvaluationLog(g, hgin.NewPolicyEvaluationLogService(pgSvc), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -263,12 +266,34 @@ func TestWave4_1_EvalLogRead(t *testing.T) {
 	if st != http.StatusOK {
 		t.Fatalf("HTTP get status=%d body=%s", st, raw)
 	}
-	var got pgbiz.EvalLog
-	_ = json.Unmarshal(raw, &got)
-	if got.ID != allow.ID || !got.Result {
-		t.Fatalf("get 返回不符: %+v", got)
+	// D5 形状锁定：created_at 由 UnixNano 数字改 RFC3339 字符串（唯一允许的
+	// JSON 形状差异），且 EvalLog 字段顶层平铺（迁移前 c.JSON(200, res) 无包裹）。
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("get shape decode: %v body=%s", err, raw)
 	}
-	t.Log("HTTP 端点（List/Get）验证通过")
+	var gotID string
+	_ = json.Unmarshal(got["id"], &gotID)
+	if gotID != allow.ID {
+		t.Fatalf("get id=%q want %q body=%s", gotID, allow.ID, raw)
+	}
+	var gotResult bool
+	_ = json.Unmarshal(got["result"], &gotResult)
+	if !gotResult {
+		t.Fatalf("get result=false want true body=%s", raw)
+	}
+	createdRaw, ok := got["created_at"]
+	if !ok {
+		t.Fatalf("get 缺 created_at: %s", raw)
+	}
+	var createdStr string
+	if err := json.Unmarshal(createdRaw, &createdStr); err != nil {
+		t.Fatalf("created_at 应为 RFC3339 字符串（D5），实际 %s: %v", createdRaw, err)
+	}
+	if _, err := time.Parse(time.RFC3339, createdStr); err != nil {
+		t.Fatalf("created_at %q 非 RFC3339: %v", createdStr, err)
+	}
+	t.Logf("HTTP 端点（List/Get）验证通过，created_at=%s", createdStr)
 
 	// 不存在的 id → 404。
 	st, _ = callRaw(t, base, admin, http.MethodGet, "/v1/policy-evaluation-logs/no-such-id", nil)

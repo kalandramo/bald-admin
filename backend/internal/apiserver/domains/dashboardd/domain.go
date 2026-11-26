@@ -1,7 +1,8 @@
 // Package dashboardd 是 dashboard 域的装配声明包。
 // 包定位、依赖取用约定与跨域规则见同目录 tenantd 的 domain.go 头注。
 //
-// 特殊点：无 proto 纯 gin 面（AppSpec 以 httpOnly 声明）；审计仓储与 auditlog 域同一实例（无双构造）。
+// REST 面由 gen domain 从 dashboard.proto 注解派生（BindDashboard）；本包只
+// 负责装配声明与组级中间件挂载。审计仓储与 auditlog 域同一实例（无双构造）。
 package dashboardd
 
 import (
@@ -12,6 +13,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -42,14 +44,14 @@ var deps Deps
 func Setup(d Deps) { deps = d }
 
 // Domain 是 dashboard 域的装配声明值（biz+routes 声明节点，通用拓扑见
-// domains.StandardDomain）：routes 委托 hgin.RegisterDashboard——传输适配
-// 不搬家；无 gRPC 面，Services 不声明。
+// domains.StandardDomain）：routes 委托组级三件套 + hgin.BindDashboard（注解
+// 派生）；无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
 func buildDomain() appkit.Domain {
 	d := &deps
 	var biz *dashbiz.Biz
-	return domains.StandardDomain("dashboard", "dashboardd",
+	dom := domains.StandardDomain("dashboard", "dashboardd",
 		func(context.Context, *appkit.App) error {
 			as, err := domains.RequireStore("dashboardd", "store", d.AuditStore())
 			if err != nil {
@@ -71,8 +73,11 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterDashboard(e, d.Authn(), d.Authz(), biz)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindDashboard(g, hgin.NewDashboardService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	dom.RouteTable = routes.Dashboard
+	return dom
 }

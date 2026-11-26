@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "bald gen app",
-  "spec": "30f195ae2cd5e28c230fa54e2774822a498157b368c2cfb860d7f30b1b1f3919",
+  "spec": "8ddb25551b7965a2af32005e2ad23ad5792f0c94202345022c9061a79576aa11",
   "files": [
     {
       "path": ".dockerignore",

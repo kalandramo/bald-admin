@@ -75,6 +75,32 @@ var grpcObjectAliases = map[string]string{
 	"dictentry":         "dict_entry",
 	"adminportal":       "admin_portal",
 	"rediscachemonitor": "redis-cache-monitor",
+	// B 类批次 1：proto 已存在但未挂 gRPC，提前入表防「将来注册即 403」（同
+	// adminportal / rediscachemonitor 先例）。与 gen domain 产出的
+	// authz.ObjectAliases 逐字对齐。
+	"permissiongroup":     "permission-groups",
+	"policyevaluationlog": "policy-evaluation-logs",
+	// B 类批次 2：plan/task 三件套 + 任务域。
+	"plan":       "plans",
+	"planmodule": "plan-modules",
+	"planquota":  "plan-quotas",
+	"task":       "tasks",
+	// B 类批次 3：identity 四件套 + mfa（公开 service 虽不挂 authz，仍先入表
+	// 防「将来注册 gRPC 即 403」；与 gen domain 产出的 alias 表逐字对齐）。
+	"credential":     "credentials",
+	"identitypublic": "credentials",
+	"loginpolicy":    "login-policies",
+	"mfapublic":      "mfa",
+	// B 类批次 4：message 四件套 + auth 三 service。
+	"message":         "messages",
+	"messagecategory": "message-categories",
+	"recipient":       "recipients",
+	"authlogout":      "auth",
+	"authtoken":       "auth",
+	// authpublic 的 gen alias 指向 "login"（按首条路由 /v1/login 推导），但
+	// 策略世界无 login object：公开服务不挂 authz，映射仅为将来 gRPC 预留，
+	// 这里显式指向 auth（策略中存在的 object），避免埋空闸门。
+	"authpublic": "auth",
 }
 
 // 注：装配层直接持有 Authenticator / Authorizer / Signer 的真实实例——

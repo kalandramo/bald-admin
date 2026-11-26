@@ -1,0 +1,231 @@
+syntax = "proto3";
+
+package go.bald.admin.auth.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/auth/v1;authv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// 认证域 REST API（B 类批次 4）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+// 按 D1 拆三个 service：公开 6 路由挂裸 e、logout 挂 authn-only 组（跳 authz）、
+// token 管理 + whoami 挂 AuthedGroup。
+// response 形状与迁移前逐字一致：login/refresh 顶层平铺 TokenPair、captcha 顶层
+// 平铺、validate 顶层平铺 ValidateResult、whoami 顶层平铺 UserInfo、register
+// 返回 201 顶层平铺 RegisterResult、token list 用 access_tokens、其余 gin.H
+// key 显式定义同名字段。valid 用 optional bool 保 presence（错误结果 false
+// 也要输出，A 类 dict.proto numeric 先例）。
+// expires_at 是 Unix 秒，改 Timestamp（D5）；blocked_until 按 D5 表格保 uint32。
+// client_ip/user_agent 不进任何 request——由服务端中间件从 ctx 注入（D4）。
+
+// AuthPublicService 公开认证端点（6 rpc，无需会话）。
+service AuthPublicService {
+  rpc Login(LoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/v1/login"
+      body: "*"
+    };
+  }
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/refresh"
+      body: "*"
+    };
+  }
+  rpc GenerateCaptcha(GenerateCaptchaRequest) returns (GenerateCaptchaResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth/captcha"
+    };
+  }
+  rpc VerifyCaptcha(VerifyCaptchaRequest) returns (VerifyCaptchaResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/captcha/verify"
+      body: "*"
+    };
+  }
+  rpc Register(RegisterRequest) returns (RegisterResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/register"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/validate"
+      body: "*"
+    };
+  }
+}
+
+// AuthLogoutService 登出（1 rpc，需认证但跳 authz——对自己 token 的操作）。
+service AuthLogoutService {
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/logout"
+    };
+  }
+}
+
+// AuthTokenService token 管理 + whoami（5 rpc，全部经 authz）。
+service AuthTokenService {
+  rpc ListAccessTokens(ListAccessTokensRequest) returns (ListAccessTokensResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/tokens"
+      body: "*"
+    };
+  }
+  rpc BlockToken(BlockTokenRequest) returns (BlockTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/tokens/block"
+      body: "*"
+    };
+  }
+  rpc UnblockToken(UnblockTokenRequest) returns (UnblockTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/tokens/unblock"
+      body: "*"
+    };
+  }
+  rpc RevokeTokenById(RevokeTokenByIdRequest) returns (RevokeTokenByIdResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/tokens/revoke"
+      body: "*"
+    };
+  }
+  rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth/whoami"
+    };
+  }
+}
+
+// ---- 请求 ----
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  // client_ip / user_agent 不进 proto：由服务端中间件注入 ctx（D4）。
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message GenerateCaptchaRequest {}
+
+message VerifyCaptchaRequest {
+  string captcha_id = 1;
+  string user_input = 2;
+}
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+  string tenant_code = 3;
+  string email = 4;
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message LogoutRequest {}
+
+message ListAccessTokensRequest {
+  string user_id = 1;
+}
+
+message BlockTokenRequest {
+  string user_id = 1;
+  string token = 2;
+  string jti = 3;
+  string reason = 4;
+}
+
+message UnblockTokenRequest {
+  string user_id = 1;
+  string token = 2;
+  string jti = 3;
+}
+
+message RevokeTokenByIdRequest {
+  string user_id = 1;
+  string jti = 2;
+  string token = 3;
+  string reason = 4;
+}
+
+message WhoAmIRequest {}
+
+// ---- 响应（逐字保留迁移前 JSON 形状）----
+
+// TokenPair 顶层平铺（迁移前 c.JSON(200, pair)）。expires_at 由 Unix 秒改 Timestamp。
+message LoginResponse {
+  string access_token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  string refresh_token = 3;
+  string token_type = 4;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  string refresh_token = 3;
+  string token_type = 4;
+}
+
+message GenerateCaptchaResponse {
+  string captcha_id = 1;
+  string image_base64 = 2;
+}
+
+message VerifyCaptchaResponse {
+  optional bool valid = 1;
+}
+
+message RegisterResponse {
+  string user_id = 1;
+  string id = 2;
+}
+
+message ValidateTokenResponse {
+  optional bool valid = 1;
+  string subject = 2;
+  string username = 3;
+  string tenant_id = 4;
+  google.protobuf.Timestamp expires_at = 5;
+  string reason = 6;
+}
+
+message LogoutResponse {
+  string message = 1;
+}
+
+message ListAccessTokensResponse {
+  repeated string access_tokens = 1;
+}
+
+message BlockTokenResponse {
+  // blocked_until 是截止点量级小，按 D5 保 uint32（不缩窄为 Timestamp）；
+  // 迁移前零值不输出（gin.H 条件写入），用 optional 保 presence。
+  optional uint32 blocked_until = 1;
+}
+
+message UnblockTokenResponse {
+  string message = 1;
+}
+
+message RevokeTokenByIdResponse {
+  string message = 1;
+}
+
+message WhoAmIResponse {
+  string username = 1;
+  string user_id = 2;
+  string tenant_id = 3;
+  repeated string roles = 4;
+  string token_type = 5;
+}

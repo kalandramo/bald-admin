@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package go.bald.admin.mfa.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/mfa/v1;mfav1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+// MFA REST API（B 类批次 3）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+// 路由前缀 /v1/mfa。按 D1 把公开 challenge/verify 拆到独立 service 挂裸 e；
+// 其余挂 AuthedGroup。按 D2 把 4 条未实现路由（含双 backup-codes）保留 RPC
+// 声明，service 返回 Unimplemented → 501。
+// response 形状与迁移前逐字一致：GetStatus/StartEnroll 顶层平铺 DTO、
+// methods 用 items、其余 gin.H key 显式定义同名字段。
+// 时间戳（created_at/last_used_at/expires_at）是 Unix 秒，改 Timestamp（D5）。
+// tenant_id/user_id 由服务端 ctx 注入，不进任何 request。
+
+// MFAPublicService 公开 MFA 挑战校验（登录流程，无会话）。
+service MFAPublicService {
+  rpc VerifyChallenge(VerifyChallengeRequest) returns (VerifyChallengeResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/challenge/verify"
+      body: "*"
+    };
+  }
+}
+
+// MFAService MFA 管理（10 rpc，含 4 条 501）。
+service MFAService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
+    option (google.api.http) = {
+      get: "/v1/mfa/status"
+    };
+  }
+  rpc ListEnrolled(ListEnrolledRequest) returns (ListEnrolledResponse) {
+    option (google.api.http) = {
+      get: "/v1/mfa/methods"
+    };
+  }
+  rpc StartEnroll(StartEnrollRequest) returns (StartEnrollResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/enroll/start"
+    };
+  }
+  rpc ConfirmEnroll(ConfirmEnrollRequest) returns (ConfirmEnrollResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/enroll/confirm"
+      body: "*"
+    };
+  }
+  rpc Disable(DisableRequest) returns (DisableResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/disable"
+      body: "*"
+    };
+  }
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/device/revoke"
+      body: "*"
+    };
+  }
+  // 以下 4 条未实现，保留 RPC 与 http 注解，service 返回 501（D2）。
+  rpc StartChallenge(StartChallengeRequest) returns (StartChallengeResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/challenge/start"
+    };
+  }
+  rpc GenerateBackupCodes(GenerateBackupCodesRequest) returns (GenerateBackupCodesResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/backup-codes/generate"
+    };
+  }
+  // 迁移前 GET/POST /backup-codes 共用 ListBackupCodes 名；proto 一 RPC 一注解，
+  // 拆为 ListBackupCodes(GET) + CreateBackupCodes(POST)，均返回 501（D2 建议）。
+  rpc ListBackupCodes(ListBackupCodesRequest) returns (ListBackupCodesResponse) {
+    option (google.api.http) = {
+      get: "/v1/mfa/backup-codes"
+    };
+  }
+  rpc CreateBackupCodes(CreateBackupCodesRequest) returns (CreateBackupCodesResponse) {
+    option (google.api.http) = {
+      post: "/v1/mfa/backup-codes"
+    };
+  }
+}
+
+// 字段与迁移前 mfabiz 的 json tag 逐字一致。
+message EnrolledMethod {
+  string id = 1;
+  string method = 2;
+  string display = 3;
+  optional bool enabled = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp last_used_at = 6;
+}
+
+message Status {
+  optional bool enabled = 1;
+  string enforcement = 2;
+  repeated EnrolledMethod enrolled = 3;
+}
+
+message StartEnrollResult {
+  string operation_id = 1;
+  string secret = 2;
+  string otp_auth_url = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message VerifyChallengeRequest {
+  string operation_id = 1;
+  string totp_code = 2;
+}
+
+message VerifyChallengeResponse {
+  optional bool success = 1;
+}
+
+message GetStatusRequest {}
+
+// GetStatusResponse 平铺 Status 字段（迁移前 c.JSON(200, st) 顶层直出）。
+message GetStatusResponse {
+  optional bool enabled = 1;
+  string enforcement = 2;
+  repeated EnrolledMethod enrolled = 3;
+}
+
+message ListEnrolledRequest {}
+
+message ListEnrolledResponse {
+  repeated EnrolledMethod items = 1;
+}
+
+message StartEnrollRequest {}
+
+// StartEnrollResponse 平铺 StartEnrollResult 字段（迁移前顶层直出）。
+message StartEnrollResponse {
+  string operation_id = 1;
+  string secret = 2;
+  string otp_auth_url = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message ConfirmEnrollRequest {
+  string operation_id = 1;
+  string totp_code = 2;
+  string display = 3;
+}
+
+message ConfirmEnrollResponse {
+  optional bool success = 1;
+  string credential_id = 2;
+}
+
+message DisableRequest {
+  string credential_id = 1;
+  string user_id = 2; // 管理端指定他人（可选）
+}
+
+message DisableResponse {
+  string message = 1;
+}
+
+message RevokeDeviceRequest {
+  string credential_id = 1;
+  string user_id = 2;
+}
+
+message RevokeDeviceResponse {
+  string message = 1;
+}
+
+message StartChallengeRequest {}
+
+message StartChallengeResponse {}
+
+message GenerateBackupCodesRequest {}
+
+message GenerateBackupCodesResponse {}
+
+message ListBackupCodesRequest {}
+
+message ListBackupCodesResponse {}
+
+message CreateBackupCodesRequest {}
+
+message CreateBackupCodesResponse {}

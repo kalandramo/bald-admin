@@ -1,7 +1,10 @@
 // Package mfad 是 mfa 域的装配声明包。
 // 包定位、依赖取用约定与跨域规则见同目录 tenantd 的 domain.go 头注。
 //
-// 特殊点：无 proto 纯 gin 面（AppSpec 以 httpOnly 声明）。挑战存储（Redis）由装配层 BeforeStart 随 TokenStore 同点抉择（无 Redis 保持 nil——MFA 安全边界 fail-closed），域经 Deps getter 迟到取用。
+// REST 面由 gen domain 从 mfa.proto 注解派生（两个 service）；公开
+// challenge/verify 挂裸 e，其余挂 AuthedGroup。挑战存储（Redis）由装配层
+// BeforeStart 随 TokenStore 同点抉择（无 Redis 保持 nil——MFA 安全边界
+// fail-closed），域经 Deps getter 迟到取用。
 package mfad
 
 import (
@@ -12,6 +15,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald-admin/internal/security/mfa"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
@@ -42,14 +46,14 @@ var deps Deps
 func Setup(d Deps) { deps = d }
 
 // Domain 是 mfa 域的装配声明值（biz+routes 声明节点，通用拓扑见
-// domains.StandardDomain）：routes 委托 hgin.RegisterMFA——传输适配不搬家；
-// 无 gRPC 面，Services 不声明。
+// domains.StandardDomain）：公开 challenge/verify 挂裸 e，其余 service 走注解
+// 派生 Bind* + 组级中间件；无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
 func buildDomain() appkit.Domain {
 	d := &deps
 	var biz *mfabiz.Biz
-	return domains.StandardDomain("mfa", "mfad",
+	dom := domains.StandardDomain("mfa", "mfad",
 		func(context.Context, *appkit.App) error {
 			st, err := domains.RequireStore("mfad", "store", d.FactorStore())
 			if err != nil {
@@ -63,8 +67,13 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterMFA(e, d.Authn(), d.Authz(), biz)
+			// 公开 challenge/verify 挂裸 e（迁移前 e.POST 无中间件）。
+			hgin.BindMFAPublic(e, hgin.NewMFAPublicService(biz), hgin.PBJSONOpts()...)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindMFA(g, hgin.NewMFAService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	dom.RouteTable = routes.Mfa
+	return dom
 }

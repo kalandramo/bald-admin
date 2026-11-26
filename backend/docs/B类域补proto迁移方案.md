@@ -224,14 +224,14 @@ D6 保 401/429/503 reason。`Credential` 的 4 个无 json tag 字段提升为 p
 
 ## 5. 分批执行计划
 
-| 批次 | 域 | 路由 | 目的 |
-|---|---|---:|---|
-| 1 | dashboard + permgroup | 11 | 跑通完整链路（proto → buf → gen app/domain → service → 挂载 → e2e），验证 D5/D7 |
-| 2 | plan + task | 25 | 验证多 service、query 绑定、503 映射 |
-| 3 | identity + mfa | 26 | 验证公开路由拆分、501、ctx 身份、Platform 豁免 |
-| 4 | message + auth | 32 | 最后处理 4 service、SSE 共存、ClientIP/UA 桥接 |
+| 批次 | 域 | 路由 | 目的 | 状态（2026-11-26） |
+|---|---|---:|---|---|
+| 1 | dashboard + permgroup | 11 | 跑通完整链路（proto → buf → gen app/domain → service → 挂载 → e2e），验证 D5/D7 | 已落地，门禁全绿 |
+| 2 | plan + task | 25 | 验证多 service、query 绑定、503 映射 | 已落地，门禁全绿 |
+| 3 | identity + mfa | 26 | 验证公开路由拆分、501、ctx 身份、Platform 豁免 | 已落地，门禁全绿 |
+| 4 | message + auth | 32 | 最后处理 4 service、SSE 共存、ClientIP/UA 桥接 | 已落地，门禁全绿 |
 
-每批独立可回滚（`git revert` 该批 commit），前一批门禁全绿再进下一批。
+**8 域 94 条路由全部完成**，累计 23 个 proto service、`gen domain --check` 71 files in sync（原 47）。每批独立可回滚（`git revert` 该批 commit），前一批门禁全绿再进下一批。落地记录见 §9.4–§9.7。
 
 ## 6. 单批操作 checklist
 
@@ -321,3 +321,129 @@ D6 保 401/429/503 reason。`Credential` 的 4 个无 json tag 字段提升为 p
 - `gate` 全绿（build / vet / test / lint / race / vuln / gen check / convention check）。
 - 94 条路由逐条 e2e 通过，状态码与 JSON 形状与迁移前一致（D5 决策允许的差异除外）。
 - `docs/设计文档.md` §1.x 的 A/B 类表述改为「全部注解驱动」，删除 B 类双轨段落。
+
+## 9. 批次 1 开工核查（2026-11-26）
+
+> 核查范围：dashboard + permgroup（11 条）的当前代码、门禁与策略表。
+>
+> **2026-11-26 更新：批次 1 已落地**（本轮从核查转入实施）。新增
+> `api/protos/dashboard/v1/dashboard.proto`（4 rpc）与
+> `api/protos/permgroup/v1/permgroup.proto`（2 service / 7 rpc），appspec 去掉
+> `httpOnly` 改注解驱动，手写 `RegisterDashboard` / `RegisterPermGroup` 归零，
+> 路由表与绑定由 `gen domain` 产出。§9.2 的 6 项 checklist 全部落实（详见
+> §9.4）。下方 9.1–9.3 保留为开工时的基线快照。
+
+### 9.1 基线（已实测）
+
+| 项 | 现状 |
+|---|---|
+| 工作区 | `bald-admin` 干净，`main` 与 `origin/main` 同步 |
+| appspec | 两域仍 `httpOnly: true`、无 `protoPackage`/`service`，`deps` 完整（dashboard 5 条 / permgroup 4 条） |
+| proto | `api/protos/` 下无 dashboard / permgroup 目录 |
+| 手写路由 | `handler/gin/dashboard.go` 4 条、`permgroup.go` 7 条；两域 `domains/*/domain.go` 走 `RegisterDashboard` / `RegisterPermGroup` |
+| e2e 挂载点 | 3 处：`t_w3_4_dashboard_e2e_test.go:61`、`t_w4_1_permgroup_e2e_test.go:46`、`auth_middleware_e2e_test.go:265` |
+| 门禁基线 | `gen app --check` 15 files clean、`gen domain --check` 47 files clean；第一批相关 e2e（`TestWave3_4|TestWave4_1`）通过；`buf lint backend/api` 通过（需 `GOPROXY=https://goproxy.cn,direct`，默认代理 Bad Gateway） |
+
+**结论：无硬阻塞，可以开工。**
+
+### 9.2 开工前必须落进实施 checklist 的 6 项
+
+1. **proto 目录口径**：方案 §1.1/§4 写的是 `protos/<域>/v1/<域>.proto`，但 A 类存量是聚合目录（`protos/dict/v1/language.proto`、`protos/identity/v1/org_unit.proto`）。本批按新域名建 `protos/dashboard/v1/dashboard.proto`、`protos/permgroup/v1/permgroup.proto` 即可；同时在方案里把目录口径写清「新域按域名建目录，存量聚合目录不改」，避免后来者照抄错目录。
+2. **authz 运行时真相源不是生成物**：运行时消费的是 `internal/bootstrap/bootstrap.go` 内的 `policies`（object/action）与 `grpcObjectAliases`；生成的 `authz/alias.gen.go` 和 `internal/bootstrap/seed/policies.go:Rows` 全仓无消费点。第一批必须核对 `dashboard`、`permission-groups`、`policy-evaluation-logs` 三组行，并提前给 `grpcObjectAliases` 补 `permissiongroup → permission-groups`、`policyevaluationlog → policy-evaluation-logs`（对标 `adminportal` 的「未注册 gRPC 也先入表」先例），否则将来注册 gRPC 即 403。D7 的核对清单应同时点名这两处运行时表。
+3. **不变量测试口径**：`t_w1_7_object_naming_invariant_test.go` 只枚举「已注册 gRPC service」，本批不注册 gRPC 因而不会自动拦住新 service 的命名漂移。建议把枚举扩到「全部 proto service」（或本批手工补断言），否则 D7 闸门对新域是空的。
+4. **DTO 形状两处特殊**：dashboard `GET /login-trend` 的 `?days=` 要声明为 proto 普通字段并保留「<=0 回落 7」语义；permgroup `CreateGroup` 现用匿名结构体内嵌 `pgbiz.Group`，需提升为显式 `CreatePermissionGroupRequest`。**实施定稿**：request/response 的 Group 字段一律**平铺**（code + name + path + module + parent_id + status + sort_order + remark + children），不用嵌套 `group` 字段——迁移前匿名内嵌使 body 顶层即 Group 各字段，平铺才能保住 §8「JSON 形状逐字一致」；protobuf 无内嵌语法，故逐字段展开，service 侧用 `reqGroup`/`updateGroup` 还原 DTO。
+5. **D5 时间戳落点**：本批只有 `EvalLog.CreatedAt int64` 受 `Timestamp` 决策影响；前端未发现对应消费点，e2e `TestWave4_1_EvalLogRead` 需按 RFC3339 形状断言。dashboard 四个 DTO 全是计数/字符串，无形状变更。
+6. **门禁注释同步**：`backend/gate.yml:66` 仍写「REST 面手写（设计文档链路 A）」，本批落地后应改成「A 类 + 批次 1 注解驱动，剩余 B 类手写」，否则门禁文件与事实脱节。
+
+### 9.3 回滚边界
+
+每批一笔 commit；回滚前确认 `appspec.json`、`api/protos/`、生成的 `*.bind.gen.go` / `routes/*.gen.go` / `convert/*.gen.go` / `alias.gen.go`、`bootstrap.go` 策略行、`gate.yml` 注释与 3 处 e2e 挂载点都在同一笔内，避免只回业务 handler 造成生成物漂移。
+
+### 9.4 批次 1 落地记录（2026-11-26）
+
+**新增文件**（proto + 生成物）：
+
+| 类别 | dashboard | permgroup |
+|---|---|---|
+| proto | `api/protos/dashboard/v1/dashboard.proto`（1 service / 4 rpc） | `api/protos/permgroup/v1/permgroup.proto`（2 service / 7 rpc） |
+| PB 生成物 | `api/gen/go/dashboard/v1/*.pb.go{,.gw.go,_grpc.pb.go}` | `api/gen/go/permgroup/v1/*`（同构） |
+| bind/routes | `handler/gin/dashboard.bind.gen.go`、`routes/dashboard.gen.go` | `handler/gin/permgroup.bind.gen.go`、`routes/permgroup.gen.go` |
+| convert 动作表 | `convert/dashboard.gen.go`（DashboardActions） | `convert/permgroup.gen.go`（PermgroupActions） |
+| 手写投影 | `convert/dashboard.go`（Overview/TrendPoint/DistributionItem） | `convert/permgroup.go`（Group 递归 / EvalLog 时间戳） |
+
+**改造文件**：`appspec.json`（两域去 `httpOnly`、加 protoPackage + service/services，不加 grpcBizPackage）、`appspec.manifest.json`、`domains.manifest.json`、`authz/alias.gen.go`（gen 自动加 2 条 alias + 2 张动作表）、`bootstrap.go`（grpcObjectAliases 补 2 条）、`handler/gin/{dashboard,permgroup}.go`（Register* → service 实现）、`domains/{dashboardd,permgroupd}/domain.go`（AuthedGroup + Bind* + RouteTable）、3 处 e2e 挂载点、`t_w1_7` 不变量测试（枚举扩到全部 proto service）、`gate.yml` 注释。
+
+**关键决策（相对 §9.2 基线的偏离与理由）**：
+
+1. **平铺而非包裹**：dashboard `GetOverviewResponse` 四字段平铺、permgroup create/get response 平铺 Group 字段。原因是迁移前这些端点是 `c.JSON(200, res)` 顶层直出，包裹会引入 `{"overview":{...}}` 一层、违反 §8 形状判据。e2e 加顶层字段断言锁住。
+2. **permgroup 请求平铺**：`CreatePermissionGroupRequest` / `UpdatePermissionGroupRequest` 逐字段展开 Group（无嵌套 `group`），service 用 `reqGroup` / `updateGroup` 还原；Create 保留 201（`response_status` 注解）。
+3. **错误 reason 保形**：`mapPGErr` 保留 `permission-group/{not_found,conflict,invalid_request}` 三种 reason（与迁移前 `writePGErr` 逐字一致），不污染全局 `mapBizErr`（D6）。
+4. **EvalLog.CreatedAt**：UnixNano → `google.protobuf.Timestamp`（`time.Unix(0, ns)` 还原），输出 RFC3339；e2e 由"unmarshal 到 int64 + 吞错"改为显式 RFC3339 断言（D5 唯一允许的 JSON 形状差异）。
+5. **buf 插件版本**：`protoc-gen-go` v1.36.12 / `protoc-gen-go-grpc` v1.5.1 / `protoc-gen-grpc-gateway` v2.30.0 与存量一致；生成后回退存量 24 个 grpc/gw 漂移文件，只保留新增两域生成物，保证单批 diff 干净可回滚。
+
+**验证（2026-11-26 实测全绿）**：
+
+- `go build ./...` / `go vet ./...` / `go test ./...`（全仓 16 包）通过；
+- `gen app --check`（15 files in sync）与 `gen domain --check`（53 files in sync，原 47 + 新增 6）通过；
+- `convention check --fail-on-findings`：0 findings（14/205 规则覆盖）；
+- `buf lint backend/api` 与 `buf breaking backend/api --against origin/main` 通过（需 `GOPROXY=https://goproxy.cn,direct`）；
+- `TestWave3_4|TestWave4_1|TestObjectNamingInvariant` 及全量 e2e 通过；`go test -race` 第一批相关用例通过；
+- `git diff --check` 干净。
+
+**回归修复记录**：`auth_middleware_e2e_test.go` 的 `TestAuthzChain_EvalLogsRecorded` 原把 `created_at` unmarshal 到 `pgbiz.EvalLog.CreatedAt int64`，D5 改 RFC3339 后报
+`json: cannot unmarshal string into Go struct field .items.0.created_at of type int64`；已改为只接收 `id` 的中间结构（该用例只断言日志存在与 id 命中）。`TestWave4_1_EvalLogRead` 同类问题改为显式 RFC3339 断言。
+
+### 9.5 批次 2 落地记录（2026-11-26）：plan + task（25 条）
+
+**新增**：`protos/plan/v1/plan.proto`（3 service / 14 rpc：Plan 5 + PlanModule 5 + PlanQuota 4）、`protos/task/v1/task.proto`（1 service / 11 rpc）+ 对应 pb.go/gw.go/bind.gen.go/routes.gen.go/convert.gen.go；手写 `convert/{plan,task}.go` 投影。
+
+**改造**：appspec 两域去 httpOnly（plan 3 service、task 1 service）；`domains/{pland,taskd}/domain.go` 用 AuthedGroup + Bind*（plan 3 个 / task 1 个）+ RouteTable，taskd 的 `wired`/SetScheduler 注入不变；3 处 e2e 挂载点（`t_w4_2_plan`、`t_w2_3_task`、`t_w2_5_message` 内的 task）；bootstrap + 不变量测试补 4 条别名（plan→plans、planmodule→plan-modules、planquota→plan-quotas、task→tasks）。
+
+**关键决策**：
+- query `plan_id` 声明为 proto 普通字段（不进 path 注解），BindProtoRequest 从 query 取（D8）。
+- count/started/restarted 的 `int64`/`int` → `uint32`（count 类量级小，A 类约定）。
+- `quota_value` 保 `uint64`（D5 容量型不缩窄）：protojson 按规范输出字符串 `"500"`，e2e 由 unmarshal 到 uint64（静默失败得 0）改为 string 断言——D5 允许的第四类形状差异（前三为时间戳）。
+- Task.CreatedAt 是 Unix 秒（`m.CreatedAt.Unix()`），转 Timestamp 用 `time.Unix(ns, 0)`。
+- `mapPlanErr`/`mapTaskErr` 保 reason；ErrNoScheduler→503 映射放进 mapTaskErr。
+
+**验证**：全量 build/vet/test/e2e/race、gen app 15 / gen domain 59 files、convention 0 findings、buf lint+breaking 全绿。
+
+### 9.6 批次 3 落地记录（2026-11-26）：identity + mfa（26 条）
+
+**新增**：`protos/identity/v1/identity.proto`（4 service / 15 rpc）、`protos/mfa/v1/mfa.proto`（2 service / 11 rpc）+ 全套生成物；手写 `convert/{identity,mfa}.go`。identity.proto 落在已有聚合目录 `protos/identity/v1/`（与 org_unit.proto 同 package/go_package，gen domain 按 service 精确匹配不冲突，与 dict/language 先例一致）。
+
+**改造**：appspec 两域去 httpOnly（identity 4 service、mfa 2 service）；`domains/{identityd,mfad}/domain.go`：公开 service（IdentityPublicService verify / MFAPublicService challenge.verify）挂裸 e（迁移前 `e.POST` 无中间件），其余挂 AuthedGroup；2 处 e2e 挂载点；bootstrap + 不变量测试补 4 条别名（credential、identitypublic、loginpolicy、mfapublic）。
+
+**关键决策**：
+- **公开路由拆分（D1）是结构性难点**：gen domain 的 Bind* 按 service 粒度挂单一 IRouter，无法对单条路由摘中间件，故公开 verify/challenge.verify 拆独立 service 挂裸 e。此项登记为框架能力缺口传导到 API 契约——长期正解是 `auth_policy` option（见 D1 注），不在本方案内。
+- **501 照常声明（D2）**：mfa 4 条（StartChallenge/GenerateBackupCodes/双 backup-codes）+ identity 2 条（BindContact/VerifyContact）保留 RPC，service 返回 `berrors.Unimplemented` → 501。双 backup-codes 拆 `ListBackupCodes`(GET) + `CreateBackupCodes`(POST)。
+- **proto3 bool 保 presence**：迁移前 `gin.H{"valid": bool}` / 无 omitempty 的 bool DTO 恒显式输出，protojson 默认省略 false。把 `VerifyCredentialResponse.valid`、`Status.enabled`、`EnrolledMethod.enabled`、`VerifyChallengeResponse.success`、`ConfirmEnrollResponse.success`、`GetStatusResponse.enabled` 改为 `optional bool`，service/convert 用 `proto.Bool()` 赋值（A 类 dict.proto numeric 先例）。e2e 错误密码 `valid=false` 因而保形。
+- 时间戳（credential/policy/mfa 的 created_at/last_used_at/expires_at）均 Unix 秒，转 Timestamp。
+- `mapIdentityErr`/`mapMFAErr` 保 reason（含 mfa 6 种错误分支）。
+
+**验证**：全量 build/vet/test/e2e/race、gen app 15 / gen domain 65 files、convention 0 findings、buf lint+breaking 全绿。
+
+### 9.7 批次 4 落地记录（2026-11-26）：message + auth（32 条）
+
+**新增**：`protos/message/v1/message.proto`（4 service / 20 rpc）、`protos/auth/v1/auth.proto`（3 service / 12 rpc）+ 全套生成物；手写 `convert/{message,auth}.go`。
+
+**改造**：appspec 两域去 httpOnly；`domains/{messaged,authd}/domain.go`：message 4 service 挂 AuthedGroup（messaged 的 `wired`/SSE SetPublisher 注入不变）；auth 三 service 分挂——公开 6 路由挂新建 `ClientInfoGroup(e)`、logout 挂新建 `AuthnGroup(e, a)`、token+whoami 挂 AuthedGroup（authd 是手写 Domain 非 StandardDomain，在返回结构上补 `dom.RouteTable = routes.Auth`）；2 处 e2e 挂载点（`corefaces_test.go` 的 auth + `t_w2_5_message`）；bootstrap + 不变量测试补 9 条别名。
+
+**关键决策**：
+- **D4 ClientIP/UA 桥接**：迁移前 login handler 用 `c.ClientIP()`/`UserAgent()` 强制覆盖 body；service 拿不到 gin.Context。在 `internal/security/audit` 加公开 `ClientInfoFromContext`（与私有 WithClientInfo 配对），新增 `ClientInfoGroup` 中间件把 IP/UA 注入 ctx，service 读取后填入 biz.Credential——「服务端强制覆盖、不信 body」语义不变。
+- **logout 不挂 audit/authz（D1 二选一决策）**：迁移前 logout 在 `e.Group("/v1")` 内只 Use(authnMiddleware)，显式跳 authzMW，且 auth 域无 auditMiddleware（登录链路自己写审计）。选「保形」：`AuthnGroup` 只挂 authn，不无声新增 audit/authz 行为。
+- **blocked_until 保 uint32（D5 表格）**：截止点量级小，用 `optional uint32` 保 presence（迁移前零值不输出）；expires_at 按 D5 改 Timestamp（RFC3339）。
+- **optional bool 保形续用**：VerifyCaptchaResponse.valid / ValidateTokenResponse.valid / Category.enabled / SendResult.broadcast。
+- **SSE 零改动**：只改 REST handler，`bootstrap/sse.go` 与 `SetPublisher` 链路列为 diff 黑名单，未触碰。
+- **authpublic 别名**：gen 产出 `authpublic→login`（按首条路由 /v1/login 推导），但策略世界无 `login` object；运行时真相源 bootstrap 与不变量测试均写 `authpublic→auth`（公开服务不挂 authz，映射仅为将来 gRPC 预留）。gen 产物 alias.gen.go 保留原样（有 gen check 校验），全仓无消费者。
+- **错误 reason 保形**：mapLoginErr（401/429/503）、mapRegisterErr（400/409）、mapTokenErr（503/400）、mapMsgErr（404/409/400）逐字对齐迁移前。
+
+**e2e 适配（D5 形状差异波及）**：
+- login helper 原用 `json.Marshal(authbiz.Credential{...})`——该结构无 json tag，序列化为大写键 `{"Username":...}`；迁移前 gin 大小写不敏感能绑，protojson 严格 snake_case 丢弃 → 401。改为发小写键 map（与真实前端一致）。
+- login 响应 `expires_at` 由 Unix 秒数字改 RFC3339 字符串，`authbiz.TokenPair` unmarshal 失败，login helper 改只取 access_token 的中间结构。
+
+**验证**：全量 build/vet/test（17 包）/e2e/race、gen app 15 / gen domain 71 files（原 47 + 8 域 × 3）、convention 0 findings、buf lint+breaking 全绿。
+
+### 9.8 全批收尾状态
+
+8 域 94 条路由全部注解驱动；appspec 域清单 `httpOnly` 归零；手写 `Register*` 路由（8 域）归零；`gen domain --check` 71 files in sync；`gate.yml` REST 面注释同步为「A 类 12 域 + B 类 8 域全部注解驱动」。所有改动**未提交、未推送**，按批次分笔 commit 可逐批 `git revert`。

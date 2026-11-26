@@ -63,8 +63,9 @@ tasks:
       - task: race
       - task: vuln
       - go run github.com/kalandramo/bald/cli/cmd/bald gen app --spec appspec.json --check
-      # REST 面手写（设计文档「链路 A」），gen domain 派生的 Bind*/RouteTable
-      # REST 面迁移后绑定/路由清单为 owned 默认产物（与运行时挂载同源）。
+      # REST 面绑定/路由清单为 gen domain 派生的 owned 产物（与运行时挂载同
+      # 源）：A 类 12 域 + B 类 8 域（auth / mfa / identity / dashboard / plan /
+      # permgroup / task / message）全部注解驱动，无手写 Register* 路由。
       # 注意：本命令级 flag 历史上是 --no-bind；迁移后已移除，所有 check 入口
       # （本地 gate + CI）必须统一带它，否则默认口径会误报 missing 而判红。
       - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check

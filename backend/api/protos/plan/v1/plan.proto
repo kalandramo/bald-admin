@@ -1,0 +1,277 @@
+syntax = "proto3";
+
+package go.bald.admin.plan.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/plan/v1;planv1";
+
+import "google/api/annotations.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// 套餐三件套 REST API（B 类批次 2）。补 proto 仅为注解驱动绑定，无 gRPC 面、
+// 不注册 gRPC Server。response 形状与迁移前逐字一致：
+//   - Create/Get 顶层平铺 Plan/Module/Quota 字段（迁移前 c.JSON(res) 直出）
+//   - List 用 items 字段（迁移前 gin.H{"items": ...}）
+//   - Update/Delete 用 message 字段（迁移前 gin.H{"message": ...}）
+// tenant_id 由服务端从 authn ctx 注入，不进任何 request。
+service PlanService {
+  rpc CreatePlan(CreatePlanRequest) returns (CreatePlanResponse) {
+    option (google.api.http) = {
+      post: "/v1/plans"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListPlans(ListPlansRequest) returns (ListPlansResponse) {
+    option (google.api.http) = {
+      get: "/v1/plans"
+    };
+  }
+  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse) {
+    option (google.api.http) = {
+      get: "/v1/plans/{id}"
+    };
+  }
+  rpc UpdatePlan(UpdatePlanRequest) returns (UpdatePlanResponse) {
+    option (google.api.http) = {
+      put: "/v1/plans/{id}"
+      body: "*"
+    };
+  }
+  rpc DeletePlan(DeletePlanRequest) returns (DeletePlanResponse) {
+    option (google.api.http) = {
+      delete: "/v1/plans/{id}"
+    };
+  }
+}
+
+service PlanModuleService {
+  rpc CreateModule(CreateModuleRequest) returns (CreateModuleResponse) {
+    option (google.api.http) = {
+      post: "/v1/plan-modules"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  // plan_id 是 query 参数（不进 path 注解），由 BindProtoRequest 从 query 取。
+  rpc ListModules(ListModulesRequest) returns (ListModulesResponse) {
+    option (google.api.http) = {
+      get: "/v1/plan-modules"
+    };
+  }
+  rpc GetModule(GetModuleRequest) returns (GetModuleResponse) {
+    option (google.api.http) = {
+      get: "/v1/plan-modules/{id}"
+    };
+  }
+  rpc UpdateModule(UpdateModuleRequest) returns (UpdateModuleResponse) {
+    option (google.api.http) = {
+      put: "/v1/plan-modules/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteModule(DeleteModuleRequest) returns (DeleteModuleResponse) {
+    option (google.api.http) = {
+      delete: "/v1/plan-modules/{id}"
+    };
+  }
+}
+
+// PlanQuota 无 Get（与迁移前一致）。
+service PlanQuotaService {
+  rpc CreateQuota(CreateQuotaRequest) returns (CreateQuotaResponse) {
+    option (google.api.http) = {
+      post: "/v1/plan-quotas"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  // plan_id 是 query 参数。
+  rpc ListQuotas(ListQuotasRequest) returns (ListQuotasResponse) {
+    option (google.api.http) = {
+      get: "/v1/plan-quotas"
+    };
+  }
+  rpc UpdateQuota(UpdateQuotaRequest) returns (UpdateQuotaResponse) {
+    option (google.api.http) = {
+      put: "/v1/plan-quotas/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteQuota(DeleteQuotaRequest) returns (DeleteQuotaResponse) {
+    option (google.api.http) = {
+      delete: "/v1/plan-quotas/{id}"
+    };
+  }
+}
+
+// 字段与迁移前 planbiz.Plan/Module/Quota 的 json tag 逐字一致。
+message Plan {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  string expiry_policy = 4;
+  int32 data_retention_days = 5;
+  string status = 6;
+  string remark = 7;
+}
+
+message Module {
+  string id = 1;
+  string plan_id = 2;
+  string module = 3;
+}
+
+message Quota {
+  string id = 1;
+  string plan_id = 2;
+  string quota_type = 3;
+  uint64 quota_value = 4;
+}
+
+// CreatePlan request 平铺 code + Plan 各字段（迁移前 struct { Code string; planbiz.Plan } 匿名内嵌）。
+message CreatePlanRequest {
+  string code = 1;
+  string name = 2;
+  string version = 3;
+  string expiry_policy = 4;
+  int32 data_retention_days = 5;
+  string status = 6;
+  string remark = 7;
+}
+
+message CreatePlanResponse {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  string expiry_policy = 4;
+  int32 data_retention_days = 5;
+  string status = 6;
+  string remark = 7;
+}
+
+message ListPlansRequest {}
+
+message ListPlansResponse {
+  repeated Plan items = 1;
+}
+
+message GetPlanRequest {
+  string id = 1;
+}
+
+message GetPlanResponse {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  string expiry_policy = 4;
+  int32 data_retention_days = 5;
+  string status = 6;
+  string remark = 7;
+}
+
+message UpdatePlanRequest {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  string expiry_policy = 4;
+  int32 data_retention_days = 5;
+  string status = 6;
+  string remark = 7;
+}
+
+message UpdatePlanResponse {
+  string message = 1;
+}
+
+message DeletePlanRequest {
+  string id = 1;
+}
+
+message DeletePlanResponse {
+  string message = 1;
+}
+
+message CreateModuleRequest {
+  string plan_id = 1;
+  string module = 2;
+}
+
+message CreateModuleResponse {
+  string id = 1;
+  string plan_id = 2;
+  string module = 3;
+}
+
+message ListModulesRequest {
+  string plan_id = 1;
+}
+
+message ListModulesResponse {
+  repeated Module items = 1;
+}
+
+message GetModuleRequest {
+  string id = 1;
+}
+
+message GetModuleResponse {
+  string id = 1;
+  string plan_id = 2;
+  string module = 3;
+}
+
+message UpdateModuleRequest {
+  string id = 1;
+  string module = 2;
+}
+
+message UpdateModuleResponse {
+  string message = 1;
+}
+
+message DeleteModuleRequest {
+  string id = 1;
+}
+
+message DeleteModuleResponse {
+  string message = 1;
+}
+
+message CreateQuotaRequest {
+  string plan_id = 1;
+  string quota_type = 2;
+  uint64 quota_value = 3;
+}
+
+message CreateQuotaResponse {
+  string id = 1;
+  string plan_id = 2;
+  string quota_type = 3;
+  uint64 quota_value = 4;
+}
+
+message ListQuotasRequest {
+  string plan_id = 1;
+}
+
+message ListQuotasResponse {
+  repeated Quota items = 1;
+}
+
+message UpdateQuotaRequest {
+  string id = 1;
+  uint64 quota_value = 2;
+}
+
+message UpdateQuotaResponse {
+  string message = 1;
+}
+
+message DeleteQuotaRequest {
+  string id = 1;
+}
+
+message DeleteQuotaResponse {
+  string message = 1;
+}

@@ -1,224 +1,192 @@
-// Package gin 提供套餐三件套的 HTTP handler。
+// Package gin 提供套餐三件套的 HTTP service 实现。
 package gin
 
-import (
-	"errors"
-	"net/http"
+// plan.go 套餐三件套 REST service 实现（接口由 gen domain 从 plan.proto 派生，
+// 见 plan.bind.gen.go）。迁移前是手写 RegisterPlan，现在只保留三个 service
+// 实现：ctx 取 tenant、biz 调用、mapPlanErr（逐域 reason 保形）+ PB 响应。
 
-	gingonic "github.com/gin-gonic/gin"
+import (
+	"context"
+	"errors"
 
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
-	web "github.com/kalandramo/bald/transport/web"
 
+	planv1 "github.com/kalandramo/bald-admin/api/gen/go/plan/v1"
 	planbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/plan"
+	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
 )
 
-// RegisterPlan 挂载套餐三件套路由（仅 admin——套餐配置是管理面功能）。
-func RegisterPlan(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *planbiz.Biz,
-) {
-	authed := e.Group("/v1")
-	authed.Use(authnMiddleware(authenticator))
-	authed.Use(auditMiddleware())
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
-	tenantOf := func(c *gingonic.Context) string {
-		if claims := authn.AuthClaimsFromContext(c.Request.Context()); claims != nil {
-			return claims.TenantID
-		}
-		return ""
+// planService / planModuleService / planQuotaService 实现三个 REST 接口。
+type planService struct{ biz *planbiz.Biz }
+type planModuleService struct{ biz *planbiz.Biz }
+type planQuotaService struct{ biz *planbiz.Biz }
+
+func NewPlanService(biz *planbiz.Biz) *planService             { return &planService{biz: biz} }
+func NewPlanModuleService(biz *planbiz.Biz) *planModuleService { return &planModuleService{biz: biz} }
+func NewPlanQuotaService(biz *planbiz.Biz) *planQuotaService   { return &planQuotaService{biz: biz} }
+
+// planTenantFromCtx 取租户 ID（服务端 ctx 注入，防客户端伪造）。
+func planTenantFromCtx(ctx context.Context) string {
+	if claims := authn.AuthClaimsFromContext(ctx); claims != nil {
+		return claims.TenantID
 	}
-
-	// ---- Plan ----
-
-	authed.POST("/plans", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			Code string `json:"code"`
-			planbiz.Plan
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		res, err := biz.CreatePlan(c.Request.Context(), tenantOf(c), req.Code, req.Plan)
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusCreated, res)
-	})
-
-	authed.GET("/plans", authzMW, func(c *gingonic.Context) {
-		items, err := biz.ListPlans(c.Request.Context(), tenantOf(c))
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	authed.GET("/plans/:id", authzMW, func(c *gingonic.Context) {
-		res, err := biz.GetPlan(c.Request.Context(), c.Param("id"))
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
-
-	authed.PUT("/plans/:id", authzMW, func(c *gingonic.Context) {
-		var req planbiz.Plan
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.UpdatePlan(c.Request.Context(), c.Param("id"), req); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "updated"})
-	})
-
-	// 删除套餐 —— **级联删其 modules/quotas**。
-	authed.DELETE("/plans/:id", authzMW, func(c *gingonic.Context) {
-		if err := biz.DeletePlan(c.Request.Context(), c.Param("id")); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "deleted"})
-	})
-
-	// ---- PlanModule ----
-
-	authed.POST("/plan-modules", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			PlanID string `json:"plan_id"`
-			Module string `json:"module"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		res, err := biz.CreateModule(c.Request.Context(), tenantOf(c), req.PlanID, req.Module)
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusCreated, res)
-	})
-
-	// 列表按 plan_id 过滤。
-	authed.GET("/plan-modules", authzMW, func(c *gingonic.Context) {
-		items, err := biz.ListModules(c.Request.Context(), c.Query("plan_id"))
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	authed.GET("/plan-modules/:id", authzMW, func(c *gingonic.Context) {
-		res, err := biz.GetModule(c.Request.Context(), c.Param("id"))
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
-
-	authed.PUT("/plan-modules/:id", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			Module string `json:"module"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.UpdateModule(c.Request.Context(), c.Param("id"), req.Module); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "updated"})
-	})
-
-	authed.DELETE("/plan-modules/:id", authzMW, func(c *gingonic.Context) {
-		if err := biz.DeleteModule(c.Request.Context(), c.Param("id")); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "deleted"})
-	})
-
-	// ---- PlanQuota（无 Get，只有 List/Create/Update/Delete）----
-
-	authed.POST("/plan-quotas", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			PlanID     string `json:"plan_id"`
-			QuotaType  string `json:"quota_type"`
-			QuotaValue uint64 `json:"quota_value"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		res, err := biz.CreateQuota(c.Request.Context(), tenantOf(c), req.PlanID, req.QuotaType, req.QuotaValue)
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusCreated, res)
-	})
-
-	authed.GET("/plan-quotas", authzMW, func(c *gingonic.Context) {
-		items, err := biz.ListQuotas(c.Request.Context(), c.Query("plan_id"))
-		if err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	authed.PUT("/plan-quotas/:id", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			QuotaValue uint64 `json:"quota_value"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.UpdateQuota(c.Request.Context(), c.Param("id"), req.QuotaValue); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "updated"})
-	})
-
-	authed.DELETE("/plan-quotas/:id", authzMW, func(c *gingonic.Context) {
-		if err := biz.DeleteQuota(c.Request.Context(), c.Param("id")); err != nil {
-			writePlanErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "deleted"})
-	})
+	return ""
 }
 
-func writePlanErr(c *gingonic.Context, err error) {
+// reqPlan 把平铺 create 请求还原为 biz Plan（proto 无内嵌语法）。
+func reqPlan(req *planv1.CreatePlanRequest) planbiz.Plan {
+	return planbiz.Plan{
+		Name: req.GetName(), Version: req.GetVersion(),
+		ExpiryPolicy: req.GetExpiryPolicy(), DataRetentionDays: req.GetDataRetentionDays(),
+		Status: req.GetStatus(), Remark: req.GetRemark(),
+	}
+}
+
+// updatePlan 把平铺 update 请求还原为 biz Plan。
+func updatePlan(req *planv1.UpdatePlanRequest) planbiz.Plan {
+	return planbiz.Plan{
+		Name: req.GetName(), Version: req.GetVersion(),
+		ExpiryPolicy: req.GetExpiryPolicy(), DataRetentionDays: req.GetDataRetentionDays(),
+		Status: req.GetStatus(), Remark: req.GetRemark(),
+	}
+}
+
+// ---- PlanService ----
+
+func (s *planService) CreatePlan(ctx context.Context, req *planv1.CreatePlanRequest) (*planv1.CreatePlanResponse, error) {
+	res, err := s.biz.CreatePlan(ctx, planTenantFromCtx(ctx), req.GetCode(), reqPlan(req))
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return convert.CreatePlanResponse(res), nil
+}
+
+func (s *planService) ListPlans(ctx context.Context, _ *planv1.ListPlansRequest) (*planv1.ListPlansResponse, error) {
+	items, err := s.biz.ListPlans(ctx, planTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	out := make([]*planv1.Plan, 0, len(items))
+	for i := range items {
+		out = append(out, convert.PlanToPB(&items[i]))
+	}
+	return &planv1.ListPlansResponse{Items: out}, nil
+}
+
+func (s *planService) GetPlan(ctx context.Context, req *planv1.GetPlanRequest) (*planv1.GetPlanResponse, error) {
+	res, err := s.biz.GetPlan(ctx, req.GetId())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return convert.GetPlanResponse(res), nil
+}
+
+func (s *planService) UpdatePlan(ctx context.Context, req *planv1.UpdatePlanRequest) (*planv1.UpdatePlanResponse, error) {
+	if err := s.biz.UpdatePlan(ctx, req.GetId(), updatePlan(req)); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.UpdatePlanResponse{Message: "updated"}, nil
+}
+
+func (s *planService) DeletePlan(ctx context.Context, req *planv1.DeletePlanRequest) (*planv1.DeletePlanResponse, error) {
+	if err := s.biz.DeletePlan(ctx, req.GetId()); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.DeletePlanResponse{Message: "deleted"}, nil
+}
+
+// ---- PlanModuleService ----
+
+func (s *planModuleService) CreateModule(ctx context.Context, req *planv1.CreateModuleRequest) (*planv1.CreateModuleResponse, error) {
+	res, err := s.biz.CreateModule(ctx, planTenantFromCtx(ctx), req.GetPlanId(), req.GetModule())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return convert.CreateModuleResponse(res), nil
+}
+
+func (s *planModuleService) ListModules(ctx context.Context, req *planv1.ListModulesRequest) (*planv1.ListModulesResponse, error) {
+	items, err := s.biz.ListModules(ctx, req.GetPlanId())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	out := make([]*planv1.Module, 0, len(items))
+	for i := range items {
+		out = append(out, convert.ModuleToPB(&items[i]))
+	}
+	return &planv1.ListModulesResponse{Items: out}, nil
+}
+
+func (s *planModuleService) GetModule(ctx context.Context, req *planv1.GetModuleRequest) (*planv1.GetModuleResponse, error) {
+	res, err := s.biz.GetModule(ctx, req.GetId())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return convert.GetModuleResponse(res), nil
+}
+
+func (s *planModuleService) UpdateModule(ctx context.Context, req *planv1.UpdateModuleRequest) (*planv1.UpdateModuleResponse, error) {
+	if err := s.biz.UpdateModule(ctx, req.GetId(), req.GetModule()); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.UpdateModuleResponse{Message: "updated"}, nil
+}
+
+func (s *planModuleService) DeleteModule(ctx context.Context, req *planv1.DeleteModuleRequest) (*planv1.DeleteModuleResponse, error) {
+	if err := s.biz.DeleteModule(ctx, req.GetId()); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.DeleteModuleResponse{Message: "deleted"}, nil
+}
+
+// ---- PlanQuotaService ----
+
+func (s *planQuotaService) CreateQuota(ctx context.Context, req *planv1.CreateQuotaRequest) (*planv1.CreateQuotaResponse, error) {
+	res, err := s.biz.CreateQuota(ctx, planTenantFromCtx(ctx), req.GetPlanId(), req.GetQuotaType(), req.GetQuotaValue())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return convert.CreateQuotaResponse(res), nil
+}
+
+func (s *planQuotaService) ListQuotas(ctx context.Context, req *planv1.ListQuotasRequest) (*planv1.ListQuotasResponse, error) {
+	items, err := s.biz.ListQuotas(ctx, req.GetPlanId())
+	if err != nil {
+		return nil, mapPlanErr(err)
+	}
+	out := make([]*planv1.Quota, 0, len(items))
+	for i := range items {
+		out = append(out, convert.QuotaToPB(&items[i]))
+	}
+	return &planv1.ListQuotasResponse{Items: out}, nil
+}
+
+func (s *planQuotaService) UpdateQuota(ctx context.Context, req *planv1.UpdateQuotaRequest) (*planv1.UpdateQuotaResponse, error) {
+	// id 走 path 注解；quota_value 走 body 平铺字段。
+	if err := s.biz.UpdateQuota(ctx, req.GetId(), req.GetQuotaValue()); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.UpdateQuotaResponse{Message: "updated"}, nil
+}
+
+func (s *planQuotaService) DeleteQuota(ctx context.Context, req *planv1.DeleteQuotaRequest) (*planv1.DeleteQuotaResponse, error) {
+	if err := s.biz.DeleteQuota(ctx, req.GetId()); err != nil {
+		return nil, mapPlanErr(err)
+	}
+	return &planv1.DeleteQuotaResponse{Message: "deleted"}, nil
+}
+
+// mapPlanErr 映射套餐域 biz 错误为固定 reason（D6：与迁移前 writePlanErr 逐字一致）。
+func mapPlanErr(err error) error {
 	switch {
 	case errors.Is(err, planbiz.ErrNotFound):
-		web.ErrorResponse(c, berrors.NotFound("plan/not_found").WithMessage("%s", err))
+		return berrors.NotFound("plan/not_found").WithMessage("%s", err)
 	case errors.Is(err, planbiz.ErrConflict):
-		web.ErrorResponse(c, berrors.AlreadyExists("plan/conflict").WithMessage("%s", err))
+		return berrors.AlreadyExists("plan/conflict").WithMessage("%s", err)
 	case errors.Is(err, planbiz.ErrValidation):
-		web.ErrorResponse(c, berrors.BadRequest("plan/invalid_request").WithMessage("%s", err))
+		return berrors.BadRequest("plan/invalid_request").WithMessage("%s", err)
 	default:
-		writeBizErr(c, err)
+		return mapBizErr(err)
 	}
 }

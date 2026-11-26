@@ -1,199 +1,151 @@
-// Package gin 提供 MFA 的 HTTP handler 装配。
+// Package gin 提供 MFA 的 HTTP service 实现。
 package gin
 
-import (
-	"errors"
-	"net/http"
+// mfa.go MFA REST service 实现（接口由 gen domain 从 mfa.proto 派生，见
+// mfa.bind.gen.go）。迁移前是手写 RegisterMFA，现在保留两个 service：
+// MFAPublicService 挂裸 e（公开 challenge/verify），MFAService 挂 AuthedGroup。
+// ctx 取 tenant/user、biz 调用、mapMFAErr（reason 保形）+ PB 响应。4 条未实现
+// 路由按 D2 返回 Unimplemented → 501。
 
-	gingonic "github.com/gin-gonic/gin"
+import (
+	"context"
+	"errors"
 
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
-	web "github.com/kalandramo/bald/transport/web"
+	"google.golang.org/protobuf/proto"
 
+	mfav1 "github.com/kalandramo/bald-admin/api/gen/go/mfa/v1"
 	mfabiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/mfa"
+	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
 	"github.com/kalandramo/bald-admin/internal/security/mfa"
 )
 
-// RegisterMFA 挂载 MFA 路由。
-//
-// 全部需认证（MFA 是用户对自己账号的安全设置）。
-// authorization 用 (mfa, get/post) 权限点——admin 种子策略需含之（见 seedPolicies）。
-//
-// **尚未实现的 3 条**（StartMFAChallenge/GenerateBackupCodes/ListBackupCodes）
-// 也挂路由但返回 501，理由：显式标注「未实现」比 404 更诚实——调用方能区分
-// 「本服务没有这个能力」与「这个能力尚未落地」。
-func RegisterMFA(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *mfabiz.Biz,
-) {
-	authed := e.Group("/v1/mfa")
-	authed.Use(authnMiddleware(authenticator))
-	authed.Use(auditMiddleware())
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
+// 两个 service 实现。
+type mfaPublicService struct{ biz *mfabiz.Biz }
+type mfaService struct{ biz *mfabiz.Biz }
 
-	// 当前操作者（tenant + user）从认证上下文取。
-	op := func(c *gingonic.Context) (tenantID, userID string) {
-		claims := authn.AuthClaimsFromContext(c.Request.Context())
-		if claims == nil {
-			return "", ""
-		}
-		return claims.TenantID, claims.Subject
+func NewMFAPublicService(biz *mfabiz.Biz) *mfaPublicService { return &mfaPublicService{biz: biz} }
+func NewMFAService(biz *mfabiz.Biz) *mfaService             { return &mfaService{biz: biz} }
+
+// mfaOp 取租户 ID 与用户 ID（服务端 ctx 注入，防客户端伪造）。
+func mfaOp(ctx context.Context) (string, string) {
+	claims := authn.AuthClaimsFromContext(ctx)
+	if claims == nil {
+		return "", ""
 	}
-
-	// GET /v1/mfa/status
-	authed.GET("/status", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		st, err := biz.GetStatus(c.Request.Context(), tid, uid)
-		if err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, st)
-	})
-
-	// GET /v1/mfa/methods
-	authed.GET("/methods", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		items, err := biz.ListEnrolled(c.Request.Context(), tid, uid)
-		if err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	// POST /v1/mfa/enroll/start
-	authed.POST("/enroll/start", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		res, err := biz.StartEnroll(c.Request.Context(), tid, uid)
-		if err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
-
-	// POST /v1/mfa/enroll/confirm
-	authed.POST("/enroll/confirm", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		var req struct {
-			OperationID string `json:"operation_id"`
-			TOTPCode    string `json:"totp_code"`
-			Display     string `json:"display"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		credID, err := biz.ConfirmEnroll(c.Request.Context(), tid, uid, req.OperationID, req.TOTPCode, req.Display)
-		if err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"success": true, "credential_id": credID})
-	})
-
-	// POST /v1/mfa/disable
-	authed.POST("/disable", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		var req struct {
-			CredentialID string `json:"credential_id"`
-			UserID       string `json:"user_id"` // 管理端指定他人
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		target := uid
-		if req.UserID != "" {
-			target = req.UserID // 管理端重置（权限由 authz 挡）
-		}
-		if err := biz.Disable(c.Request.Context(), tid, target, req.CredentialID); err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "disabled"})
-	})
-
-	// POST /v1/mfa/device/revoke
-	authed.POST("/device/revoke", authzMW, func(c *gingonic.Context) {
-		tid, uid := op(c)
-		var req struct {
-			CredentialID string `json:"credential_id"`
-			UserID       string `json:"user_id"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		target := uid
-		if req.UserID != "" {
-			target = req.UserID
-		}
-		if err := biz.RevokeDevice(c.Request.Context(), tid, target, req.CredentialID); err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "revoked"})
-	})
-
-	// ---- 未实现的 3 条：显式 501（不自创行为）----
-	unimpl := func(name string) gingonic.HandlerFunc {
-		return func(c *gingonic.Context) {
-			web.ErrorResponse(c, berrors.Unimplemented("mfa/not_implemented").
-				WithMessage("%s: not implemented in source project", name))
-		}
-	}
-	authed.POST("/challenge/start", authzMW, unimpl("StartMFAChallenge"))
-	authed.POST("/backup-codes/generate", authzMW, unimpl("GenerateBackupCodes"))
-	authed.GET("/backup-codes", authzMW, unimpl("ListBackupCodes"))
-	authed.POST("/backup-codes", authzMW, unimpl("ListBackupCodes"))
-
-	// POST /v1/mfa/challenge/verify —— 登录挑战验证。
-	// **公开端点**：登录流程中密码校验通过后、尚未持有效会话时调用。
-	// 故不挂 authnMiddleware——凭 operation_id 单次有效 + 归属校验兜底。
-	e.POST("/v1/mfa/challenge/verify", func(c *gingonic.Context) {
-		var req struct {
-			OperationID string `json:"operation_id"`
-			TOTPCode    string `json:"totp_code"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		_, err := biz.VerifyChallenge(c.Request.Context(), req.OperationID, req.TOTPCode)
-		if err != nil {
-			writeMFAErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"success": true})
-	})
+	return claims.TenantID, claims.Subject
 }
 
-// writeMFAErr 映射 MFA 错误。
-func writeMFAErr(c *gingonic.Context, err error) {
+// ---- MFAPublicService（公开）----
+
+func (s *mfaPublicService) VerifyChallenge(ctx context.Context, req *mfav1.VerifyChallengeRequest) (*mfav1.VerifyChallengeResponse, error) {
+	if _, err := s.biz.VerifyChallenge(ctx, req.GetOperationId(), req.GetTotpCode()); err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return &mfav1.VerifyChallengeResponse{Success: proto.Bool(true)}, nil
+}
+
+// ---- MFAService ----
+
+func (s *mfaService) GetStatus(ctx context.Context, _ *mfav1.GetStatusRequest) (*mfav1.GetStatusResponse, error) {
+	tid, uid := mfaOp(ctx)
+	st, err := s.biz.GetStatus(ctx, tid, uid)
+	if err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return convert.GetStatusResponse(st), nil
+}
+
+func (s *mfaService) ListEnrolled(ctx context.Context, _ *mfav1.ListEnrolledRequest) (*mfav1.ListEnrolledResponse, error) {
+	tid, uid := mfaOp(ctx)
+	items, err := s.biz.ListEnrolled(ctx, tid, uid)
+	if err != nil {
+		return nil, mapMFAErr(err)
+	}
+	out := make([]*mfav1.EnrolledMethod, 0, len(items))
+	for i := range items {
+		out = append(out, convert.EnrolledMethodToPB(&items[i]))
+	}
+	return &mfav1.ListEnrolledResponse{Items: out}, nil
+}
+
+func (s *mfaService) StartEnroll(ctx context.Context, _ *mfav1.StartEnrollRequest) (*mfav1.StartEnrollResponse, error) {
+	tid, uid := mfaOp(ctx)
+	res, err := s.biz.StartEnroll(ctx, tid, uid)
+	if err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return convert.StartEnrollResponse(res), nil
+}
+
+func (s *mfaService) ConfirmEnroll(ctx context.Context, req *mfav1.ConfirmEnrollRequest) (*mfav1.ConfirmEnrollResponse, error) {
+	tid, uid := mfaOp(ctx)
+	credID, err := s.biz.ConfirmEnroll(ctx, tid, uid, req.GetOperationId(), req.GetTotpCode(), req.GetDisplay())
+	if err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return &mfav1.ConfirmEnrollResponse{Success: proto.Bool(true), CredentialId: credID}, nil
+}
+
+func (s *mfaService) Disable(ctx context.Context, req *mfav1.DisableRequest) (*mfav1.DisableResponse, error) {
+	tid, uid := mfaOp(ctx)
+	target := uid
+	if req.GetUserId() != "" {
+		target = req.GetUserId() // 管理端重置（权限由 authz 挡）
+	}
+	if err := s.biz.Disable(ctx, tid, target, req.GetCredentialId()); err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return &mfav1.DisableResponse{Message: "disabled"}, nil
+}
+
+func (s *mfaService) RevokeDevice(ctx context.Context, req *mfav1.RevokeDeviceRequest) (*mfav1.RevokeDeviceResponse, error) {
+	tid, uid := mfaOp(ctx)
+	target := uid
+	if req.GetUserId() != "" {
+		target = req.GetUserId()
+	}
+	if err := s.biz.RevokeDevice(ctx, tid, target, req.GetCredentialId()); err != nil {
+		return nil, mapMFAErr(err)
+	}
+	return &mfav1.RevokeDeviceResponse{Message: "revoked"}, nil
+}
+
+// ---- 4 条未实现（501，D2）----
+
+func (s *mfaService) StartChallenge(_ context.Context, _ *mfav1.StartChallengeRequest) (*mfav1.StartChallengeResponse, error) {
+	return nil, berrors.Unimplemented("mfa/not_implemented").WithMessage("StartMFAChallenge: not implemented in source project")
+}
+
+func (s *mfaService) GenerateBackupCodes(_ context.Context, _ *mfav1.GenerateBackupCodesRequest) (*mfav1.GenerateBackupCodesResponse, error) {
+	return nil, berrors.Unimplemented("mfa/not_implemented").WithMessage("GenerateBackupCodes: not implemented in source project")
+}
+
+func (s *mfaService) ListBackupCodes(_ context.Context, _ *mfav1.ListBackupCodesRequest) (*mfav1.ListBackupCodesResponse, error) {
+	return nil, berrors.Unimplemented("mfa/not_implemented").WithMessage("ListBackupCodes: not implemented in source project")
+}
+
+func (s *mfaService) CreateBackupCodes(_ context.Context, _ *mfav1.CreateBackupCodesRequest) (*mfav1.CreateBackupCodesResponse, error) {
+	return nil, berrors.Unimplemented("mfa/not_implemented").WithMessage("ListBackupCodes: not implemented in source project")
+}
+
+// mapMFAErr 映射 MFA 域 biz 错误为固定 reason（D6：与迁移前 writeMFAErr 逐字一致）。
+func mapMFAErr(err error) error {
 	switch {
 	case errors.Is(err, mfabiz.ErrUnimplemented):
-		web.ErrorResponse(c, berrors.Unimplemented("mfa/not_implemented").WithMessage("%s", err))
+		return berrors.Unimplemented("mfa/not_implemented").WithMessage("%s", err)
 	case errors.Is(err, mfa.ErrEnrollExists):
-		web.ErrorResponse(c, berrors.AlreadyExists("mfa/already_enrolled").WithMessage("%s", err))
+		return berrors.AlreadyExists("mfa/already_enrolled").WithMessage("%s", err)
 	case errors.Is(err, mfa.ErrOperationInvalid):
-		web.ErrorResponse(c, berrors.BadRequest("mfa/invalid_operation").WithMessage("%s", err))
+		return berrors.BadRequest("mfa/invalid_operation").WithMessage("%s", err)
 	case errors.Is(err, mfa.ErrUserMismatch):
-		web.ErrorResponse(c, berrors.PermissionDenied("mfa/user_mismatch").WithMessage("%s", err))
+		return berrors.PermissionDenied("mfa/user_mismatch").WithMessage("%s", err)
 	case errors.Is(err, mfabiz.ErrTooFrequent):
-		web.ErrorResponse(c, berrors.ResourceExhausted("mfa/too_frequent").WithMessage("%s", err))
+		return berrors.ResourceExhausted("mfa/too_frequent").WithMessage("%s", err)
 	case errors.Is(err, mfa.ErrInvalidCode):
-		web.ErrorResponse(c, berrors.Unauthenticated("mfa/invalid_code").WithMessage("%s", err))
+		return berrors.Unauthenticated("mfa/invalid_code").WithMessage("%s", err)
 	default:
-		writeBizErr(c, err)
+		return mapBizErr(err)
 	}
 }

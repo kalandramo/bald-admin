@@ -22,6 +22,8 @@ import (
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	mw "github.com/kalandramo/bald/pkg/middleware"
+
+	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )
 
 // PBJSONOpts 返回本应用 protojson 的统一选项（绑定宽松 DiscardUnknown +
@@ -61,6 +63,32 @@ func AuthedGroupWithObject(e *gingonic.Engine, prefix string, a authn.Authentica
 		mw.WithObjectResolver(func(string) string { return object }),
 		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
 	)))
+	return g
+}
+
+// AuthnGroup 构造只挂认证的挂载组（无 audit、无 authz）——auth/logout 专用：
+// 迁移前 logout 在 `e.Group("/v1")` 内只 Use(authnMiddleware)，显式跳过 authzMW
+// （「对自己 token 的操作」不属任何业务资源权限点），也没有 auditMiddleware
+// （auth 域登录链路自己写审计）。迁移到注解派生后必须保持这一层，否则会给
+// logout 无声新增 audit/authz 行为。
+func AuthnGroup(e *gingonic.Engine, a authn.Authenticator) *gingonic.RouterGroup {
+	g := e.Group("")
+	g.Use(authnMiddleware(a))
+	return g
+}
+
+// ClientInfoGroup 构造客户端信息注入组（无认证、无授权、无审计）——公开
+// 认证端点用。D4：login 迁移前由 handler 用 c.ClientIP()/UserAgent() 强制
+// 覆盖 Credential 字段；改注解派生后 service 拿不到 gin.Context，故在此把
+// IP/UA 写入请求 ctx，service 经 securityaudit.ClientInfoFromContext 读取。
+// 其余公开路由共享本组也只多一次 ctx 注入，不改变行为。
+func ClientInfoGroup(e *gingonic.Engine) *gingonic.RouterGroup {
+	g := e.Group("")
+	g.Use(func(c *gingonic.Context) {
+		ctx := securityaudit.WithClientInfo(c.Request.Context(), c.ClientIP(), c.Request.UserAgent())
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+	})
 	return g
 }
 

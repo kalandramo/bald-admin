@@ -677,7 +677,13 @@
     },
     {
       "name": "identity",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.identity.v1",
+      "services": [
+        "go.bald.admin.identity.v1.IdentityPublicService",
+        "go.bald.admin.identity.v1.CredentialService",
+        "go.bald.admin.identity.v1.LoginPolicyService",
+        "go.bald.admin.identity.v1.ProfileService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/identityd",
       "deps": [
         {
@@ -732,7 +738,8 @@
     },
     {
       "name": "dashboard",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.dashboard.v1",
+      "service": "go.bald.admin.dashboard.v1.DashboardService",
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/dashboardd",
       "deps": [
         {
@@ -801,7 +808,13 @@
     },
     {
       "name": "message",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.message.v1",
+      "services": [
+        "go.bald.admin.message.v1.MessageService",
+        "go.bald.admin.message.v1.MessageCategoryService",
+        "go.bald.admin.message.v1.InboxService",
+        "go.bald.admin.message.v1.RecipientService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/messaged",
       "deps": [
         {
@@ -884,7 +897,11 @@
     },
     {
       "name": "mfa",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.mfa.v1",
+      "services": [
+        "go.bald.admin.mfa.v1.MFAPublicService",
+        "go.bald.admin.mfa.v1.MFAService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/mfad",
       "deps": [
         {
@@ -935,7 +952,11 @@
     },
     {
       "name": "permgroup",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.permgroup.v1",
+      "services": [
+        "go.bald.admin.permgroup.v1.PermissionGroupService",
+        "go.bald.admin.permgroup.v1.PolicyEvaluationLogService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/permgroupd",
       "deps": [
         {
@@ -990,7 +1011,12 @@
     },
     {
       "name": "plan",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.plan.v1",
+      "services": [
+        "go.bald.admin.plan.v1.PlanService",
+        "go.bald.admin.plan.v1.PlanModuleService",
+        "go.bald.admin.plan.v1.PlanQuotaService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/pland",
       "deps": [
         {
@@ -1059,7 +1085,8 @@
     },
     {
       "name": "task",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.task.v1",
+      "service": "go.bald.admin.task.v1.TaskService",
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/taskd",
       "deps": [
         {
@@ -1100,7 +1127,12 @@
     },
     {
       "name": "auth",
-      "httpOnly": true,
+      "protoPackage": "go.bald.admin.auth.v1",
+      "services": [
+        "go.bald.admin.auth.v1.AuthPublicService",
+        "go.bald.admin.auth.v1.AuthLogoutService",
+        "go.bald.admin.auth.v1.AuthTokenService"
+      ],
       "goPackage": "github.com/kalandramo/bald-admin/internal/apiserver/domains/authd",
       "deps": [
         {

@@ -36,6 +36,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald-admin/internal/security/captcha"
 	"github.com/kalandramo/bald-admin/internal/security/token"
 )
@@ -122,11 +123,17 @@ func buildDomain() appkit.Domain {
 		if err != nil {
 			return err
 		}
-		hgin.RegisterAuth(e, deps.Authn(), deps.Authz(), biz)
+		// REST 面由 gen domain 从 auth.proto 注解派生（三个 service）。
+		// 公开 6 路由挂 ClientInfoGroup（D4：仅注入 IP/UA 到 ctx，无认证）；
+		// logout 挂 AuthnGroup（仅认证，保迁移前跳 authz/无 audit 语义）；
+		// token 管理 + whoami 挂 AuthedGroup（authn → audit → authz）。
+		hgin.BindAuthPublic(hgin.ClientInfoGroup(e), hgin.NewAuthPublicService(biz), hgin.PBJSONOpts()...)
+		hgin.BindAuthLogout(hgin.AuthnGroup(e, deps.Authn()), hgin.NewAuthLogoutService(biz), hgin.PBJSONOpts()...)
+		hgin.BindAuthToken(hgin.AuthedGroup(e, "", deps.Authn(), deps.Authz()), hgin.NewAuthTokenService(biz), hgin.PBJSONOpts()...)
 		return nil
 	}
 
-	return appkit.Domain{
+	dom := appkit.Domain{
 		Name: "auth",
 		Declare: func(_ context.Context, s appkit.PlanScope) ([]appkit.Node, error) {
 			nodes := []appkit.Node{{
@@ -177,6 +184,8 @@ func buildDomain() appkit.Domain {
 			return nil
 		},
 	}
+	dom.RouteTable = routes.Auth
+	return dom
 }
 
 // Domain 是 auth 域的装配声明值（包级：依赖经 Setup 注入，见文件头 deps）。

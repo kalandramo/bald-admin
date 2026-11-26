@@ -58,7 +58,11 @@ func registerCoreFaces(t *testing.T, e *gingonic.Engine, routeAuthn authn.Authen
 	dictSvc := hgin.NewDictService(dictbiz.New(repos.DictType, repos.DictEntry, dictCache))
 	hgin.BindDictType(g, dictSvc, hgin.PBJSONOpts()...)
 	hgin.BindDictEntry(g, dictSvc, hgin.PBJSONOpts()...)
-	hgin.RegisterAuth(e, routeAuthn, authzr, auth)
+	// auth 三 service：公开挂 ClientInfoGroup、logout 挂 AuthnGroup、
+	// token/whoami 挂 AuthedGroup（与生产 authd 装配同构）。
+	hgin.BindAuthPublic(hgin.ClientInfoGroup(e), hgin.NewAuthPublicService(auth), hgin.PBJSONOpts()...)
+	hgin.BindAuthLogout(hgin.AuthnGroup(e, routeAuthn), hgin.NewAuthLogoutService(auth), hgin.PBJSONOpts()...)
+	hgin.BindAuthToken(hgin.AuthedGroup(e, "", routeAuthn, authzr), hgin.NewAuthTokenService(auth), hgin.PBJSONOpts()...)
 	hgin.BindSecret(g, hgin.NewSecretService(secretbiz.New(repos.Secret, nil)), hgin.PBJSONOpts()...)
 	tenantSvc := hgin.NewTenantService(tenantbiz.New(repos.Tenant))
 	hgin.BindTenant(g, tenantSvc, hgin.PBJSONOpts()...)

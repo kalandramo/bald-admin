@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package go.bald.admin.task.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/task/v1;taskv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// 任务调度 REST API（B 类批次 2）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+// 11 个 rpc：CRUD + count/types + 三个批量动作 + control。
+// 运维动作返回 gin.H key（started/restarted/total/type_names/message）按 D5
+// 显式定义同名字段；Task.CreatedAt 是 Unix 秒，改 Timestamp（D5 唯一形状差异）。
+service TaskService {
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse) {
+    option (google.api.http) = {
+      post: "/v1/tasks"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/tasks"
+    };
+  }
+  rpc CountTasks(CountTasksRequest) returns (CountTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/tasks/count"
+    };
+  }
+  rpc ListTaskTypeNames(ListTaskTypeNamesRequest) returns (ListTaskTypeNamesResponse) {
+    option (google.api.http) = {
+      get: "/v1/tasks/types"
+    };
+  }
+  rpc StartAllTasks(StartAllTasksRequest) returns (StartAllTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/tasks/start-all"
+    };
+  }
+  rpc StopAllTasks(StopAllTasksRequest) returns (StopAllTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/tasks/stop-all"
+    };
+  }
+  rpc RestartAllTasks(RestartAllTasksRequest) returns (RestartAllTasksResponse) {
+    option (google.api.http) = {
+      post: "/v1/tasks/restart-all"
+    };
+  }
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse) {
+    option (google.api.http) = {
+      get: "/v1/tasks/{type_name}"
+    };
+  }
+  rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse) {
+    option (google.api.http) = {
+      put: "/v1/tasks/{type_name}"
+      body: "*"
+    };
+  }
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse) {
+    option (google.api.http) = {
+      delete: "/v1/tasks/{type_name}"
+    };
+  }
+  rpc ControlTask(ControlTaskRequest) returns (ControlTaskResponse) {
+    option (google.api.http) = {
+      post: "/v1/tasks/{type_name}/control"
+      body: "*"
+    };
+  }
+}
+
+message Task {
+  string id = 1;
+  string type_name = 2;
+  string type = 3;
+  string cron_spec = 4;
+  string task_payload = 5;
+  bool enable = 6;
+  string task_options = 7;
+  string remark = 8;
+  bool running = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message CreateTaskRequest {
+  string id = 1;
+  string type_name = 2;
+  string type = 3;
+  string cron_spec = 4;
+  string task_payload = 5;
+  bool enable = 6;
+  string task_options = 7;
+  string remark = 8;
+  bool running = 9;
+}
+
+message CreateTaskResponse {
+  string id = 1;
+  string type_name = 2;
+  string type = 3;
+  string cron_spec = 4;
+  string task_payload = 5;
+  bool enable = 6;
+  string task_options = 7;
+  string remark = 8;
+  bool running = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message ListTasksRequest {}
+
+message ListTasksResponse {
+  repeated Task items = 1;
+}
+
+message CountTasksRequest {}
+
+message CountTasksResponse {
+  uint32 total = 1;
+}
+
+message ListTaskTypeNamesRequest {}
+
+message ListTaskTypeNamesResponse {
+  repeated string type_names = 1;
+}
+
+message StartAllTasksRequest {}
+
+message StartAllTasksResponse {
+  uint32 started = 1;
+}
+
+message StopAllTasksRequest {}
+
+message StopAllTasksResponse {
+  string message = 1;
+}
+
+message RestartAllTasksRequest {}
+
+message RestartAllTasksResponse {
+  uint32 restarted = 1;
+}
+
+message GetTaskRequest {
+  string type_name = 1;
+}
+
+message GetTaskResponse {
+  string id = 1;
+  string type_name = 2;
+  string type = 3;
+  string cron_spec = 4;
+  string task_payload = 5;
+  bool enable = 6;
+  string task_options = 7;
+  string remark = 8;
+  bool running = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message UpdateTaskRequest {
+  string type_name = 1;
+  string id = 2;
+  string type = 3;
+  string cron_spec = 4;
+  string task_payload = 5;
+  bool enable = 6;
+  string task_options = 7;
+  string remark = 8;
+  bool running = 9;
+}
+
+message UpdateTaskResponse {
+  string message = 1;
+}
+
+message DeleteTaskRequest {
+  string type_name = 1;
+}
+
+message DeleteTaskResponse {
+  string message = 1;
+}
+
+message ControlTaskRequest {
+  string type_name = 1;
+  bool start = 2;
+}
+
+message ControlTaskResponse {
+  string message = 1;
+}

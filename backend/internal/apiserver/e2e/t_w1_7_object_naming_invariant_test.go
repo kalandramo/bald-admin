@@ -40,6 +40,35 @@ var registeredGRPCServices = []string{
 	"/go.bald.admin.identity.v1.PositionService",
 }
 
+// protoOnlyServices 是有 proto 但未注册 gRPC Server 的 service（B 类补 proto
+// 的域：REST 面走注解派生绑定，gRPC 面暂不暴露）。它们同样受 object 命名
+// 不变量约束——否则「将来注册 gRPC 即 403」。枚举它们把本测试从「仅已注册
+// gRPC」扩到「全部 proto service」，消除新域的空闸门（§9.2 第 3 项）。
+var protoOnlyServices = []string{
+	"/go.bald.admin.admin.v1.AdminPortalService",
+	"/go.bald.admin.admin.v1.RedisCacheMonitorService",
+	"/go.bald.admin.dashboard.v1.DashboardService",
+	"/go.bald.admin.permgroup.v1.PermissionGroupService",
+	"/go.bald.admin.permgroup.v1.PolicyEvaluationLogService",
+	"/go.bald.admin.plan.v1.PlanService",
+	"/go.bald.admin.plan.v1.PlanModuleService",
+	"/go.bald.admin.plan.v1.PlanQuotaService",
+	"/go.bald.admin.task.v1.TaskService",
+	"/go.bald.admin.identity.v1.IdentityPublicService",
+	"/go.bald.admin.identity.v1.CredentialService",
+	"/go.bald.admin.identity.v1.LoginPolicyService",
+	"/go.bald.admin.identity.v1.ProfileService",
+	"/go.bald.admin.mfa.v1.MFAPublicService",
+	"/go.bald.admin.mfa.v1.MFAService",
+	"/go.bald.admin.message.v1.MessageService",
+	"/go.bald.admin.message.v1.MessageCategoryService",
+	"/go.bald.admin.message.v1.InboxService",
+	"/go.bald.admin.message.v1.RecipientService",
+	"/go.bald.admin.auth.v1.AuthPublicService",
+	"/go.bald.admin.auth.v1.AuthLogoutService",
+	"/go.bald.admin.auth.v1.AuthTokenService",
+}
+
 // policyObjects 是 seedPolicies（internal/bootstrap/bootstrap.go）中出现的
 // object 值全集——即「策略世界里存在的资源名」。
 //
@@ -61,6 +90,11 @@ var policyObjects = map[string]bool{
 var aliasObjects = map[string]bool{
 	"orgunit": true, "position": true, "dicttype": true,
 	"dictentry": true, "adminportal": true, "rediscachemonitor": true,
+	"permissiongroup": true, "policyevaluationlog": true,
+	"plan": true, "planmodule": true, "planquota": true, "task": true,
+	"credential": true, "identitypublic": true, "loginpolicy": true, "mfapublic": true,
+	"message": true, "messagecategory": true, "recipient": true,
+	"authlogout": true, "authtoken": true, "authpublic": true,
 }
 
 // TestObjectNamingInvariant_AllRegisteredServicesResolvable
@@ -72,7 +106,7 @@ var aliasObjects = map[string]bool{
 //
 // 失败即意味着：该 service 的 gRPC 面会 403（object 名无人认识）。
 func TestObjectNamingInvariant_AllRegisteredServicesResolvable(t *testing.T) {
-	for _, svc := range registeredGRPCServices {
+	for _, svc := range append(append([]string{}, registeredGRPCServices...), protoOnlyServices...) {
 		// 用 Service 名 + 一个典型方法构造 FullMethod（DefaultGRPCObject 只看 Service 段）。
 		obj := authz.DefaultGRPCObject(svc + "/Probe")
 		if policyObjects[obj] || aliasObjects[obj] {
@@ -92,12 +126,28 @@ func TestObjectNamingInvariant_AliasTargetsExistInPolicy(t *testing.T) {
 	// 与 bootstrap.grpcObjectAliases 同源（本文件只读断言，不 import bootstrap
 	// 以避免 e2e 包对 bootstrap 内部变量的编译期耦合）。
 	aliases := map[string]string{
-		"orgunit":           "org-units",
-		"position":          "positions",
-		"dicttype":          "dict_type",
-		"dictentry":         "dict_entry",
-		"adminportal":       "admin_portal",
-		"rediscachemonitor": "redis-cache-monitor",
+		"orgunit":             "org-units",
+		"position":            "positions",
+		"dicttype":            "dict_type",
+		"dictentry":           "dict_entry",
+		"adminportal":         "admin_portal",
+		"rediscachemonitor":   "redis-cache-monitor",
+		"permissiongroup":     "permission-groups",
+		"policyevaluationlog": "policy-evaluation-logs",
+		"plan":                "plans",
+		"planmodule":          "plan-modules",
+		"planquota":           "plan-quotas",
+		"task":                "tasks",
+		"credential":          "credentials",
+		"identitypublic":      "credentials",
+		"loginpolicy":         "login-policies",
+		"mfapublic":           "mfa",
+		"message":             "messages",
+		"messagecategory":     "message-categories",
+		"recipient":           "recipients",
+		"authlogout":          "auth",
+		"authtoken":           "auth",
+		"authpublic":          "auth", // 与 bootstrap 运行时表一致；gen 的 "login" 推导无策略 object
 	}
 	for from, to := range aliases {
 		if !policyObjects[to] {

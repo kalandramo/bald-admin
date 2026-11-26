@@ -55,10 +55,11 @@ func startDashboardREST(t *testing.T) string {
 	authBiz.SetAuthenticator(bootstrappkg.Authenticator)
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（与 A 类 e2e 一致），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterDashboard(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, dashbiz.New(repos.Audit, repos.Role, repos.User))
+	g := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindDashboard(g, hgin.NewDashboardService(dashbiz.New(repos.Audit, repos.Role, repos.User)), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -287,8 +288,24 @@ func TestWave3_4_HTTPEndpoints(t *testing.T) {
 		t.Logf("GET %s -> %d", tc.path, st)
 	}
 
+	// JSON 形状锁定（迁移前后逐字一致）：overview 四个计数字段在**顶层平铺**
+	// （迁移前 c.JSON(200, *Overview) 无包裹字段），不是 {"overview":{...}}。
+	st, raw := callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/overview", nil)
+	var ovShape map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &ovShape); err != nil {
+		t.Fatalf("overview shape decode: %v body=%s", err, raw)
+	}
+	for _, k := range []string{"user_count", "role_count", "today_login_count", "today_operation_count"} {
+		if _, ok := ovShape[k]; !ok {
+			t.Fatalf("overview 缺顶层字段 %q: %s", k, raw)
+		}
+	}
+	if _, wrapped := ovShape["overview"]; wrapped {
+		t.Fatalf("overview 不应有包裹字段: %s", raw)
+	}
+
 	// days=3 应返回恰好 3 个点。
-	st, raw := callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/login-trend?days=3", nil)
+	st, raw = callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/login-trend?days=3", nil)
 	if st != http.StatusOK {
 		t.Fatalf("trend status=%d", st)
 	}
