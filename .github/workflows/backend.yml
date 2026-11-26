@@ -157,3 +157,33 @@ jobs:
       # govulncheck 只报「代码可达」的漏洞（非模块级清单），可 fail-closed。
       - name: govulncheck
         run: govulncheck ./...
+
+  # proto 契约门禁：api/buf.yaml 已配 STANDARD lint + FILE breaking，此前 CI
+  # 只 buf generate 不校验，规则空转。breaking 只在 PR 跑——push 到 main 时
+  # base_ref 为空，且没有「变更前后」可对照。
+  # buf 用 go run 固定 v1.72.0（与 gate.yml 同口径）：不接第三方 setup action，
+  # 避免 action 输入名写错时只发 warning、作业仍绿却没装到 pin 版本。
+  buf-contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # 不设 working-directory：buf 命令必须自仓库根运行（.git 输入解析 cwd）。
+    steps:
+      # breaking 要读基准分支的 proto 树，shallow clone 取不到，必须 fetch-depth: 0。
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      # 从仓库根运行：buf 的 .git 输入解析 cwd 下的 .git；buf.yaml 与 proto
+      # 在 backend/api 子目录，用 `buf <cmd> backend/api` 指定输入，
+      # --against 的 subdir 相对仓库根，基准取 PR 目标分支。
+      - name: buf lint
+        run: go run github.com/bufbuild/buf/cmd/buf@v1.72.0 lint backend/api
+
+      - name: buf breaking
+        run: go run github.com/bufbuild/buf/cmd/buf@v1.72.0 breaking backend/api --against ".git#branch=origin/${{ github.base_ref }},subdir=backend/api"

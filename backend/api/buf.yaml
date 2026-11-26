@@ -12,6 +12,12 @@ modules:
         - FIELD_NOT_REQUIRED
         - PACKAGE_DIRECTORY_MATCH
         - PACKAGE_NO_IMPORT_CYCLE
+        # RPC_RESPONSE_STANDARD_NAME：A 类已上线的 4 个响应类型名不合规
+        # （ListRouteResponse / ListPermissionCodeResponse / InitialContextResponse /
+        # RedisCacheMonitorInfo）。改名会牵动 proto + 生成物 + handler + e2e，
+        # 属独立重构；本仓 disallow_comment_ignores=true 无法逐行豁免，故整条
+        # except 并在此登记。B 类新 proto 仍须手工遵守响应命名规范。
+        - RPC_RESPONSE_STANDARD_NAME
       disallow_comment_ignores: true
     breaking:
       use:

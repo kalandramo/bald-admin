@@ -69,3 +69,12 @@ tasks:
       # （本地 gate + CI）必须统一带它，否则默认口径会误报 missing 而判红。
       - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
       - go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings
+      # proto 契约门禁：api/buf.yaml 已声明 lint(STANDARD) + breaking(FILE) 规则，
+      # 此前只 buf generate 不校验，规则空转。lint 检查风格与编译；breaking 以
+      # origin/main 为基准拦破坏性变更（如字段改名）。用 go run 固定版本，
+      # 不依赖开发者本地是否装了 buf（与 CI 的 buf-contract 作业同口径）。
+      # 从仓库根运行（本 taskfile 在 backend/ 下执行，先 cd ..；buf 的 .git
+      # 输入解析 cwd 下的 .git，子目录需用 `buf <cmd> backend/api` +
+      # `--against ...subdir=backend/api`，subdir 相对仓库根）。
+      - cd .. && go run github.com/bufbuild/buf/cmd/buf@v1.72.0 lint backend/api
+      - cd .. && go run github.com/bufbuild/buf/cmd/buf@v1.72.0 breaking backend/api --against ".git#branch=origin/main,subdir=backend/api"
