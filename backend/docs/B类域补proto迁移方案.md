@@ -84,6 +84,18 @@ dom.RouteTable = routes.Xxx
 > 认证策略 option（如 `auth_policy = PUBLIC / AUTHN_ONLY / AUTHD`），由 `gen domain` 据此在
 > 生成层选择挂载点与中间件组。届时可移除本节的 service 拆分，`auth` 回归单一 `AuthService`，
 > 公开路由由注解表达而非靠物理分 service。此项属框架侧改动，不在本方案批次内。
+>
+> **框架侧进度（2026-11-27，两阶段）**：
+> - **阶段一（已落地，bald 仓）**：`bconf/proto/bald/rest/v1/annotations.proto` 新增 `AuthPolicy`
+>   enum（`UNSPECIFIED / PUBLIC / AUTHN / AUTHE`）与方法级 option `auth_policy = 71081`；
+>   `gen_domain_proto.go` 扫描并做值域校验（未知值生成期报红、声明无法识别也报红）。
+>   缺省（含显式 `AUTH_POLICY_UNSPECIFIED`）严格等于现状——**Bind 签名、34 个 Bind 函数、
+>   20 个域装配点、71 个 owned 生成物字节均不变**，CLI codegen 全量测试通过。
+>   本仓 proto 已 import `bald/rest/v1/annotations.proto`（response_status 先例），buf 依赖无需改动。
+> - **阶段二（未做，独立框架升级项）**：让 `gen domain` 按 per-RPC policy 生成挂载点
+>   （改 `handlerBindTmpl` 签名 + `routesTableTmpl` + `appkit.Route`，全仓 `--adopt` 重写），
+>   届时才能移除本节 service 拆分。阶段二的认证语义矩阵（裸 e / `AuthnGroup` / `AuthedGroup` /
+>   `AuthedGroupWithObject` 特例）须逐项对齐现状，漏一项即静默改权限，不与客户迁移同批做。
 
 ### D2. 501 路由照常声明，service 返回 Unimplemented
 
