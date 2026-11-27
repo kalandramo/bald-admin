@@ -446,4 +446,8 @@ D6 保 401/429/503 reason。`Credential` 的 4 个无 json tag 字段提升为 p
 
 ### 9.8 全批收尾状态
 
-8 域 94 条路由全部注解驱动；appspec 域清单 `httpOnly` 归零；手写 `Register*` 路由（8 域）归零；`gen domain --check` 71 files in sync；`gate.yml` REST 面注释同步为「A 类 12 域 + B 类 8 域全部注解驱动」。所有改动**未提交、未推送**，按批次分笔 commit 可逐批 `git revert`。
+8 域 94 条路由全部注解驱动；appspec 域清单 `httpOnly` 归零；手写 `Register*` 路由（8 域）归零；`gen domain --check` 71 files in sync；`gate.yml` REST 面注释同步为「A 类 12 域 + B 类 8 域全部注解驱动」。
+
+**提交状态（2026-11-26）**：已提交 `779db65 feat(backend): B 类 8 域 94 条路由迁移到 proto 注解驱动`（99 files，+33546/-1570），已推送 `origin/main`，工作区干净。
+
+**回滚粒度**：四批共享 `appspec.json`、`appspec.manifest.json`、`domains.manifest.json`、`bootstrap.go` 别名表、`t_w1_7` 不变量测试与 `gate.yml` 注释，拆笔会让中间提交过不了 gen check 与不变量门禁，故作为**单一回滚单元**提交——`git revert 779db65` 即回到 A 类 12 域状态。

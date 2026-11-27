@@ -1,5 +1,5 @@
-// 站内消息域类型（手写 gin 面，无 proto 契约）。
-// 字段名逐字对齐后端 biz json tag（internal/apiserver/biz/v1/message/message.go）。
+// 站内消息域 REST 类型（contract 由 api/protos/message/v1/message.proto 派生）。
+// 字段名对齐 proto json_name；created_at/read_at 为 RFC3339 字符串（D5 时间戳口径）。
 
 /** 消息 */
 export interface Message {
@@ -11,7 +11,7 @@ export interface Message {
   sender_id?: string
   sender_name?: string
   category_id?: string
-  created_at?: number
+  created_at?: string
 }
 
 /** 发送结果 */
@@ -41,8 +41,8 @@ export interface Recipient {
   title: string
   content: string
   status: string
-  read_at?: number
-  created_at?: number
+  read_at?: string
+  created_at?: string
 }
 
 /** 列表响应 */
