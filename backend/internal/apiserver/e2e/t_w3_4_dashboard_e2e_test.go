@@ -290,7 +290,7 @@ func TestWave3_4_HTTPEndpoints(t *testing.T) {
 
 	// JSON 形状锁定（迁移前后逐字一致）：overview 四个计数字段在**顶层平铺**
 	// （迁移前 c.JSON(200, *Overview) 无包裹字段），不是 {"overview":{...}}。
-	st, raw := callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/overview", nil)
+	_, raw := callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/overview", nil)
 	var ovShape map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &ovShape); err != nil {
 		t.Fatalf("overview shape decode: %v body=%s", err, raw)
@@ -305,7 +305,7 @@ func TestWave3_4_HTTPEndpoints(t *testing.T) {
 	}
 
 	// days=3 应返回恰好 3 个点。
-	st, raw = callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/login-trend?days=3", nil)
+	st, raw := callRaw(t, base, admin, http.MethodGet, "/v1/dashboard/login-trend?days=3", nil)
 	if st != http.StatusOK {
 		t.Fatalf("trend status=%d", st)
 	}
