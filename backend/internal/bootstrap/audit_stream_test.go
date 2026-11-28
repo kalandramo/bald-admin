@@ -53,7 +53,7 @@ func TestAuditProvider_StreamBackendAssembled(t *testing.T) {
 
 	// App 传 nil：store 后端在无 DB 时 fail-open（NewStore(nil)），
 	// stream 后端从包级 RedisClient 取连接——两者都不依赖资源面。
-	p := auditProvider{}
+	p := newAuditProvider()
 	prod, cleanup, err := p.Build(context.Background(), appkit.ApplyScope{Config: cfg}, appkit.Node{})
 	if err != nil {
 		t.Fatalf("Build with stream backend failed: %v\n"+

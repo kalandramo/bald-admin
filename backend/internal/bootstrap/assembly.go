@@ -178,7 +178,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		// 只补生成器表达不了的接线（详见 internal/bootstrap/custom.go）。
 		// App 实例绑定：管理面 handler 与 BeforeStart 经 appRef 迟到取 App。
 		// app 段被契约预填恒存在，本 Provider 无条件触发（见 providers.go）。
-		appBindingProvider{bindApp: appRef.set},
+		appBindingProvider(appRef.set),
 		// storegorm.AppProvider()：契约 database.sql 段 → *gorm.DB，产物经
 		// storegorm.SQL.Resource(app) 取用，停机自动释放连接池。
 		storegorm.AppProvider(),
@@ -187,7 +187,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		nacoscontract.AppProvider(),
 		// cache.redis 段：业务桥接 Provider（env/降级/RedisClient 语义，见
 		// providers.go 的取舍说明）。cache 段未配置时引擎跳过（合法）。
-		cacheRedisProvider{},
+		cacheRedisProvider(),
 		// 对象存储两后端（storage.minio / storage.s3 段，互斥择一）。
 		s3contract.AppProvider(),
 		// 可观测性：tracer/metrics 段由 observability-otlp 官方 Provider 分派，
@@ -195,7 +195,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		otlpcontract.AppProviders(configNamespace),
 		// 审计段：业务 Provider 接管 std 默认（末者胜），装配 log/store/stream
 		// 三后端——见 audit_wiring.go。
-		auditProvider{},
+		newAuditProvider(),
 
 		// --- server 协议域第三方面（契约段驱动；段缺失即跳过）---
 		// asynq：server.asynq 段。任务 handler 注册与 SetScheduler 接线在回调内

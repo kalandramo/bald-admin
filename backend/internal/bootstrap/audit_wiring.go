@@ -28,6 +28,7 @@ import (
 	auditstreamcontract "github.com/kalandramo/bald/contrib/audit-stream/contract"
 	storegorm "github.com/kalandramo/bald/contrib/store-gorm"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/segment"
 	"github.com/kalandramo/bald/pkg/audit"
 	goredis "github.com/redis/go-redis/v9"
 	gormpkg "gorm.io/gorm"
@@ -35,79 +36,64 @@ import (
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )
 
-// auditProvider 消费 audit 段：按 audit.backends 列表逐后端构造，多后端组装、
-// 构造失败逆序回滚收敛在 pkg/audit.Compose（列表序即广播序）。后端构造时点
-// 在阶段 B 的 audit 槽位——引擎保证其排在 database/cache 客户端之后（canonical
-// 序），故 store 后端此刻可经 storegorm.SQL.Resource(app) 取真实连接。
-type auditProvider struct{}
-
-func (auditProvider) Segments() []string { return []string{"audit"} }
-
-func (auditProvider) Apply(d *appkit.Decl) { d.Providers = append(d.Providers, auditProvider{}) }
-
-// Plan 声明 audit 节点：阶段 B、审计优先级（依赖 database/cache 客户端就绪）；
-// 停机用 ["*"] 排到最后——stream 尾批审计事件在指标/span flush 之后收集。
-// audit 段变更可原地重建后端链（ReloadReconcile）：新链就绪后旧链在替换槽位
-// 时被兑现，不泄漏。
-func (auditProvider) Plan(context.Context, appkit.PlanScope) ([]appkit.Node, error) {
-	return []appkit.Node{{
-		Key:           "audit",
-		Kind:          "audit",
-		Segments:      []string{"audit"},
-		Phase:         appkit.PhaseBootstrap,
-		Priority:      appkit.PriorityAudit,
-		TeardownAfter: []appkit.ResourceKey{"*"},
-		EffectName:    "appkit:audit-restore",
-		Reload:        appkit.ReloadReconcile,
-	}}, nil
-}
-
-func (auditProvider) Build(ctx context.Context, s appkit.ApplyScope, _ appkit.Node) (any, appkit.Cleanup, error) {
-	acfg := s.Config.GetAudit()
-	if acfg == nil {
-		return nil, nil, nil // 段缺省：不装配（引擎仅在段存在时调用，防御性）
-	}
-	backends := acfg.GetBackends()
-	if len(backends) == 0 {
-		return nil, nil, fmt.Errorf("audit: audit.backends is required when audit section is present (expect %q, %q or %q)",
-			appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
-	}
-	// store 后端的连接在循环外解析一次（多后端共用同一实例）。
-	db := resolveAuditDB(s.App)
-	backs := make([]audit.NamedBackend, 0, len(backends))
-	for _, typ := range backends {
-		switch typ {
-		case appkit.AuditTypeLog:
-			backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
-				return securityaudit.New(), nil, nil
-			}})
-		case appkit.AuditTypeStore:
-			backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
-				return buildStoreAuditor(db, acfg)
-			}})
-		case appkit.AuditTypeStream:
-			// Redis 客户端取自包级 RedisClient（cacheRedisProvider 在 cache 槽位
-			// 填充，audit 槽位排在其后）。配置声明了 stream 却无 Redis 可用属
-			// 配置意图无法兑现——fail-fast 比静默降级可操作。
-			rdb := resolveAuditRedis()
-			if rdb == nil {
-				return nil, nil, errors.New(
-					"audit-stream: no redis client (configure cache.redis, or drop \"stream\" from audit.backends)")
-			}
-			p := auditstreamcontract.NewStreamProvider(rdb)
-			backs = append(backs, audit.NamedBackend{Name: typ, New: func(ctx context.Context) (audit.Auditor, func(context.Context) error, error) {
-				return p(ctx, acfg, s.App)
-			}})
-		default:
-			return nil, nil, fmt.Errorf("audit: unknown backend %q (expect %q, %q or %q)",
-				typ, appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
+// newAuditProvider 构造 audit 段的业务 Provider：按 audit.backends 列表逐后端
+// 构造，多后端组装、构造失败逆序回滚收敛在 pkg/audit.Compose（列表序即广播
+// 序）。后端构造时点在阶段 B 的 audit 槽位——引擎保证其排在 database/cache
+// 客户端之后（canonical 序），故 store 后端此刻可经 storegorm.SQL.Resource(app)
+// 取真实连接。
+//
+// 节点形状取自段族表 audit 族（阶段 B / PriorityAudit；ReloadReconcile——
+// backends 期望态变化可原地重建后端链，新链就绪后旧链在替换槽位时被兑现，
+// 不泄漏；停机 TeardownAfter ["*"] 排最后——stream 尾批审计事件在指标/span
+// flush 之后收集；EffectName appkit:audit-restore）；Kind 是声明者身份位。
+func newAuditProvider() appkit.Provider {
+	return segment.New("audit", func(ctx context.Context, s appkit.ApplyScope, _ appkit.Node) (any, appkit.Cleanup, error) {
+		acfg := s.Config.GetAudit()
+		if acfg == nil {
+			return nil, nil, nil // 段缺省：不装配（引擎仅在段存在时调用，防御性）
 		}
-	}
-	a2, cleanup, err := audit.Compose(ctx, backs...)
-	if err != nil {
-		return nil, nil, fmt.Errorf("audit: compose backends: %w", err)
-	}
-	return a2, cleanup, nil
+		backends := acfg.GetBackends()
+		if len(backends) == 0 {
+			return nil, nil, fmt.Errorf("audit: audit.backends is required when audit section is present (expect %q, %q or %q)",
+				appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
+		}
+		// store 后端的连接在循环外解析一次（多后端共用同一实例）。
+		db := resolveAuditDB(s.App)
+		backs := make([]audit.NamedBackend, 0, len(backends))
+		for _, typ := range backends {
+			switch typ {
+			case appkit.AuditTypeLog:
+				backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
+					return securityaudit.New(), nil, nil
+				}})
+			case appkit.AuditTypeStore:
+				backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
+					return buildStoreAuditor(db, acfg)
+				}})
+			case appkit.AuditTypeStream:
+				// Redis 客户端取自包级 RedisClient（cacheRedisProvider 在 cache 槽位
+				// 填充，audit 槽位排在其后）。配置声明了 stream 却无 Redis 可用属
+				// 配置意图无法兑现——fail-fast 比静默降级可操作。
+				rdb := resolveAuditRedis()
+				if rdb == nil {
+					return nil, nil, errors.New(
+						"audit-stream: no redis client (configure cache.redis, or drop \"stream\" from audit.backends)")
+				}
+				p := auditstreamcontract.NewStreamProvider(rdb)
+				backs = append(backs, audit.NamedBackend{Name: typ, New: func(ctx context.Context) (audit.Auditor, func(context.Context) error, error) {
+					return p(ctx, acfg, s.App)
+				}})
+			default:
+				return nil, nil, fmt.Errorf("audit: unknown backend %q (expect %q, %q or %q)",
+					typ, appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
+			}
+		}
+		a2, cleanup, err := audit.Compose(ctx, backs...)
+		if err != nil {
+			return nil, nil, fmt.Errorf("audit: compose backends: %w", err)
+		}
+		return a2, cleanup, nil
+	}, segment.Kind("audit"))
 }
 
 // buildStoreAuditor 构造 store（落库）后端：db 为 nil 时返回 nil-db 的
