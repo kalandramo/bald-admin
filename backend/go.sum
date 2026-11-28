@@ -597,10 +597,10 @@ github.com/kalandramo/bald-crud/viewer v0.3.0 h1:qzFgCqZxxYks6qmtpTnTNYZ0+yM+AvQ
 github.com/kalandramo/bald-crud/viewer v0.3.0/go.mod h1:GOiEuYYRKRgOr4bp4Oww+1d6A9n4McTq9ObPTNjBe5g=
 github.com/kalandramo/bald/bconf v0.32.0 h1:G4M7pv51JcvE3tPttDlQoum2PJQYzq/RDc5tRL3zrNE=
 github.com/kalandramo/bald/bconf v0.32.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
-github.com/kalandramo/bald/cli v0.18.1 h1:yjXkkOONwtxN8mgRV/nXpUR7aJcfN0rKlldajy+tacI=
-github.com/kalandramo/bald/cli v0.18.1/go.mod h1:YjvKeplBOgiLXWWzYVl54rKJUAmvO61AyYi3ErofFr8=
-github.com/kalandramo/bald/cobramcp v0.4.1 h1:5dpPKKfkL+5FrRzy1zEg/06DaVA5aQGg3gStKgPTKX8=
-github.com/kalandramo/bald/cobramcp v0.4.1/go.mod h1:2vuQ/L45aCVKTp6Vv3zzDL9J+pd1QCMGslB/WWCsVi0=
+github.com/kalandramo/bald/cli v0.19.0 h1:ZjaOPcdBypAdUbpCKWhdXYxR6Ga21dNHrZynN0eW8UQ=
+github.com/kalandramo/bald/cli v0.19.0/go.mod h1:tT5HsomkhtJf87MEyBz3J9hyq+GZ6o9JdsQiDL+NV0s=
+github.com/kalandramo/bald/cobramcp v0.5.0 h1:mPruzPgY2bLl0cIvvdSacDT4VF3dMvB3MqmdL0TuWUI=
+github.com/kalandramo/bald/cobramcp v0.5.0/go.mod h1:nf0csQjFynCsPAAbrdBRguRIV0x+Nb7vd5YRti7rxL0=
 github.com/kisielk/errcheck v1.1.0/go.mod h1:EZBBE59ingxPouuu3KfxchcWSUPOHkagtvWXihfKN4Q=
 github.com/kisielk/errcheck v1.5.0/go.mod h1:pFxgyoBC7bSaBwPgfKdkLd5X25qrDl4LWUI2bnpBCr8=
 github.com/kisielk/gotool v1.0.0/go.mod h1:XhKaO+MFFWcvkIS/tQcRk01m1F5IRFswLeQ+oQHNcck=
