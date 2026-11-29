@@ -4,7 +4,7 @@ import type { File as V1File } from "@/api/generated/model"
 import { downloadFileApi, uploadFileApi } from "@@/apis/files"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
 import { formatDateTime } from "@@/utils/datetime"
-import { fileServiceDeleteFile, fileServiceListFiles } from "@/api/generated/file-service"
+import { fileServiceDeleteFile, fileServiceGetFile, fileServiceListFiles } from "@/api/generated/file-service"
 
 const { handleDelete } = useConfirmAction({ confirmMessage: "确认删除该文件？" })
 
@@ -17,6 +17,8 @@ const fileList = ref<any[]>([])
 const uploadForm = reactive({
   file_directory: ""
 })
+const drawerVisible = ref(false)
+const currentFile = ref<V1File | null>(null)
 
 async function fetchList() {
   loading.value = true
@@ -91,6 +93,17 @@ function handleDeleteAction(row: V1File) {
   handleDelete(() => fileServiceDeleteFile(row.id!), fetchList)
 }
 
+async function handleViewDetail(row: V1File) {
+  try {
+    const res = await fileServiceGetFile(row.id!)
+    currentFile.value = res.file ?? row
+    drawerVisible.value = true
+  } catch {
+    currentFile.value = row
+    drawerVisible.value = true
+  }
+}
+
 function formatSize(bytes?: number) {
   if (!bytes) return "0 B"
   const k = 1024
@@ -127,8 +140,11 @@ onMounted(fetchList)
             {{ formatDateTime(row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as V1File)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleDownload(row as V1File)">
               下载
             </el-button>
@@ -180,6 +196,51 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="文件详情" size="500px">
+      <el-descriptions v-if="currentFile" :column="1" border>
+        <el-descriptions-item label="ID">
+          {{ currentFile.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="文件名">
+          {{ currentFile.file_name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="存储名">
+          {{ currentFile.save_file_name || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="目录">
+          {{ currentFile.file_directory || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="扩展名">
+          {{ currentFile.extension || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="大小">
+          {{ formatSize(currentFile.size) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="MIME">
+          {{ currentFile.mime_type || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="存储后端">
+          {{ currentFile.provider || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="桶">
+          {{ currentFile.bucket_name || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="SHA256">
+          <span class="hash-text">{{ currentFile.content_hash }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="上传者">
+          {{ currentFile.created_by || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="上传时间">
+          {{ formatDateTime(currentFile.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentFile.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
   </div>
 </template>
 
@@ -189,5 +250,8 @@ onMounted(fetchList)
 }
 .search-wrapper {
   margin-bottom: 20px;
+}
+.hash-text {
+  word-break: break-all;
 }
 </style>
