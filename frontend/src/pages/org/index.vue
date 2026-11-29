@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import type { OrgUnit } from "@@/apis/org/type"
+import { batchCreateOrgUnitsApi, countOrgUnitsApi, createOrgUnitApi, deleteOrgUnitApi, getOrgUnitApi, listOrgUnitChildrenApi, listOrgUnitsApi, updateOrgUnitApi } from "@@/apis/org"
 import { OrgUnitStatus, OrgUnitType } from "@@/apis/org/type"
-import { createOrgUnitApi, deleteOrgUnitApi, listOrgUnitChildrenApi, listOrgUnitsApi, updateOrgUnitApi } from "@@/apis/org"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
+import { formatDateTime } from "@@/utils/datetime"
 
 defineOptions({ name: "OrgUnits" })
 
@@ -14,6 +15,12 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const orgCount = ref(0)
+const drawerVisible = ref(false)
+const currentOrg = ref<OrgUnit | null>(null)
+const batchDialogVisible = ref(false)
+const batchText = ref("")
+const batchSubmitting = ref(false)
 
 // 枚举选项（值即 protojson 输出的符号名，见 api/protos/identity/v1/org_unit.proto）。
 const typeOptions = Object.entries(OrgUnitType)
@@ -60,6 +67,11 @@ async function fetchList() {
   } finally {
     loading.value = false
   }
+}
+
+async function fetchCount() {
+  const res = await countOrgUnitsApi()
+  orgCount.value = res.total ?? 0
 }
 
 // loadChildren 是 el-table 的 lazy 回调：用户展开某节点时拉取其**直接子节点**。
@@ -126,6 +138,7 @@ function handleSubmit() {
       ElMessage.success("保存成功")
       dialogVisible.value = false
       fetchList()
+      fetchCount()
     } finally {
       submitting.value = false
     }
@@ -133,7 +146,81 @@ function handleSubmit() {
 }
 
 function handleDeleteAction(row: OrgUnit) {
-  handleDelete(() => deleteOrgUnitApi(row.code!), fetchList)
+  handleDelete(() => deleteOrgUnitApi(row.code!), () => {
+    fetchList()
+    fetchCount()
+  })
+}
+
+async function handleViewDetail(row: OrgUnit) {
+  try {
+    const res = await getOrgUnitApi(row.code!)
+    currentOrg.value = res.org_unit ?? row
+    drawerVisible.value = true
+  } catch {
+    currentOrg.value = row
+    drawerVisible.value = true
+  }
+}
+
+function handleBatchCreate() {
+  batchText.value = ""
+  batchDialogVisible.value = true
+}
+
+// 每行一条：编码,名称[,类型[,父级编码]]，类型用枚举符号名（如 TYPE_DEPARTMENT）
+function parseBatchLines(text: string): { items: OrgUnit[], badLines: number[] } {
+  const validTypes = new Set<string>(Object.values(OrgUnitType))
+  const items: OrgUnit[] = []
+  const badLines: number[] = []
+  text
+    .split("\n")
+    .map(line => line.trim())
+    .forEach((line, index) => {
+      if (!line) return
+      const [code, name, type, parentId] = line.split(",").map(part => part.trim())
+      if (!code || !name || (type && !validTypes.has(type))) {
+        badLines.push(index + 1)
+        return
+      }
+      items.push({
+        code,
+        name,
+        type: (type as OrgUnit["type"]) || OrgUnitType.TYPE_DEPARTMENT,
+        parent_id: parentId || "",
+        status: OrgUnitStatus.STATUS_ON,
+        sort_order: 0
+      })
+    })
+  return { items, badLines }
+}
+
+async function handleBatchSubmit() {
+  const { items, badLines } = parseBatchLines(batchText.value)
+  if (badLines.length > 0) {
+    ElMessage.warning(`第 ${badLines.join("、")} 行格式有误（需 编码,名称[,类型[,父级编码]]，类型用 TYPE_* 枚举名）`)
+    return
+  }
+  if (items.length === 0) {
+    ElMessage.warning("请至少填写一条组织单元")
+    return
+  }
+  batchSubmitting.value = true
+  try {
+    const res = await batchCreateOrgUnitsApi({ items })
+    const createdCount = res.created?.length ?? 0
+    const failedCount = res.failed?.length ?? 0
+    if (failedCount > 0) {
+      ElMessage.warning(`创建成功 ${createdCount} 条，失败 ${failedCount} 条：${res.failed?.join("、")}`)
+    } else {
+      ElMessage.success(`批量创建成功 ${createdCount} 条`)
+    }
+    batchDialogVisible.value = false
+    fetchList()
+    fetchCount()
+  } finally {
+    batchSubmitting.value = false
+  }
 }
 
 function statusTag(status?: string) {
@@ -163,7 +250,10 @@ function typeLabel(type?: string) {
   return labels[type ?? ""] || type || "-"
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  fetchCount()
+})
 </script>
 
 <template>
@@ -172,6 +262,10 @@ onMounted(fetchList)
       <el-button type="primary" @click="handleCreate">
         新增组织单元
       </el-button>
+      <el-button @click="handleBatchCreate">
+        批量创建
+      </el-button>
+      <span class="count-hint">组织单元总数 {{ orgCount }}</span>
     </el-card>
     <el-card shadow="never">
       <el-table
@@ -200,8 +294,11 @@ onMounted(fetchList)
           </template>
         </el-table-column>
         <el-table-column prop="sort_order" label="排序" align="center" width="70" />
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as OrgUnit)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as OrgUnit)">
               编辑
             </el-button>
@@ -258,6 +355,68 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="组织单元详情" size="500px">
+      <el-descriptions v-if="currentOrg" :column="1" border>
+        <el-descriptions-item label="编码">
+          {{ currentOrg.code }}
+        </el-descriptions-item>
+        <el-descriptions-item label="名称">
+          {{ currentOrg.name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="类型">
+          {{ typeLabel(currentOrg.type) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="父级编码">
+          {{ currentOrg.parent_id || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="路径">
+          {{ currentOrg.path || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="负责人">
+          {{ currentOrg.leader_name || currentOrg.leader_id || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="statusTag(currentOrg.status).type" size="small">
+            {{ statusTag(currentOrg.status).label }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="排序">
+          {{ currentOrg.sort_order }}
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentOrg.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="描述">
+          {{ currentOrg.description || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentOrg.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentOrg.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
+
+    <!-- 批量创建弹窗 -->
+    <el-dialog v-model="batchDialogVisible" title="批量创建组织单元" width="560px" :close-on-click-modal="false">
+      <el-input
+        v-model="batchText"
+        type="textarea"
+        :rows="8"
+        placeholder="每行一条：编码,名称[,类型[,父级编码]]，类型用 TYPE_* 枚举名，默认 TYPE_DEPARTMENT&#10;例：&#10;dept-rd,研发部&#10;dept-rd-front,前端组,TYPE_TEAM,dept-rd"
+      />
+      <template #footer>
+        <el-button @click="batchDialogVisible = false">
+          取消
+        </el-button>
+        <el-button type="primary" :loading="batchSubmitting" @click="handleBatchSubmit">
+          确定
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -267,5 +426,10 @@ onMounted(fetchList)
 }
 .search-wrapper {
   margin-bottom: 20px;
+}
+.count-hint {
+  margin-left: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 </style>
