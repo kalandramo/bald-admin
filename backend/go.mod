@@ -45,9 +45,9 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
 	github.com/hibiken/asynq v0.26.0
-	github.com/kalandramo/bald v0.57.0
-	github.com/kalandramo/bald/bconf v0.32.0
-	github.com/kalandramo/bald/cli v0.19.0
+	github.com/kalandramo/bald v0.59.0
+	github.com/kalandramo/bald/bconf v0.33.0
+	github.com/kalandramo/bald/cli v0.21.0
 	github.com/mojocn/base64Captcha v1.3.8
 	github.com/pquerna/otp v1.5.0
 	github.com/redis/go-redis/v9 v9.22.0
