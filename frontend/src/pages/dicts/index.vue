@@ -5,12 +5,14 @@ import { formatDateTime } from "@@/utils/datetime"
 import {
   dictEntryServiceCreateDictEntry,
   dictEntryServiceDeleteDictEntry,
+  dictEntryServiceGetDictEntry,
   dictEntryServiceListDictEntries,
   dictEntryServiceUpdateDictEntry
 } from "@/api/generated/dict-entry-service"
 import {
   dictTypeServiceCreateDictType,
   dictTypeServiceDeleteDictType,
+  dictTypeServiceGetDictType,
   dictTypeServiceListDictTypes,
   dictTypeServiceUpdateDictType
 } from "@/api/generated/dict-type-service"
@@ -23,6 +25,10 @@ const entryLoading = ref(false)
 const typeList = ref<DictType[]>([])
 const entryList = ref<DictEntry[]>([])
 const selectedTypeCode = ref("")
+const typeDrawerVisible = ref(false)
+const currentType = ref<DictType | null>(null)
+const entryDrawerVisible = ref(false)
+const currentEntry = ref<DictEntry | null>(null)
 
 // 类型弹窗
 const typeDialogVisible = ref(false)
@@ -121,6 +127,17 @@ function handleDeleteType(row: DictType) {
   handleDelete(() => dictTypeServiceDeleteDictType(row.id!), fetchTypes)
 }
 
+async function handleViewTypeDetail(row: DictType) {
+  try {
+    const res = await dictTypeServiceGetDictType(row.id!)
+    currentType.value = res.dict_type ?? row
+    typeDrawerVisible.value = true
+  } catch {
+    currentType.value = row
+    typeDrawerVisible.value = true
+  }
+}
+
 // 条目操作
 function handleCreateEntry() {
   Object.assign(entryForm, { id: "", type_code: selectedTypeCode.value || "", value: "", label: "", sort_order: 0, enabled: true, remark: "", created_at: "", updated_at: "" })
@@ -173,6 +190,17 @@ function handleDeleteEntry(row: DictEntry) {
   handleDelete(() => dictEntryServiceDeleteDictEntry(row.id!), () => fetchEntries(selectedTypeCode.value || undefined))
 }
 
+async function handleViewEntryDetail(row: DictEntry) {
+  try {
+    const res = await dictEntryServiceGetDictEntry(row.id!)
+    currentEntry.value = res.dict_entry ?? row
+    entryDrawerVisible.value = true
+  } catch {
+    currentEntry.value = row
+    entryDrawerVisible.value = true
+  }
+}
+
 function handleFilterByType() {
   fetchEntries(selectedTypeCode.value || undefined)
 }
@@ -207,8 +235,11 @@ onMounted(fetchTypes)
                 {{ formatDateTime(row.created_at) }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center" width="180">
+            <el-table-column label="操作" align="center" width="240">
               <template #default="{ row }">
+                <el-button type="primary" link @click="handleViewTypeDetail(row as DictType)">
+                  详情
+                </el-button>
                 <el-button type="primary" link @click="handleEditType(row as DictType)">
                   编辑
                 </el-button>
@@ -256,8 +287,11 @@ onMounted(fetchTypes)
                 {{ formatDateTime(row.created_at) }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center" width="180">
+            <el-table-column label="操作" align="center" width="240">
               <template #default="{ row }">
+                <el-button type="primary" link @click="handleViewEntryDetail(row as DictEntry)">
+                  详情
+                </el-button>
                 <el-button type="primary" link @click="handleEditEntry(row as DictEntry)">
                   编辑
                 </el-button>
@@ -331,6 +365,72 @@ onMounted(fetchTypes)
         </el-button>
       </template>
     </el-dialog>
+    <!-- 类型详情抽屉 -->
+    <el-drawer v-model="typeDrawerVisible" title="字典类型详情" size="500px">
+      <el-descriptions v-if="currentType" :column="1" border>
+        <el-descriptions-item label="类型编码">
+          {{ currentType.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="类型名称">
+          {{ currentType.type_name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="排序">
+          {{ currentType.sort_order }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="currentType.enabled ? 'success' : 'info'" size="small">
+            {{ currentType.enabled ? "启用" : "禁用" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentType.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentType.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentType.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
+
+    <!-- 条目详情抽屉 -->
+    <el-drawer v-model="entryDrawerVisible" title="字典条目详情" size="500px">
+      <el-descriptions v-if="currentEntry" :column="1" border>
+        <el-descriptions-item label="ID">
+          {{ currentEntry.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="类型编码">
+          {{ currentEntry.type_code }}
+        </el-descriptions-item>
+        <el-descriptions-item label="条目值">
+          {{ currentEntry.value }}
+        </el-descriptions-item>
+        <el-descriptions-item label="标签">
+          {{ currentEntry.label }}
+        </el-descriptions-item>
+        <el-descriptions-item label="数值">
+          {{ currentEntry.numeric ?? "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="排序">
+          {{ currentEntry.sort_order }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="currentEntry.enabled ? 'success' : 'info'" size="small">
+            {{ currentEntry.enabled ? "启用" : "禁用" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentEntry.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentEntry.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentEntry.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
   </div>
 </template>
 
