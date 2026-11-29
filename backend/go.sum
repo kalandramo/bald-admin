@@ -595,6 +595,8 @@ github.com/kalandramo/bald v0.57.0 h1:fyAQDWhmyeqGAXMXrmYfC5sV/Ap3YcoaVTszSx4oL0
 github.com/kalandramo/bald v0.57.0/go.mod h1:8Hkors4vzfehEBrqJzW2nokKyGV/XvjnGVVCBHAiCAI=
 github.com/kalandramo/bald v0.59.0 h1:xj0Fpw8qRRI0x1LuskLYMGkDnmYC5T3A1GGE/1meXEw=
 github.com/kalandramo/bald v0.59.0/go.mod h1:S7b06RbI+ukYlCWJt8UOcPbdVE5y2wdzVH/Nmz3V6mQ=
+github.com/kalandramo/bald v0.60.0 h1:YL7UZ3j5Fh0prhlQCP24M+eiZjQk0qPr5iRf8el8Gko=
+github.com/kalandramo/bald v0.60.0/go.mod h1:S7b06RbI+ukYlCWJt8UOcPbdVE5y2wdzVH/Nmz3V6mQ=
 github.com/kalandramo/bald-crud/viewer v0.3.0 h1:qzFgCqZxxYks6qmtpTnTNYZ0+yM+AvQsnMVdZB+j55g=
 github.com/kalandramo/bald-crud/viewer v0.3.0/go.mod h1:GOiEuYYRKRgOr4bp4Oww+1d6A9n4McTq9ObPTNjBe5g=
 github.com/kalandramo/bald/bconf v0.33.0 h1:m4HRS6WsaRWpKY+PMTsUgbUEcY8VEX+XJAKZpiLF5ko=
