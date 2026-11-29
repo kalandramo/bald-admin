@@ -15,6 +15,26 @@
 // 三处对接：授权钩子（`WithAuthorizeFunc`，函数注入）、自动建流与断线补发
 // （契约 `server.sse.auto_stream` / `auto_replay` 段字段，非代码硬编）、推送发布
 // （`biz.SetPublisher`）。
+//
+// ## 为什么不写进 AppSpec 的 bootstrap.server.sse
+//
+// 本面对部署是**可选**的：owned 的 `configs/bald-admin.yaml` 只投影 `app.name`，
+// SSE 段住在 `bald-admin.yaml.example` 里且整段注释——缺省即不启用。把它声明进
+// `appspec.json` 的 `bootstrap.server.sse` 会让段被投影进 owned 配置，于是每个
+// 部署都常开一个 `:8090/events` 监听：那是行为变更而不是重构。授权钩子与推流
+// 接线又是**函数注入**、AppSpec 表达不了（判据 J8：契约不超承诺），故接线有意
+// 手写在本文件。
+//
+// **与生成器的关系**（cli ≥ v0.21.0）：声明进 AppSpec 后 `bald gen app` 会在
+// `assemble.gen.go` 里追加裸 `ssecontract.AppProvider()`，落点在 `customOptions`
+// 之前；本文件的装饰 Provider 经 `customOptions` → `appOptionsCore` 追加在末尾。
+// 同段单值字段末者胜，落选那条既不进计划也不构造——故两条并存时**本文件胜出**，
+// 不会起两台服务器。
+//
+// 结论：本面只保留一处接线真源。不要既写进 AppSpec 又留这里的
+// `sseServerProvider`；真要「默认常开且无需装饰」才走 AppSpec，并删掉本文件的
+// Provider（改 `appspec.json` 后须 `gen app --adopt`，否则 CI 的
+// `gen app --check` 会先报漂移）。
 package bootstrap
 
 import (

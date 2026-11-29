@@ -129,7 +129,7 @@ server:
     # location: "Asia/Shanghai"    # 留空用本地时区
 
   # sse：Server-Sent Events 推送面（message 域实时推送）。整段缺省即不启用；
-  # 启用时取消注释并填实际监听地址。授权钩子由代码注入（见 app/sse.go）。
+  # 启用时取消注释并填实际监听地址。授权钩子由代码注入（见 internal/bootstrap/sse.go）。
   #
   # ⚠️ auto_stream 必须显式写 true：实现默认 false，未知流首次订阅会返回
   # 500 "Stream not found!"——bald-admin 的订阅流按用户动态创建，依赖自动建流。
