@@ -2,7 +2,7 @@
 import type { Menu } from "@/api/generated/model"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
 import { formatDateTime } from "@@/utils/datetime"
-import { menuServiceCreateMenu, menuServiceDeleteMenu, menuServiceListMenus, menuServiceUpdateMenu } from "@/api/generated/menu-service"
+import { menuServiceCreateMenu, menuServiceDeleteMenu, menuServiceGetMenu, menuServiceListMenus, menuServiceUpdateMenu } from "@/api/generated/menu-service"
 import { MenuStatus, MenuType } from "@/api/generated/model"
 
 const { handleDelete } = useConfirmAction({ confirmMessage: "确认删除该菜单？子菜单将一并删除" })
@@ -13,6 +13,8 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const drawerVisible = ref(false)
+const currentMenu = ref<Menu | null>(null)
 
 function defaultForm(): Menu {
   return {
@@ -108,6 +110,17 @@ function handleDeleteAction(row: Menu) {
   handleDelete(() => menuServiceDeleteMenu(row.id!), fetchList)
 }
 
+async function handleViewDetail(row: Menu) {
+  try {
+    const res = await menuServiceGetMenu(row.id!)
+    currentMenu.value = res.menu ?? row
+    drawerVisible.value = true
+  } catch {
+    currentMenu.value = row
+    drawerVisible.value = true
+  }
+}
+
 function typeLabel(type?: string) {
   const map: Record<string, string> = { TYPE_CATALOG: "目录", TYPE_MENU: "菜单", TYPE_BUTTON: "按钮" }
   return map[type ?? ""] || "未知"
@@ -155,8 +168,11 @@ onMounted(fetchList)
             {{ formatDateTime(row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as Menu)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as Menu)">
               编辑
             </el-button>
@@ -230,6 +246,53 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="菜单详情" size="500px">
+      <el-descriptions v-if="currentMenu" :column="1" border>
+        <el-descriptions-item label="菜单ID">
+          {{ currentMenu.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="父级ID">
+          {{ currentMenu.parent_id || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="类型">
+          {{ typeLabel(currentMenu.type) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="路由名称">
+          {{ currentMenu.name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="展示标题">
+          {{ currentMenu.title }}
+        </el-descriptions-item>
+        <el-descriptions-item label="路由路径">
+          {{ currentMenu.path || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="组件路径">
+          {{ currentMenu.component || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="图标">
+          {{ currentMenu.icon || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="排序">
+          {{ currentMenu.order }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="statusTag(currentMenu.status).type" size="small">
+            {{ statusTag(currentMenu.status).label }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentMenu.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentMenu.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentMenu.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
   </div>
 </template>
 

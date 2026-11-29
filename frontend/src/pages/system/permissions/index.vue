@@ -7,6 +7,7 @@ import {
   permissionServiceCreateRolePolicy,
   permissionServiceDeletePermission,
   permissionServiceDeleteRolePolicy,
+  permissionServiceGetPermission,
   permissionServiceListPermissions,
   permissionServiceListRolePolicies,
   permissionServiceUpdatePermission
@@ -19,6 +20,8 @@ const permLoading = ref(false)
 const policyLoading = ref(false)
 const permList = ref<Permission[]>([])
 const policyList = ref<RolePolicy[]>([])
+const permDrawerVisible = ref(false)
+const currentPerm = ref<Permission | null>(null)
 
 // 权限点弹窗
 const permDialogVisible = ref(false)
@@ -114,6 +117,17 @@ function handleDeletePerm(row: Permission) {
   handleDelete(() => permissionServiceDeletePermission(row.id!), fetchPermissions)
 }
 
+async function handleViewPermDetail(row: Permission) {
+  try {
+    const res = await permissionServiceGetPermission(row.id!)
+    currentPerm.value = res.permission ?? row
+    permDrawerVisible.value = true
+  } catch {
+    currentPerm.value = row
+    permDrawerVisible.value = true
+  }
+}
+
 // 策略操作
 function handleCreatePolicy() {
   Object.assign(policyForm, { id: "", role: "", object: "", action: "" })
@@ -165,8 +179,11 @@ onMounted(fetchPermissions)
                 {{ formatDateTime(row.created_at) }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" align="center" width="180">
+            <el-table-column label="操作" align="center" width="240">
               <template #default="{ row }">
+                <el-button type="primary" link @click="handleViewPermDetail(row as Permission)">
+                  详情
+                </el-button>
                 <el-button type="primary" link @click="handleEditPerm(row as Permission)">
                   编辑
                 </el-button>
@@ -224,6 +241,35 @@ onMounted(fetchPermissions)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 权限点详情抽屉 -->
+    <el-drawer v-model="permDrawerVisible" title="权限点详情" size="500px">
+      <el-descriptions v-if="currentPerm" :column="1" border>
+        <el-descriptions-item label="权限码">
+          {{ currentPerm.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="权限名称">
+          {{ currentPerm.name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="关联菜单">
+          <template v-if="currentPerm.menu_ids?.length">
+            <el-tag v-for="menuId in currentPerm.menu_ids" :key="menuId" size="small" style="margin-right: 4px">
+              {{ menuId }}
+            </el-tag>
+          </template>
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentPerm.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentPerm.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentPerm.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
 
     <!-- 策略弹窗 -->
     <el-dialog v-model="policyDialogVisible" title="新增策略" width="500px" :close-on-click-modal="false">
