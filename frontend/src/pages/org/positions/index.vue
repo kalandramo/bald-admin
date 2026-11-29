@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import type { Position } from "@@/apis/org/type"
+import { batchCreatePositionsApi, countPositionsApi, createPositionApi, deletePositionApi, getPositionApi, listPositionsApi, updatePositionApi } from "@@/apis/org"
 import { PositionStatus, PositionType } from "@@/apis/org/type"
-import { createPositionApi, deletePositionApi, listPositionsApi, updatePositionApi } from "@@/apis/org"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
+import { formatDateTime } from "@@/utils/datetime"
 
 defineOptions({ name: "OrgPositions" })
 
@@ -14,6 +15,12 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const positionCount = ref(0)
+const drawerVisible = ref(false)
+const currentPosition = ref<Position | null>(null)
+const batchDialogVisible = ref(false)
+const batchText = ref("")
+const batchSubmitting = ref(false)
 
 // 枚举选项（值即 protojson 输出的符号名）。
 const typeOptions = Object.entries(PositionType)
@@ -52,6 +59,11 @@ async function fetchList() {
   } finally {
     loading.value = false
   }
+}
+
+async function fetchCount() {
+  const res = await countPositionsApi()
+  positionCount.value = res.total ?? 0
 }
 
 function handleCreate() {
@@ -111,6 +123,7 @@ function handleSubmit() {
       ElMessage.success("保存成功")
       dialogVisible.value = false
       fetchList()
+      fetchCount()
     } finally {
       submitting.value = false
     }
@@ -118,7 +131,81 @@ function handleSubmit() {
 }
 
 function handleDeleteAction(row: Position) {
-  handleDelete(() => deletePositionApi(row.code!), fetchList)
+  handleDelete(() => deletePositionApi(row.code!), () => {
+    fetchList()
+    fetchCount()
+  })
+}
+
+async function handleViewDetail(row: Position) {
+  try {
+    const res = await getPositionApi(row.code!)
+    currentPosition.value = res.position ?? row
+    drawerVisible.value = true
+  } catch {
+    currentPosition.value = row
+    drawerVisible.value = true
+  }
+}
+
+function handleBatchCreate() {
+  batchText.value = ""
+  batchDialogVisible.value = true
+}
+
+// 每行一条：编码,名称[,类型[,编制]]，类型用枚举符号名（如 TYPE_REGULAR）
+function parseBatchLines(text: string): { items: Position[], badLines: number[] } {
+  const validTypes = new Set<string>(Object.values(PositionType))
+  const items: Position[] = []
+  const badLines: number[] = []
+  text
+    .split("\n")
+    .map(line => line.trim())
+    .forEach((line, index) => {
+      if (!line) return
+      const [code, name, type, headcount] = line.split(",").map(part => part.trim())
+      if (!code || !name || (type && !validTypes.has(type))) {
+        badLines.push(index + 1)
+        return
+      }
+      items.push({
+        code,
+        name,
+        type: (type as Position["type"]) || PositionType.TYPE_REGULAR,
+        headcount: headcount ? Number.parseInt(headcount, 10) || 0 : 0,
+        status: PositionStatus.STATUS_ON,
+        sort_order: 0
+      })
+    })
+  return { items, badLines }
+}
+
+async function handleBatchSubmit() {
+  const { items, badLines } = parseBatchLines(batchText.value)
+  if (badLines.length > 0) {
+    ElMessage.warning(`第 ${badLines.join("、")} 行格式有误（需 编码,名称[,类型[,编制]]，类型用 TYPE_* 枚举名）`)
+    return
+  }
+  if (items.length === 0) {
+    ElMessage.warning("请至少填写一个岗位")
+    return
+  }
+  batchSubmitting.value = true
+  try {
+    const res = await batchCreatePositionsApi({ items })
+    const createdCount = res.created?.length ?? 0
+    const failedCount = res.failed?.length ?? 0
+    if (failedCount > 0) {
+      ElMessage.warning(`创建成功 ${createdCount} 条，失败 ${failedCount} 条：${res.failed?.join("、")}`)
+    } else {
+      ElMessage.success(`批量创建成功 ${createdCount} 条`)
+    }
+    batchDialogVisible.value = false
+    fetchList()
+    fetchCount()
+  } finally {
+    batchSubmitting.value = false
+  }
 }
 
 function statusTag(status?: string) {
@@ -127,7 +214,10 @@ function statusTag(status?: string) {
     : { type: "info" as const, label: "禁用" }
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  fetchCount()
+})
 </script>
 
 <template>
@@ -136,6 +226,10 @@ onMounted(fetchList)
       <el-button type="primary" @click="handleCreate">
         新增岗位
       </el-button>
+      <el-button @click="handleBatchCreate">
+        批量创建
+      </el-button>
+      <span class="count-hint">岗位总数 {{ positionCount }}</span>
     </el-card>
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe>
@@ -160,8 +254,11 @@ onMounted(fetchList)
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as Position)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as Position)">
               编辑
             </el-button>
@@ -230,6 +327,77 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="岗位详情" size="500px">
+      <el-descriptions v-if="currentPosition" :column="1" border>
+        <el-descriptions-item label="编码">
+          {{ currentPosition.code }}
+        </el-descriptions-item>
+        <el-descriptions-item label="名称">
+          {{ currentPosition.name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="类型">
+          {{ currentPosition.type || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="所属组织">
+          {{ currentPosition.org_unit_name || currentPosition.org_unit_id || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="汇报岗位">
+          {{ currentPosition.reports_to_position_name || currentPosition.reports_to_position_id || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="编制">
+          {{ currentPosition.headcount }}
+        </el-descriptions-item>
+        <el-descriptions-item label="层级">
+          {{ currentPosition.level ?? "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="职族">
+          {{ currentPosition.job_family || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="职级">
+          {{ currentPosition.job_grade || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="关键岗位">
+          {{ currentPosition.is_key_position ? "是" : "否" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="statusTag(currentPosition.status).type" size="small">
+            {{ statusTag(currentPosition.status).label }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentPosition.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="描述">
+          {{ currentPosition.description || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentPosition.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentPosition.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
+
+    <!-- 批量创建弹窗 -->
+    <el-dialog v-model="batchDialogVisible" title="批量创建岗位" width="560px" :close-on-click-modal="false">
+      <el-input
+        v-model="batchText"
+        type="textarea"
+        :rows="8"
+        placeholder="每行一条：编码,名称[,类型[,编制]]，类型用 TYPE_* 枚举名，默认 TYPE_REGULAR&#10;例：&#10;pos-backend,后端工程师&#10;pos-backend-senior,高级后端工程师,TYPE_SENIOR,5"
+      />
+      <template #footer>
+        <el-button @click="batchDialogVisible = false">
+          取消
+        </el-button>
+        <el-button type="primary" :loading="batchSubmitting" @click="handleBatchSubmit">
+          确定
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -239,5 +407,10 @@ onMounted(fetchList)
 }
 .search-wrapper {
   margin-bottom: 20px;
+}
+.count-hint {
+  margin-left: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 </style>
