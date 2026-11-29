@@ -3,7 +3,7 @@ import type { Tenant } from "@/api/generated/model"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
 import { formatDateTime } from "@@/utils/datetime"
 import { TenantStatus } from "@/api/generated/model"
-import { tenantServiceCreateTenant, tenantServiceDeleteTenant, tenantServiceListTenants, tenantServiceUpdateTenant } from "@/api/generated/tenant-service"
+import { tenantServiceCreateTenant, tenantServiceDeleteTenant, tenantServiceGetTenant, tenantServiceListTenants, tenantServiceUpdateTenant } from "@/api/generated/tenant-service"
 
 const { handleDelete } = useConfirmAction({ confirmMessage: "确认删除该租户？" })
 
@@ -13,6 +13,8 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const drawerVisible = ref(false)
+const currentTenant = ref<Tenant | null>(null)
 
 function defaultForm(): Tenant {
   return {
@@ -77,6 +79,17 @@ function handleDeleteAction(row: Tenant) {
   handleDelete(() => tenantServiceDeleteTenant(row.id!), fetchList)
 }
 
+async function handleViewDetail(row: Tenant) {
+  try {
+    const res = await tenantServiceGetTenant(row.id!)
+    currentTenant.value = res.tenant ?? row
+    drawerVisible.value = true
+  } catch {
+    currentTenant.value = row
+    drawerVisible.value = true
+  }
+}
+
 function statusTag(status?: string) {
   const map: Record<string, string> = { STATUS_ON: "success", STATUS_OFF: "info", STATUS_FREEZE: "danger" }
   const labels: Record<string, string> = { STATUS_ON: "启用", STATUS_OFF: "禁用", STATUS_FREEZE: "冻结" }
@@ -110,8 +123,11 @@ onMounted(fetchList)
             {{ formatDateTime(row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as Tenant)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as Tenant)">
               编辑
             </el-button>
@@ -157,6 +173,32 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="租户详情" size="500px">
+      <el-descriptions v-if="currentTenant" :column="1" border>
+        <el-descriptions-item label="租户编码">
+          {{ currentTenant.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="租户名称">
+          {{ currentTenant.name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="statusTag(currentTenant.status).type as any">
+            {{ statusTag(currentTenant.status).label }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="备注">
+          {{ currentTenant.remark || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentTenant.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentTenant.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
   </div>
 </template>
 

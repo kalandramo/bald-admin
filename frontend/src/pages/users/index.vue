@@ -2,7 +2,7 @@
 import type { User } from "@/api/generated/model"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
 import { formatDateTime } from "@@/utils/datetime"
-import { userServiceCreateUser, userServiceDeleteUser, userServiceListUsers, userServiceUpdateUser } from "@/api/generated/user-service"
+import { userServiceCreateUser, userServiceDeleteUser, userServiceGetUser, userServiceListUsers, userServiceUpdateUser } from "@/api/generated/user-service"
 
 const { handleDelete } = useConfirmAction({ confirmMessage: "确认删除该用户？" })
 
@@ -12,6 +12,8 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const drawerVisible = ref(false)
+const currentUser = ref<User | null>(null)
 
 function defaultForm(): User & { password?: string } {
   return {
@@ -89,6 +91,17 @@ function handleDeleteAction(row: User) {
   handleDelete(() => userServiceDeleteUser(row.id!), fetchList)
 }
 
+async function handleViewDetail(row: User) {
+  try {
+    const res = await userServiceGetUser(row.id!)
+    currentUser.value = res.user ?? row
+    drawerVisible.value = true
+  } catch {
+    currentUser.value = row
+    drawerVisible.value = true
+  }
+}
+
 onMounted(fetchList)
 </script>
 
@@ -115,8 +128,11 @@ onMounted(fetchList)
             {{ formatDateTime(row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as User)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as User)">
               编辑
             </el-button>
@@ -155,6 +171,29 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="用户详情" size="500px">
+      <el-descriptions v-if="currentUser" :column="1" border>
+        <el-descriptions-item label="用户ID">
+          {{ currentUser.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="用户名">
+          {{ currentUser.username }}
+        </el-descriptions-item>
+        <el-descriptions-item label="角色">
+          <el-tag v-for="role in currentUser.roles" :key="role" size="small" class="role-tag">
+            {{ role }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="创建时间">
+          {{ formatDateTime(currentUser.created_at) }}
+        </el-descriptions-item>
+        <el-descriptions-item label="更新时间">
+          {{ formatDateTime(currentUser.updated_at) }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
   </div>
 </template>
 
