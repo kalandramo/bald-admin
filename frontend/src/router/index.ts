@@ -157,6 +157,16 @@ export const dynamicRoutes: RouteRecordRaw[] = [
         }
       },
       {
+        path: "secrets",
+        component: () => import("@/pages/system/secrets/index.vue"),
+        name: "SystemSecrets",
+        meta: {
+          title: "机密管理",
+          elIcon: "Key",
+          roles: ["admin"]
+        }
+      },
+      {
         path: "languages",
         component: () => import("@/pages/system/languages/index.vue"),
         name: "SystemLanguages",
