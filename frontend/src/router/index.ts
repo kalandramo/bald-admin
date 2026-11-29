@@ -471,7 +471,8 @@ export function resetRouter() {
   try {
     router.getRoutes().forEach((route) => {
       const { name, meta } = route
-      if (name && (meta.roles?.length || meta.permissions?.length)) {
+      // meta.backend：后端菜单树动态装配的路由（无 roles/permissions，需单独识别）
+      if (name && (meta.roles?.length || meta.permissions?.length || meta.backend)) {
         router.hasRoute(name) && router.removeRoute(name)
       }
     })

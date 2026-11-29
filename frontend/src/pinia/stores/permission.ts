@@ -1,7 +1,9 @@
 import type { RouteRecordRaw } from "vue-router"
+import type { MenuRouteItem } from "@/api/generated/model"
 import { pinia } from "@/pinia"
 import { constantRoutes, dynamicRoutes } from "@/router"
 import { routerConfig } from "@/router/config"
+import { buildRoutesFromMenus } from "@/router/dynamic"
 import { flatMultiLevelRoutes } from "@/router/helper"
 
 interface UserPermissionInfo {
@@ -52,13 +54,22 @@ export const usePermissionStore = defineStore("permission", () => {
     set(dynamicRoutes)
   }
 
+  // 后端菜单树 → 可访问路由。装配中任何节点不可解析（path/name/component 缺失）
+  // 即整体放弃并返回 false，由调用方回退静态路由，避免导航出现不可达项。
+  const setRoutesFromMenus = (menus: MenuRouteItem[]) => {
+    const built = buildRoutesFromMenus(menus)
+    if (built.routes.length === 0 || built.unresolved > 0) return false
+    set(built.routes)
+    return true
+  }
+
   // 统一设置
   const set = (accessedRoutes: RouteRecordRaw[]) => {
     routes.value = constantRoutes.concat(accessedRoutes)
     addRoutes.value = routerConfig.thirdLevelRouteCache ? flatMultiLevelRoutes(accessedRoutes) : accessedRoutes
   }
 
-  return { routes, addRoutes, setRoutes, setAllRoutes }
+  return { routes, addRoutes, setRoutes, setAllRoutes, setRoutesFromMenus }
 })
 
 /**

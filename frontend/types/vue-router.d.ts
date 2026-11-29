@@ -57,6 +57,11 @@ declare module "vue-router" {
      * @description 默认为 false，为 true 时代表需要缓存，此时该路由和该页面都需要设置一致的 Name
      */
     keepAlive?: boolean
+    /**
+     * @description 标记该路由由后端菜单树（AdminPortalService）动态装配，
+     * @description resetRouter 据此识别需要清理的动态注册路由
+     */
+    backend?: boolean
   }
 
   // 路由的 redirect 属性设为 "noRedirect" 时，该路由在面包屑中显示为纯文本（不可点击）

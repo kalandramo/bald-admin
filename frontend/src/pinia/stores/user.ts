@@ -30,8 +30,13 @@ export const useUserStore = defineStore("user", () => {
     userId.value = res.user_id
     tenantId.value = res.tenant_id
     roles.value = res.roles ?? []
-    permissions.value = [] // 后端暂未返回 permissions，保留字段
+    permissions.value = [] // whoami 不含 permissions，由 adminPortal 初始上下文补齐
     isGotUserInfo.value = true
+  }
+
+  // 设置权限码（AdminPortalService.GetInitialContext / GetMyPermissionCode）
+  const setPermissions = (list: string[]) => {
+    permissions.value = list
   }
 
   // 登出
@@ -71,6 +76,7 @@ export const useUserStore = defineStore("user", () => {
     tenantId,
     isGotUserInfo,
     setToken,
+    setPermissions,
     getInfo,
     logout,
     resetToken

@@ -3,6 +3,7 @@ import { setRouteChange } from "@@/composables/useRouteListener"
 import { useTitle } from "@@/composables/useTitle"
 import { getToken } from "@@/utils/local-storage"
 import NProgress from "nprogress"
+import { adminPortalServiceGetInitialContext } from "@/api/generated/admin-portal-service"
 import { usePermissionStore } from "@/pinia/stores/permission"
 import { useUserStore } from "@/pinia/stores/user"
 import { routerConfig } from "@/router/config"
@@ -36,8 +37,25 @@ export function registerNavigationGuard(router: Router) {
       await userStore.getInfo()
       // 注意：角色和权限必须是数组！ 例如: ["admin"] 或 ["permission:page-level"]
       const { roles, permissions } = userStore
-      // 生成可访问的 Routes
-      routerConfig.dynamic ? permissionStore.setRoutes({ roles, permissions }) : permissionStore.setAllRoutes()
+      // 动态上下文：adminPortal 初始上下文（菜单树 + 权限码）。任何失败
+      // （接口不存在、权限不足、菜单数据不可解析）都回退静态路由，不阻断登录。
+      let dynamicApplied = false
+      if (routerConfig.dynamic) {
+        try {
+          const ctx = await adminPortalServiceGetInitialContext()
+          if (ctx.permissions?.length) userStore.setPermissions(ctx.permissions)
+          if (ctx.menus?.length) {
+            dynamicApplied = permissionStore.setRoutesFromMenus(ctx.menus)
+            if (!dynamicApplied) console.warn("[router] 后端菜单不可解析（component 缺失或不匹配），已回退静态路由")
+          }
+        } catch {
+          console.warn("[router] 初始上下文获取失败，已回退静态路由")
+        }
+      }
+      // 生成可访问的 Routes（动态菜单未生效时按角色/权限过滤静态路由）
+      if (!dynamicApplied) {
+        routerConfig.dynamic ? permissionStore.setRoutes({ roles, permissions }) : permissionStore.setAllRoutes()
+      }
       // 将 "有访问权限的动态路由" 添加到 Router 中
       permissionStore.addRoutes.forEach(route => router.addRoute(route))
       // 设置 replace: true, 因此导航将不会留下历史记录

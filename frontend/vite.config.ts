@@ -41,6 +41,12 @@ export default defineConfig(({ mode }) => {
           target: "http://localhost:8080",
           ws: false,
           changeOrigin: true
+        },
+        // adminPortal 域（initial-context / perm-codes / routes）
+        "/admin/v1": {
+          target: "http://localhost:8080",
+          ws: false,
+          changeOrigin: true
         }
       },
       // 是否允许跨域
