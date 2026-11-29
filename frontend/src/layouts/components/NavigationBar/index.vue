@@ -3,6 +3,7 @@ import Notify from "@@/components/Notify/index.vue"
 import Screenfull from "@@/components/Screenfull/index.vue"
 import SearchMenu from "@@/components/SearchMenu/index.vue"
 import ThemeSwitch from "@@/components/ThemeSwitch/index.vue"
+import { useAdminContext } from "@@/composables/useAdminContext"
 import { useDevice } from "@@/composables/useDevice"
 import { useLayoutMode } from "@@/composables/useLayoutMode"
 import { UserFilled } from "@element-plus/icons-vue"
@@ -22,6 +23,20 @@ const userStore = useUserStore()
 const settingsStore = useSettingsStore()
 
 const { showNotify, showThemeSwitch, showScreenfull, showSearchMenu } = storeToRefs(settingsStore)
+
+const { refreshPermissions, refreshNavigation } = useAdminContext()
+
+/** 刷新权限码：权限/策略变更后无需重登生效（错误提示由 request 拦截器统一处理） */
+async function handleRefreshPermissions() {
+  const codes = await refreshPermissions()
+  ElMessage.success(`权限已刷新（${codes.length} 项）`)
+}
+
+/** 刷新导航：菜单变更后重建动态路由 */
+async function handleRefreshNavigation() {
+  const applied = await refreshNavigation()
+  ElMessage.success(applied ? "导航已按后端菜单刷新" : "后端菜单不可解析，已回退静态路由")
+}
 
 /** 切换侧边栏 */
 function toggleSidebar() {
@@ -51,15 +66,12 @@ function toggleSidebar() {
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <a target="_blank" href="https://github.com/un-pany/v3-admin-vite">
-              <el-dropdown-item>GitHub</el-dropdown-item>
-            </a>
-            <a target="_blank" href="https://gitee.com/un-pany/v3-admin-vite">
-              <el-dropdown-item>Gitee</el-dropdown-item>
-            </a>
-            <a target="_blank" href="https://atomgit.com/un-pany/v3-admin-vite">
-              <el-dropdown-item>AtomGit</el-dropdown-item>
-            </a>
+            <el-dropdown-item divided @click="handleRefreshPermissions">
+              刷新权限
+            </el-dropdown-item>
+            <el-dropdown-item @click="handleRefreshNavigation">
+              刷新导航
+            </el-dropdown-item>
             <el-dropdown-item divided @click="userStore.logout">
               退出登录
             </el-dropdown-item>
