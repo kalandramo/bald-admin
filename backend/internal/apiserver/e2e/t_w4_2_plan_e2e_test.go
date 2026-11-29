@@ -39,10 +39,14 @@ func startPlanREST(t *testing.T) string {
 	authBiz.SetAuthenticator(bootstrappkg.Authenticator)
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（与 A 类 e2e 一致），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterPlan(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, planbiz.New(repos.Plan, repos.PlanModule, repos.PlanQuota))
+	biz := planbiz.New(repos.Plan, repos.PlanModule, repos.PlanQuota)
+	g := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindPlan(g, hgin.NewPlanService(biz), hgin.PBJSONOpts()...)
+	hgin.BindPlanModule(g, hgin.NewPlanModuleService(biz), hgin.PBJSONOpts()...)
+	hgin.BindPlanQuota(g, hgin.NewPlanQuotaService(biz), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -265,10 +269,15 @@ func TestWave4_2_ModuleAndQuota(t *testing.T) {
 	if st != http.StatusCreated {
 		t.Fatalf("加配额 status=%d body=%s", st, raw)
 	}
-	var q planbiz.Quota
+	// quota_value 是 uint64（D5 保原类型），protojson 按规范输出十进制字符串
+	// "500" 而非数字——用 string 接收并断言，避免 unmarshal 到 uint64 静默失败。
+	var q struct {
+		ID         string `json:"id"`
+		QuotaValue string `json:"quota_value"`
+	}
 	_ = json.Unmarshal(raw, &q)
-	if q.QuotaValue != 500 {
-		t.Fatalf("配额值=%d, want 500", q.QuotaValue)
+	if q.QuotaValue != "500" {
+		t.Fatalf("配额值=%s, want 500", q.QuotaValue)
 	}
 
 	// 更新配额值。

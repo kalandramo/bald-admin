@@ -54,7 +54,8 @@ func startPortalREST(t *testing.T) string {
 	// 域路径形态——共面挂载 + 逐域 Register*，
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterAdminPortal(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, portal.New(repos.User, repos.Role, repos.Permission, repos.Menu))
+	portalG := hgin.AuthedGroupWithObject(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer, "admin_portal")
+	hgin.BindAdminPortal(portalG, hgin.NewPortalService(portal.New(repos.User, repos.Role, repos.Permission, repos.Menu)), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

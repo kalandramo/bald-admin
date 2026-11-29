@@ -1,7 +1,8 @@
 // Package pland 是 plan 域的装配声明包。
 // 包定位、依赖取用约定与跨域规则见同目录 tenantd 的 domain.go 头注。
 //
-// 特殊点：无 proto 纯 gin 面（AppSpec 以 httpOnly 声明）。
+// REST 面由 gen domain 从 plan.proto 注解派生（BindPlan / BindPlanModule /
+// BindPlanQuota 三个 service）；本包只负责装配声明与组级中间件挂载。
 package pland
 
 import (
@@ -12,6 +13,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -42,14 +44,14 @@ var deps Deps
 func Setup(d Deps) { deps = d }
 
 // Domain 是 plan 域的装配声明值（biz+routes 声明节点，通用拓扑见
-// domains.StandardDomain）：routes 委托 hgin.RegisterPlan——传输适配不搬家；
-// 无 gRPC 面，Services 不声明。
+// domains.StandardDomain）：routes 委托组级三件套 + 三个 hgin.Bind*（注解
+// 派生）；无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
 func buildDomain() appkit.Domain {
 	d := &deps
 	var biz *planbiz.Biz
-	return domains.StandardDomain("plan", "pland",
+	dom := domains.StandardDomain("plan", "pland",
 		func(context.Context, *appkit.App) error {
 			ps, err := domains.RequireStore("pland", "store", d.PlanStore())
 			if err != nil {
@@ -71,8 +73,13 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterPlan(e, d.Authn(), d.Authz(), biz)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindPlan(g, hgin.NewPlanService(biz), hgin.PBJSONOpts()...)
+			hgin.BindPlanModule(g, hgin.NewPlanModuleService(biz), hgin.PBJSONOpts()...)
+			hgin.BindPlanQuota(g, hgin.NewPlanQuotaService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	dom.RouteTable = routes.Plan
+	return dom
 }

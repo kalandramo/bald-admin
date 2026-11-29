@@ -12,6 +12,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -51,7 +52,7 @@ var Domain = buildDomain()
 func buildDomain() appkit.Domain {
 	d := &deps // 指针：闭包在 Setup 之后读到注入值（getter 迟到取用）
 	var biz *portalbiz.Biz
-	return domains.StandardDomain("portal", "portald",
+	dom := domains.StandardDomain("portal", "portald",
 		func(context.Context, *appkit.App) error {
 			us, err := domains.RequireStore("portald", "store", d.UserStore())
 			if err != nil {
@@ -77,8 +78,13 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterAdminPortal(e, d.Authn(), d.Authz(), biz)
+			// 固定 object 解析器（admin_portal）：避免与 /admin/components 撞名。
+			g := hgin.AuthedGroupWithObject(e, "", d.Authn(), d.Authz(), "admin_portal")
+			hgin.BindAdminPortal(g, hgin.NewPortalService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	// 路由清单引用生成物（与 Bind* 同源于注解）：--plan/doctor 可见。
+	dom.RouteTable = routes.Portal
+	return dom
 }

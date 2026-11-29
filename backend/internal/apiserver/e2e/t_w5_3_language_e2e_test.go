@@ -43,7 +43,8 @@ func startLanguageREST(t *testing.T) string {
 	// 域路径形态——共面挂载 + 逐域 Register*，
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterLanguage(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, langbiz.New(repos.Language))
+	langG := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindLanguage(langG, hgin.NewLanguageService(langbiz.New(repos.Language)), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

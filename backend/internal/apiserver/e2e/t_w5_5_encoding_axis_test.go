@@ -11,11 +11,12 @@ package e2e
 //
 // 真实 asynq 往返需要 Redis（本机无本地 Redis），故**分两层**验证：
 //
-//  1. **codec 轴本身**（本文件主体）：对真实业务载荷结构做 json/msgpack 的
+//  1. **codec 轴本身**（本文件主体）：对真实业务载荷结构做 json/yaml 的
 //     往返一致性 + 字节差异断言。这是「编解码往返一致」验收的直接证据，
-//     不依赖外部服务。
+//     不依赖外部服务。（2026-11：原 msgpack 轴随 bald 模块精简下线，
+//     换用根模块自带的 yaml codec，验证策略不变。）
 //  2. **装配路径**（`TestWave5_5_AsynqCodecSelection`）：断言 asynq 的
-//     `WithCodec` 能按名取到已注册 codec——即 `asynq.codec: msgpack` 配置
+//     `WithCodec` 能按名取到已注册 codec——即 `asynq.codec: yaml` 配置
 //     生效。锁住「配置名 → codec 实例」的绑定关系（这是静默失效的高危点：
 //     `WithCodec` 对未注册名**静默设 nil**，运行期才报 `codec is nil`）。
 
@@ -24,23 +25,23 @@ import (
 
 	baldencoding "github.com/kalandramo/bald/encoding"
 	jsoncodec "github.com/kalandramo/bald/encoding/json"
-	"github.com/kalandramo/bald/encoding/msgpack"
+	yamlcodec "github.com/kalandramo/bald/encoding/yaml"
 )
 
 // taskPayload 是 asynq 任务载荷的真实业务形态（探针任务 probePayload 的同构体）。
 type taskPayload struct {
-	Msg       string            `json:"msg" msgpack:"msg"`
-	TenantID  string            `json:"tenant_id" msgpack:"tenant_id"`
-	Attempts  int               `json:"attempts" msgpack:"attempts"`
-	Tags      []string          `json:"tags" msgpack:"tags"`
-	ExtraMeta map[string]string `json:"extra_meta" msgpack:"extra_meta"`
+	Msg       string            `json:"msg" yaml:"msg"`
+	TenantID  string            `json:"tenant_id" yaml:"tenant_id"`
+	Attempts  int               `json:"attempts" yaml:"attempts"`
+	Tags      []string          `json:"tags" yaml:"tags"`
+	ExtraMeta map[string]string `json:"extra_meta" yaml:"extra_meta"`
 }
 
-// TestWave5_5_CodecRoundTrip —— json 与 msgpack 的载荷往返一致性 + 字节差异。
+// TestWave5_5_CodecRoundTrip —— json 与 yaml 的载荷往返一致性 + 字节差异。
 //
 // 断言：
 //  1. 两种 codec 各自 Marshal→Unmarshal 往返后**语义一致**（字段值全等）；
-//  2. msgpack 与 json 的**编码字节不同**（证明确实换用了不同 codec，而非
+//  2. yaml 与 json 的**编码字节不同**（证明确实换用了不同 codec，而非
 //     静默退回 json——这是「配置生效」的物理证据）。
 func TestWave5_5_CodecRoundTrip(t *testing.T) {
 	src := taskPayload{
@@ -52,23 +53,22 @@ func TestWave5_5_CodecRoundTrip(t *testing.T) {
 	}
 
 	jsonCodec := jsoncodec.New()
-	msgpackCodec := msgpack.New()
+	yamlCodec := yamlcodec.New()
 
 	jsonBytes, err := jsonCodec.Marshal(src)
 	if err != nil {
 		t.Fatalf("json marshal: %v", err)
 	}
-	msgpackBytes, err := msgpackCodec.Marshal(src)
+	yamlBytes, err := yamlCodec.Marshal(src)
 	if err != nil {
-		t.Fatalf("msgpack marshal: %v", err)
+		t.Fatalf("yaml marshal: %v", err)
 	}
 
 	// 字节不同——证明两种 codec 确实不同（若相同说明装配没生效）。
-	if string(jsonBytes) == string(msgpackBytes) {
-		t.Fatalf("json 与 msgpack 编码字节相同（codec 未生效）")
+	if string(jsonBytes) == string(yamlBytes) {
+		t.Fatalf("json 与 yaml 编码字节相同（codec 未生效）")
 	}
-	t.Logf("编码字节数：json=%d msgpack=%d（msgpack 更紧凑：%v）",
-		len(jsonBytes), len(msgpackBytes), len(msgpackBytes) < len(jsonBytes))
+	t.Logf("编码字节数：json=%d yaml=%d", len(jsonBytes), len(yamlBytes))
 
 	// 各自往返一致（语义全等）。
 	var jsonBack taskPayload
@@ -79,20 +79,21 @@ func TestWave5_5_CodecRoundTrip(t *testing.T) {
 		t.Fatalf("json 往返不一致: %+v vs %+v", src, jsonBack)
 	}
 
-	var msgpackBack taskPayload
-	if err := msgpackCodec.Unmarshal(msgpackBytes, &msgpackBack); err != nil {
-		t.Fatalf("msgpack unmarshal: %v", err)
+	var yamlBack taskPayload
+	if err := yamlCodec.Unmarshal(yamlBytes, &yamlBack); err != nil {
+		t.Fatalf("yaml unmarshal: %v", err)
 	}
-	if !payloadEqual(src, msgpackBack) {
-		t.Fatalf("msgpack 往返不一致: %+v vs %+v", src, msgpackBack)
+	if !payloadEqual(src, yamlBack) {
+		t.Fatalf("yaml 往返不一致: %+v vs %+v", src, yamlBack)
 	}
 
-	// 反向证明：json 的字节**不能**被 msgpack 正确解码（或解码结果不符）——
-	// 说明两者格式互不兼容，进一步坐实 codec 确实不同。
+	// 反向证明：yaml（块式）的字节**不能**被 json codec 正确解码（或解码
+	// 结果不符）——说明两者线格式不兼容，进一步坐实 codec 确实不同。
+	// （注：json 的字节可被 yaml 解码——JSON 是 YAML 的子集，不属异常。）
 	var crossDecode taskPayload
-	if err := msgpackCodec.Unmarshal(jsonBytes, &crossDecode); err == nil {
+	if err := jsonCodec.Unmarshal(yamlBytes, &crossDecode); err == nil {
 		if payloadEqual(src, crossDecode) {
-			t.Fatalf("json 字节被 msgpack 正确解码——两种 codec 格式意外兼容？")
+			t.Fatalf("yaml 字节被 json codec 正确解码——两种 codec 格式意外兼容？")
 		}
 	}
 }
@@ -102,19 +103,19 @@ func TestWave5_5_CodecRoundTrip(t *testing.T) {
 // 锁住「配置名可解析」这一高危点：asynq 的 `WithCodec(name)` 内部
 // `encoding.GetCodec(name)`——**未注册的名字静默设 nil codec**，故障延迟到
 // 首次入队才以 `codec is nil (nothing registered)` 暴露。本测试断言
-// msgpack 注册后可按名取到（即 `asynq.codec: msgpack` 会生效）。
+// yaml 注册后可按名取到（即 `asynq.codec: yaml` 会生效）。
 func TestWave5_5_AsynqCodecSelection(t *testing.T) {
 	// 模拟装配期注册（与 buildAsynqServer 同款：显式 MustRegister）。
 	// 注意：全局注册表是进程级单例——重复注册会 panic，故用 recover 兜底
 	// （本包其他测试可能已注册）。
 	registerCodecSafely(jsoncodec.New())
-	registerCodecSafely(msgpack.New())
+	registerCodecSafely(yamlcodec.New())
 
 	// 按名取用（asynq WithCodec 的内部路径）。
-	if c := baldencoding.GetCodec("msgpack"); c == nil {
-		t.Fatal("GetCodec(msgpack) = nil——asynq.codec: msgpack 会静默失效")
-	} else if c.Name() != "msgpack" {
-		t.Fatalf("codec name = %q, want msgpack", c.Name())
+	if c := baldencoding.GetCodec("yaml"); c == nil {
+		t.Fatal("GetCodec(yaml) = nil——asynq.codec: yaml 会静默失效")
+	} else if c.Name() != "yaml" {
+		t.Fatalf("codec name = %q, want yaml", c.Name())
 	}
 	if c := baldencoding.GetCodec("json"); c == nil {
 		t.Fatal("GetCodec(json) = nil")

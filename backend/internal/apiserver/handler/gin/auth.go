@@ -1,311 +1,181 @@
-// Package gin 提供 bald-admin 的 HTTP handler 装配（协议层）。
+// Package gin 提供 bald-admin 的 HTTP service 实现（协议层）。
 //
-// 本文件演示认证授权范式：用 bald 的 gin 中间件
-// （middleware/gin.AuthnMiddleware / AuthzMiddleware）保护路由。业务经由 biz 层
-// 调用，handler 仅做协议转换与中间件接线，不写入认证/授权策略。
+// 本文件演示认证授权范式：biz 经 service 调用，handler 仅做协议转换与中间件
+// 接线，不写入认证/授权策略。REST 面由 gen domain 从 auth.proto 注解派生
+// （三个 service），迁移前是手写 RegisterAuth。
 package gin
 
 import (
+	"context"
 	"errors"
-	"net/http"
-
-	gingonic "github.com/gin-gonic/gin"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
-	web "github.com/kalandramo/bald/transport/web"
 
+	authv1 "github.com/kalandramo/bald-admin/api/gen/go/auth/v1"
 	authbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auth"
+	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
+	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )
 
-// RegisterAuth 挂载认证路由。
-//   - POST /v1/login            公开
-//   - GET  /v1/auth/whoami      需认证（任意已登录用户）→ 权限点 "auth:get"
-//
-// 受限资源（secret）两路由住同目录 secret.go 的 RegisterSecret（secret 域的
-// Routes 独立委托；auth 域路由仍住 server.go，两域路由面必须可分别注册）。
-func RegisterAuth(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *authbiz.Biz,
-) {
-	e.POST("/v1/login", func(c *gingonic.Context) {
-		var cred authbiz.Credential
-		if err := c.ShouldBindJSON(&cred); err != nil {
-			bindErr(c, err)
-			return
-		}
-		// 登录审计：客户端信息 handler 层提取（biz 保持协议无关）。
-		cred.ClientIP = c.ClientIP()
-		cred.UserAgent = c.Request.UserAgent()
-		pair, err := biz.Login(c.Request.Context(), cred)
-		if err != nil {
-			// 仅凭据错误归 401（reason=BAD_CREDENTIAL 供前端程序化识别）；查询/签发等
-			// 内部错误归 500——此前一刀切 401 会把 DB 故障伪装成"密码错误"。
-			if errors.Is(err, authbiz.ErrBadCredential) {
-				web.ErrorResponse(c, berrors.Unauthenticated("auth/bad_credential").WithMessage("%s", err))
-				return
-			}
-			// 限流归 429，与凭据错误区分——前端据此提示「尝试过于频繁」
-			// 而非「密码错」。用 ResourceExhausted（berrors 无 TooManyRequests 工厂；
-			// httperr.go:33 将其映射为 HTTP 429，语义注释即「资源耗尽（限流）」）。
-			if errors.Is(err, authbiz.ErrRateLimited) {
-				web.ErrorResponse(c, berrors.ResourceExhausted("auth/rate_limited").WithMessage("%s", err))
-				return
-			}
-			// 登录依赖（DB）熔断打开 → 503（服务暂不可用），
-			// 而非 500——语义是「暂时不可用，稍后重试」，不是「内部错误」。
-			if errors.Is(err, authbiz.ErrLoginUnavailable) {
-				web.ErrorResponse(c, berrors.Unavailable("auth/login_unavailable").WithMessage("%s", err))
-				return
-			}
-			writeBizErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, pair)
-	})
+// 三个 service 实现。
+type authPublicService struct{ biz *authbiz.Biz }
+type authLogoutService struct{ biz *authbiz.Biz }
+type authTokenService struct{ biz *authbiz.Biz }
 
-	// RefreshToken 是**公开端点**（不要求 access_token）。
-	//
-	// 为什么不能在需认证组：refresh 的用途正是「access_token 已过期时换新的」。
-	// 若要求先认证（有效 access_token），逻辑上循环——access_token 没过期根本
-	// 不需要刷新。refresh_token **本身就是凭证**（且是一次性的，见 biz 层
-	// ConsumeRefresh 的 GETDEL 语义）。
-	e.POST("/v1/auth/refresh", func(c *gingonic.Context) {
-		var req struct {
-			RefreshToken string `json:"refresh_token"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		pair, err := biz.RefreshToken(c.Request.Context(), req.RefreshToken)
-		if err != nil {
-			// 刷新令牌无效归 401（与凭据错误同类：都是「你的凭证不被接受」）。
-			if errors.Is(err, authbiz.ErrRefreshInvalid) {
-				web.ErrorResponse(c, berrors.Unauthenticated("auth/invalid_refresh_token").WithMessage("%s", err))
-				return
-			}
-			writeBizErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, pair)
-	})
+func NewAuthPublicService(biz *authbiz.Biz) *authPublicService { return &authPublicService{biz: biz} }
+func NewAuthLogoutService(biz *authbiz.Biz) *authLogoutService { return &authLogoutService{biz: biz} }
+func NewAuthTokenService(biz *authbiz.Biz) *authTokenService   { return &authTokenService{biz: biz} }
 
-	// -2：验证码（公开端点——登录前获取，此时必然未认证）。
-	e.GET("/v1/auth/captcha", func(c *gingonic.Context) {
-		res, err := biz.GenerateCaptcha(c.Request.Context())
-		if err != nil {
-			// 无存储/存储故障 → 503（fail-closed：不放行无验证码的登录）。
-			if errors.Is(err, authbiz.ErrCaptchaUnavailable) {
-				web.ErrorResponse(c, berrors.Unavailable("auth/captcha_unavailable").WithMessage("%s", err))
-				return
-			}
-			writeBizErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
+// ---- AuthPublicService（公开）----
 
-	e.POST("/v1/auth/captcha/verify", func(c *gingonic.Context) {
-		var req struct {
-			CaptchaID string `json:"captcha_id"`
-			UserInput string `json:"user_input"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		valid, err := biz.VerifyCaptcha(c.Request.Context(), req.CaptchaID, req.UserInput)
-		if err != nil {
-			if errors.Is(err, authbiz.ErrCaptchaUnavailable) {
-				web.ErrorResponse(c, berrors.Unavailable("auth/captcha_unavailable").WithMessage("%s", err))
-				return
-			}
-			writeBizErr(c, err)
-			return
-		}
-		// 恒 200：有效/无效都是业务结果（valid 字段）——与 ValidateToken 同语义。
-		c.JSON(http.StatusOK, gingonic.H{"valid": valid})
+func (s *authPublicService) Login(ctx context.Context, req *authv1.LoginRequest) (*authv1.LoginResponse, error) {
+	// D4：ClientIP/UA 从 ctx 注入（服务端强制覆盖，不信 body）。
+	ip, ua := securityaudit.ClientInfoFromContext(ctx)
+	pair, err := s.biz.Login(ctx, authbiz.Credential{
+		Username: req.GetUsername(), Password: req.GetPassword(),
+		ClientIP: ip, UserAgent: ua,
 	})
-
-	// -3：用户注册（公开端点——注册时必然未认证）。
-	e.POST("/v1/auth/register", func(c *gingonic.Context) {
-		var req struct {
-			Username   string `json:"username"`
-			Password   string `json:"password"`
-			TenantCode string `json:"tenant_code"`
-			Email      string `json:"email"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		res, err := biz.RegisterUser(c.Request.Context(), authbiz.RegisterInput{
-			Username:   req.Username,
-			Password:   req.Password,
-			TenantCode: req.TenantCode,
-			Email:      req.Email,
-		})
-		if err != nil {
-			switch {
-			case errors.Is(err, authbiz.ErrRegisterValidation):
-				web.ErrorResponse(c, berrors.BadRequest("auth/invalid_registration").WithMessage("%s", err))
-				return
-			case errors.Is(err, authbiz.ErrInvalidTenant):
-				web.ErrorResponse(c, berrors.BadRequest("auth/invalid_tenant").WithMessage("%s", err))
-				return
-			case errors.Is(err, authbiz.ErrUsernameTaken):
-				// 冲突归 409（语义：资源已存在），而非 400。
-				web.ErrorResponse(c, berrors.AlreadyExists("auth/username_taken").WithMessage("%s", err))
-				return
-			}
-			writeBizErr(c, err)
-			return
-		}
-		c.JSON(http.StatusCreated, res)
-	})
-
-	// 需认证分组。
-	authed := e.Group("/v1")
-	authed.Use(authnMiddleware(authenticator))
-	// Authz 由路由级中间件按 (资源名, 动作) 判定；归一化由核心拦截器完成（反哺）：
-	// HTTP 侧经 DefaultHTTPObject/DefaultHTTPAction 把 path/method 翻译为与 gRPC 同源的权限点。
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
-
-	// Logout 在需认证组内——它需要从 ctx 取当前 token 才能拉黑。
-	// 跳过 authzMW：登出是「对自己 token 的操作」，不属于任何业务资源权限点
-	//（也不为其定义 RBAC 权限）。认证是唯一门槛。
-	authed.POST("/auth/logout", func(c *gingonic.Context) {
-		if err := biz.Logout(c.Request.Context()); err != nil {
-			writeBizErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "logged out"})
-	})
-
-	// ValidateToken 是公开端点（无需认证）——它的用途正是让**未持有有效会话**的
-	// 调用方（如网关、前端）询问「这个 token 还有效吗」。若要求先认证再校验，
-	// 逻辑上循环（能通过认证就说明有效，无需再问）。
-	e.POST("/v1/auth/validate", func(c *gingonic.Context) {
-		var req struct {
-			Token string `json:"token"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		// 恒 200：有效/无效都是**业务结果**（valid 字段），不是错误码——
-		// 让调用方能区分「token 无效」与「校验服务故障」。
-		c.JSON(http.StatusOK, biz.ValidateToken(c.Request.Context(), req.Token))
-	})
-
-	// -4：token 管理。
-	//
-	// 全部经 authzMW 保护——token 是敏感资源，只有管理员能操作**他人**的 token。
-	// 权限点 (auth, post)：授权归一化把 POST 映射为 "post"（DefaultHTTPAction
-	// = strings.ToLower(method)，bald/pkg/authz/normalize.go:92-94）。
-	// **需 admin 策略含 {auth, post}**——已在 seedPolicies 补（此前只有 {auth, get}，
-	// 实测导致本组路由全部 403）。viewer 无 {auth, post}，故天然被拒。
-	authed.POST("/auth/tokens", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			UserID string `json:"user_id"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		toks, err := biz.ListAccessTokens(c.Request.Context(), req.UserID)
-		if err != nil {
-			writeTokenErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"access_tokens": toks})
-	})
-
-	authed.POST("/auth/tokens/block", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			UserID string `json:"user_id"`
-			Token  string `json:"token"`
-			JTI    string `json:"jti"`
-			Reason string `json:"reason"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		until, err := biz.BlockToken(c.Request.Context(), req.UserID, req.Token, req.JTI, req.Reason, 0)
-		if err != nil {
-			writeTokenErr(c, err)
-			return
-		}
-		resp := gingonic.H{}
-		if !until.IsZero() {
-			resp["blocked_until"] = until.Unix()
-		}
-		c.JSON(http.StatusOK, resp)
-	})
-
-	authed.POST("/auth/tokens/unblock", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			UserID string `json:"user_id"`
-			Token  string `json:"token"`
-			JTI    string `json:"jti"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.UnblockToken(c.Request.Context(), req.UserID, req.Token, req.JTI); err != nil {
-			writeTokenErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "unblocked"})
-	})
-
-	authed.POST("/auth/tokens/revoke", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			UserID string `json:"user_id"`
-			JTI    string `json:"jti"`
-			Token  string `json:"token"`
-			Reason string `json:"reason"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.RevokeTokenById(c.Request.Context(), req.UserID, req.JTI, req.Token, req.Reason); err != nil {
-			writeTokenErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "revoked"})
-	})
-
-	authed.GET("/auth/whoami", authzMW, func(c *gingonic.Context) {
-		info, err := biz.WhoAmI(c.Request.Context())
-		if err != nil {
-			writeBizErr(c, err) // NotFound（认证后用户被删/停用）→404、内部→500
-			return
-		}
-		c.JSON(http.StatusOK, info)
-	})
+	if err != nil {
+		return nil, mapLoginErr(err)
+	}
+	return convert.LoginResponse(pair), nil
 }
 
-// writeTokenErr 映射 token 管理的错误。
-func writeTokenErr(c *gingonic.Context, err error) {
-	if errors.Is(err, authbiz.ErrTokenStoreUnavailable) {
-		web.ErrorResponse(c, berrors.Unavailable("auth/token_mgmt_unavailable").WithMessage("%s", err))
-		return
+func (s *authPublicService) RefreshToken(ctx context.Context, req *authv1.RefreshTokenRequest) (*authv1.RefreshTokenResponse, error) {
+	pair, err := s.biz.RefreshToken(ctx, req.GetRefreshToken())
+	if err != nil {
+		if errors.Is(err, authbiz.ErrRefreshInvalid) {
+			return nil, berrors.Unauthenticated("auth/invalid_refresh_token").WithMessage("%s", err)
+		}
+		return nil, mapBizErr(err)
 	}
-	if errors.Is(err, authbiz.ErrRegisterValidation) {
-		web.ErrorResponse(c, berrors.BadRequest("auth/invalid_token_request").WithMessage("%s", err))
-		return
+	return convert.RefreshTokenResponse(pair), nil
+}
+
+func (s *authPublicService) GenerateCaptcha(ctx context.Context, _ *authv1.GenerateCaptchaRequest) (*authv1.GenerateCaptchaResponse, error) {
+	res, err := s.biz.GenerateCaptcha(ctx)
+	if err != nil {
+		if errors.Is(err, authbiz.ErrCaptchaUnavailable) {
+			return nil, berrors.Unavailable("auth/captcha_unavailable").WithMessage("%s", err)
+		}
+		return nil, mapBizErr(err)
 	}
-	writeBizErr(c, err)
+	return convert.CaptchaResponse(res), nil
+}
+
+func (s *authPublicService) VerifyCaptcha(ctx context.Context, req *authv1.VerifyCaptchaRequest) (*authv1.VerifyCaptchaResponse, error) {
+	valid, err := s.biz.VerifyCaptcha(ctx, req.GetCaptchaId(), req.GetUserInput())
+	if err != nil {
+		if errors.Is(err, authbiz.ErrCaptchaUnavailable) {
+			return nil, berrors.Unavailable("auth/captcha_unavailable").WithMessage("%s", err)
+		}
+		return nil, mapBizErr(err)
+	}
+	return &authv1.VerifyCaptchaResponse{Valid: &valid}, nil
+}
+
+func (s *authPublicService) Register(ctx context.Context, req *authv1.RegisterRequest) (*authv1.RegisterResponse, error) {
+	res, err := s.biz.RegisterUser(ctx, authbiz.RegisterInput{
+		Username: req.GetUsername(), Password: req.GetPassword(),
+		TenantCode: req.GetTenantCode(), Email: req.GetEmail(),
+	})
+	if err != nil {
+		return nil, mapRegisterErr(err)
+	}
+	return convert.RegisterResponse(res), nil
+}
+
+func (s *authPublicService) ValidateToken(ctx context.Context, req *authv1.ValidateTokenRequest) (*authv1.ValidateTokenResponse, error) {
+	return convert.ValidateTokenResponse(s.biz.ValidateToken(ctx, req.GetToken())), nil
+}
+
+// ---- AuthLogoutService（authn-only，跳 authz）----
+
+func (s *authLogoutService) Logout(ctx context.Context, _ *authv1.LogoutRequest) (*authv1.LogoutResponse, error) {
+	if err := s.biz.Logout(ctx); err != nil {
+		return nil, mapBizErr(err)
+	}
+	return &authv1.LogoutResponse{Message: "logged out"}, nil
+}
+
+// ---- AuthTokenService ----
+
+func (s *authTokenService) ListAccessTokens(ctx context.Context, req *authv1.ListAccessTokensRequest) (*authv1.ListAccessTokensResponse, error) {
+	toks, err := s.biz.ListAccessTokens(ctx, req.GetUserId())
+	if err != nil {
+		return nil, mapTokenErr(err)
+	}
+	return &authv1.ListAccessTokensResponse{AccessTokens: toks}, nil
+}
+
+func (s *authTokenService) BlockToken(ctx context.Context, req *authv1.BlockTokenRequest) (*authv1.BlockTokenResponse, error) {
+	until, err := s.biz.BlockToken(ctx, req.GetUserId(), req.GetToken(), req.GetJti(), req.GetReason(), 0)
+	if err != nil {
+		return nil, mapTokenErr(err)
+	}
+	return convert.BlockTokenResponse(until), nil
+}
+
+func (s *authTokenService) UnblockToken(ctx context.Context, req *authv1.UnblockTokenRequest) (*authv1.UnblockTokenResponse, error) {
+	if err := s.biz.UnblockToken(ctx, req.GetUserId(), req.GetToken(), req.GetJti()); err != nil {
+		return nil, mapTokenErr(err)
+	}
+	return &authv1.UnblockTokenResponse{Message: "unblocked"}, nil
+}
+
+func (s *authTokenService) RevokeTokenById(ctx context.Context, req *authv1.RevokeTokenByIdRequest) (*authv1.RevokeTokenByIdResponse, error) {
+	if err := s.biz.RevokeTokenById(ctx, req.GetUserId(), req.GetJti(), req.GetToken(), req.GetReason()); err != nil {
+		return nil, mapTokenErr(err)
+	}
+	return &authv1.RevokeTokenByIdResponse{Message: "revoked"}, nil
+}
+
+func (s *authTokenService) WhoAmI(ctx context.Context, _ *authv1.WhoAmIRequest) (*authv1.WhoAmIResponse, error) {
+	info, err := s.biz.WhoAmI(ctx)
+	if err != nil {
+		return nil, mapBizErr(err) // NotFound（认证后用户被删/停用）→404、内部→500
+	}
+	return convert.WhoAmIResponse(info), nil
+}
+
+// ---- 逐域错误映射（D6：保 reason，逐字对齐迁移前）----
+
+// mapLoginErr 登录专属错误：401 凭据错 / 429 限流 / 503 熔断。
+func mapLoginErr(err error) error {
+	switch {
+	case errors.Is(err, authbiz.ErrBadCredential):
+		return berrors.Unauthenticated("auth/bad_credential").WithMessage("%s", err)
+	case errors.Is(err, authbiz.ErrRateLimited):
+		return berrors.ResourceExhausted("auth/rate_limited").WithMessage("%s", err)
+	case errors.Is(err, authbiz.ErrLoginUnavailable):
+		return berrors.Unavailable("auth/login_unavailable").WithMessage("%s", err)
+	default:
+		return mapBizErr(err)
+	}
+}
+
+// mapRegisterErr 注册专属错误：400 校验/租户、409 用户名占用。
+func mapRegisterErr(err error) error {
+	switch {
+	case errors.Is(err, authbiz.ErrRegisterValidation):
+		return berrors.BadRequest("auth/invalid_registration").WithMessage("%s", err)
+	case errors.Is(err, authbiz.ErrInvalidTenant):
+		return berrors.BadRequest("auth/invalid_tenant").WithMessage("%s", err)
+	case errors.Is(err, authbiz.ErrUsernameTaken):
+		return berrors.AlreadyExists("auth/username_taken").WithMessage("%s", err)
+	default:
+		return mapBizErr(err)
+	}
+}
+
+// mapTokenErr token 管理错误：503 存储不可用 / 400 入参校验。
+func mapTokenErr(err error) error {
+	switch {
+	case errors.Is(err, authbiz.ErrTokenStoreUnavailable):
+		return berrors.Unavailable("auth/token_mgmt_unavailable").WithMessage("%s", err)
+	case errors.Is(err, authbiz.ErrRegisterValidation):
+		return berrors.BadRequest("auth/invalid_token_request").WithMessage("%s", err)
+	default:
+		return mapBizErr(err)
+	}
 }

@@ -38,69 +38,106 @@ type LanguageService interface {
 
 // BindLanguage 把 go.bald.admin.dict.v1.LanguageService 的 REST 面挂到 r 上：路径/查询/body 按
 // google.api.http 注解绑定（web.BindProtoRequest），响应按 protojson 编码
-// （web.WriteProtoResponse，与 grpc-gateway 同形）。
-func BindLanguage(r gin.IRouter, svc LanguageService) {
+// （web.WriteProtoResponse，与 grpc-gateway 同形）。opts 透传给绑定与写出
+// 两侧——应用的 protojson 全仓约定（DiscardUnknown / UseProtoNames /
+// Content-Type）在注册点一次性注入，生成物不绑定应用侧选项。
+func BindLanguage(r gin.IRouter, svc LanguageService, opts ...web.ProtoJSONOption) {
 	r.GET("/v1/language", func(c *gin.Context) {
 		req := &dictv1.ListLanguagesRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.ListLanguages(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/v1/language/:id", func(c *gin.Context) {
 		req := &dictv1.GetLanguageRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetLanguage(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.POST("/v1/language", func(c *gin.Context) {
 		req := &dictv1.CreateLanguageRequest{}
-		if err := web.BindProtoRequest(c, req, "*", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.CreateLanguage(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, append(opts, web.WithStatusCode(201))...)
 	})
 	r.POST("/v1/language/batch", func(c *gin.Context) {
 		req := &dictv1.BatchCreateLanguagesRequest{}
-		if err := web.BindProtoRequest(c, req, "*", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.BatchCreateLanguages(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.PUT("/v1/language/:id", func(c *gin.Context) {
 		req := &dictv1.UpdateLanguageRequest{}
-		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.UpdateLanguage(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.DELETE("/v1/language/:id", func(c *gin.Context) {
 		req := &dictv1.DeleteLanguageRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.DeleteLanguage(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/v1/language/count", func(c *gin.Context) {
 		req := &dictv1.CountLanguagesRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.CountLanguages(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 }

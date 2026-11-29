@@ -12,7 +12,8 @@ import (
 // biz 节点读取 biz.login 且标记 ReloadReconcile（Q8 的消费侧），routes 节点
 // 仅在声明了 HTTP 面时投影并依赖 biz 节点。
 func TestDomain_DeclaresReconcileBizNode(t *testing.T) {
-	dom := Domain(Deps{})
+	Setup(Deps{})
+	dom := Domain
 
 	nodes, err := dom.Declare(context.Background(), appkit.PlanScope{Decl: &appkit.Decl{}})
 	if err != nil {

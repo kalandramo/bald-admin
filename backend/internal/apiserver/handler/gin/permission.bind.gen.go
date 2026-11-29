@@ -39,78 +39,120 @@ type PermissionService interface {
 
 // BindPermission 把 go.bald.admin.permission.v1.PermissionService 的 REST 面挂到 r 上：路径/查询/body 按
 // google.api.http 注解绑定（web.BindProtoRequest），响应按 protojson 编码
-// （web.WriteProtoResponse，与 grpc-gateway 同形）。
-func BindPermission(r gin.IRouter, svc PermissionService) {
+// （web.WriteProtoResponse，与 grpc-gateway 同形）。opts 透传给绑定与写出
+// 两侧——应用的 protojson 全仓约定（DiscardUnknown / UseProtoNames /
+// Content-Type）在注册点一次性注入，生成物不绑定应用侧选项。
+func BindPermission(r gin.IRouter, svc PermissionService, opts ...web.ProtoJSONOption) {
 	r.GET("/v1/permission/:id", func(c *gin.Context) {
 		req := &permissionv1.GetPermissionRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetPermission(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/v1/permission", func(c *gin.Context) {
 		req := &permissionv1.ListPermissionsRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.ListPermissions(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.POST("/v1/permission", func(c *gin.Context) {
 		req := &permissionv1.CreatePermissionRequest{}
-		if err := web.BindProtoRequest(c, req, "*", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.CreatePermission(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, append(opts, web.WithStatusCode(201))...)
 	})
 	r.PUT("/v1/permission/:id", func(c *gin.Context) {
 		req := &permissionv1.UpdatePermissionRequest{}
-		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.UpdatePermission(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.DELETE("/v1/permission/:id", func(c *gin.Context) {
 		req := &permissionv1.DeletePermissionRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.DeletePermission(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/v1/permission/policy", func(c *gin.Context) {
 		req := &permissionv1.ListRolePoliciesRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.ListRolePolicies(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.POST("/v1/permission/policy", func(c *gin.Context) {
 		req := &permissionv1.CreateRolePolicyRequest{}
-		if err := web.BindProtoRequest(c, req, "*", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.CreateRolePolicy(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, append(opts, web.WithStatusCode(201))...)
 	})
 	r.DELETE("/v1/permission/policy/:id", func(c *gin.Context) {
 		req := &permissionv1.DeleteRolePolicyRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.DeleteRolePolicy(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 }

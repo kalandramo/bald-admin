@@ -1,7 +1,9 @@
 // Package messaged 是 message 域的装配声明包。
 // 包定位、依赖取用约定与跨域规则见同目录 tenantd 的 domain.go 头注。
 //
-// 特殊点：无 proto 纯 gin 面（AppSpec 以 httpOnly 声明）。SSE 实时推送在 SSE server 构建点经装配回调 SetPublisher 注入——域经 Biz() 访问器被装配层迟到读取（见下方 wired 注释）。
+// REST 面由 gen domain 从 message.proto 注解派生（四个 service）；本包只负责
+// 装配声明与组级中间件挂载。SSE 实时推送在 SSE server 构建点经装配回调
+// SetPublisher 注入——域经 Biz() 访问器被装配层迟到读取（见下方 wired 注释）。
 package messaged
 
 import (
@@ -12,6 +14,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -52,14 +55,14 @@ var deps Deps
 func Setup(d Deps) { deps = d }
 
 // Domain 是 message 域的装配声明值（biz+routes 声明节点，通用拓扑见
-// domains.StandardDomain）：routes 委托 hgin.RegisterMessage——传输适配
-// 不搬家；无 gRPC 面，Services 不声明。
+// domains.StandardDomain）：routes 委托组级三件套 + 四个 hgin.Bind*（注解
+// 派生）；无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
 func buildDomain() appkit.Domain {
 	d := &deps
 	var biz *msgbiz.Biz
-	return domains.StandardDomain("message", "messaged",
+	dom := domains.StandardDomain("message", "messaged",
 		func(context.Context, *appkit.App) error {
 			ms, err := domains.RequireStore("messaged", "store", d.MessageStore())
 			if err != nil {
@@ -86,8 +89,14 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterMessage(e, d.Authn(), d.Authz(), biz)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindMessage(g, hgin.NewMessageService(biz), hgin.PBJSONOpts()...)
+			hgin.BindMessageCategory(g, hgin.NewMessageCategoryService(biz), hgin.PBJSONOpts()...)
+			hgin.BindInbox(g, hgin.NewInboxService(biz), hgin.PBJSONOpts()...)
+			hgin.BindRecipient(g, hgin.NewRecipientService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	dom.RouteTable = routes.Message
+	return dom
 }

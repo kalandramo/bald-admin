@@ -21,7 +21,7 @@ import "github.com/kalandramo/bald/pkg/appkit"
 // （路径变量写作 :name），Method 已归一化为大写。
 var Org = []appkit.Route{
 	{Method: "GET", Path: "/v1/org-units", RPC: "ListOrgUnits"},
-	{Method: "GET", Path: "/v1/org-units/:parent_id/children", RPC: "ListOrgUnitChildren"},
+	{Method: "GET", Path: "/v1/org-units/:code/children", RPC: "ListOrgUnitChildren"},
 	{Method: "GET", Path: "/v1/org-units/count", RPC: "CountOrgUnits"},
 	{Method: "GET", Path: "/v1/org-units/:code", RPC: "GetOrgUnit"},
 	{Method: "POST", Path: "/v1/org-units", RPC: "CreateOrgUnit"},

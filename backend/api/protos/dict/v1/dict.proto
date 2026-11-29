@@ -7,6 +7,7 @@ option go_package = "github.com/kalandramo/bald-admin/api/gen/go/dict/v1;dictv1"
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
+import "bald/rest/v1/annotations.proto";
 // DictTypeService 字典类型管理。
 //
 // 字典是租户级业务数据：查询自动经 store 层租户隔离，ListEntries 的
@@ -37,6 +38,7 @@ service DictTypeService {
       post: "/v1/dict_type"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateDictType 更新字典类型（空值字段不改；type_code 不可变）。
@@ -84,6 +86,7 @@ service DictEntryService {
       post: "/v1/dict_entry"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateDictEntry 更新字典项展示属性（type_code/value 业务键不可变）。

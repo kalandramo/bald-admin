@@ -40,10 +40,15 @@ func startIdentityREST(t *testing.T) string {
 	authBiz.SetAuthenticator(bootstrappkg.Authenticator)
 
 	e := gingonic.New()
-	// 域路径形态——共面挂载 + 逐域 Register*，
+	// 域路径形态——共面挂载 + 注解派生 Bind*（公开 verify 挂裸 e），
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterIdentity(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, identitybiz.New(repos.Credential, repos.LoginPolicy))
+	ib := identitybiz.New(repos.Credential, repos.LoginPolicy)
+	hgin.BindIdentityPublic(e, hgin.NewIdentityPublicService(ib), hgin.PBJSONOpts()...)
+	ig := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	hgin.BindCredential(ig, hgin.NewCredentialService(ib), hgin.PBJSONOpts()...)
+	hgin.BindLoginPolicy(ig, hgin.NewLoginPolicyService(ib), hgin.PBJSONOpts()...)
+	hgin.BindProfile(ig, hgin.NewProfileService(ib), hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -111,7 +116,7 @@ func TestWave1_6_VerifyCredential(t *testing.T) {
 	}
 
 	// 错误密码 → valid=false（仍 200，业务结果）。
-	code, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
+	_, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
 		map[string]any{"identity_type": "EMAIL", "identifier": ident, "password": "wrong"})
 	_ = json.Unmarshal(raw, &vr)
 	if vr.Valid {
@@ -119,7 +124,7 @@ func TestWave1_6_VerifyCredential(t *testing.T) {
 	}
 
 	// 不存在的凭证 → valid=false（不报错）。
-	code, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
+	_, raw = callRaw(t, base, "", http.MethodPost, "/v1/credentials/verify",
 		map[string]any{"identity_type": "EMAIL", "identifier": "nobody@x.com", "password": "x"})
 	_ = json.Unmarshal(raw, &vr)
 	if vr.Valid {

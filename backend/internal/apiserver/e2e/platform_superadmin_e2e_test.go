@@ -200,8 +200,8 @@ func TestPlatform_ResolverIsInjectedInProduction(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"return authmodel.IsPlatformUser",               // 装配层 getter（cmd/）返回生产判据
-		"biz.SetPlatformResolver(d.PlatformResolver())", // authd 域 Wire 注入产物
+		"return authmodel.IsPlatformUser",                  // 装配层 getter（cmd/）返回生产判据
+		"biz.SetPlatformResolver(deps.PlatformResolver())", // authd 域 Wire 注入产物
 	} {
 		if !strings.Contains(src.String(), want) {
 			t.Fatalf("生产判据注入链路断裂：源码缺少 %q\n"+

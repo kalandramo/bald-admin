@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "bald/store/v1/store.proto";
 import "buf/validate/validate.proto";
 
+import "bald/rest/v1/annotations.proto";
 // OrgUnitService 组织单元管理（7 个 rpc：List/Count/Get/Create/Update/Delete/BatchCreate）。
 //
 // 设计约定（与 dict/menu/tenant 一致）：
@@ -43,7 +44,7 @@ service OrgUnitService {
   //   REST: GET /v1/org-units/{parent_id}/children
   rpc ListOrgUnitChildren(ListOrgUnitChildrenRequest) returns (ListOrgUnitChildrenResponse) {
     option (google.api.http) = {
-      get: "/v1/org-units/{parent_id}/children"
+      get: "/v1/org-units/{code}/children"
     };
   }
 
@@ -72,6 +73,7 @@ service OrgUnitService {
       post: "/v1/org-units"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdateOrgUnit 更新组织单元（非空字段即更新；code 不可变）。
@@ -159,7 +161,10 @@ message ListOrgUnitsResponse {
 }
 
 message ListOrgUnitChildrenRequest {
-  string parent_id = 1; // 父节点 **code**（必填；空 → 400）
+  // 字段名用 code 而非 parent_id：gin 路由树要求同一位置的通配名唯一
+  // （/v1/org-units/{code} 与 /v1/org-units/{parent_id}/children 会 panic
+  // 「conflicts with existing wildcard」）——且该字段语义就是父节点 code。
+  string code = 1; // 父节点 **code**（必填；空 → 400）
   // 分页参数（作用于该父节点下的直接子节点）。
   .bald.store.v1.PagingRequest paging = 2;
 }

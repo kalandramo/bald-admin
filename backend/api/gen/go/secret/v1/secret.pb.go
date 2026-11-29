@@ -66,11 +66,16 @@ func (x *GetSecretRequest) GetId() string {
 	return ""
 }
 
+// GetSecretResponse 的 name/tenant_id（v2 新增）来自手写时代 REST 面（model
+// JSON）的既有字段——加性演化：线兼容（原字段号不动），REST 迁移到注解驱动
+// 绑定后前端拿到超集形状（多 viewer 一键，审计语义）；gRPC 面同步补填。
 type GetSecretResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	Viewer        string                 `protobuf:"bytes,3,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`                         // 机密名（biz model 既有字段）
+	TenantId      string                 `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"` // 归属租户（biz model 既有字段）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -122,6 +127,20 @@ func (x *GetSecretResponse) GetContent() string {
 func (x *GetSecretResponse) GetViewer() string {
 	if x != nil {
 		return x.Viewer
+	}
+	return ""
+}
+
+func (x *GetSecretResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GetSecretResponse) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
 	}
 	return ""
 }
@@ -220,18 +239,20 @@ const file_secret_v1_secret_proto_rawDesc = "" +
 	"\n" +
 	"\x16secret/v1/secret.proto\x12\x10go.bald.admin.v1\x1a\x1cgoogle/api/annotations.proto\"\"\n" +
 	"\x10GetSecretRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"U\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x86\x01\n" +
 	"\x11GetSecretResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x16\n" +
-	"\x06viewer\x18\x03 \x01(\tR\x06viewer\"%\n" +
+	"\x06viewer\x18\x03 \x01(\tR\x06viewer\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1b\n" +
+	"\ttenant_id\x18\x05 \x01(\tR\btenantId\"%\n" +
 	"\x13DeleteSecretRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"0\n" +
 	"\x14DeleteSecretResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xf8\x01\n" +
-	"\rSecretService\x12n\n" +
-	"\tGetSecret\x12\".go.bald.admin.v1.GetSecretRequest\x1a#.go.bald.admin.v1.GetSecretResponse\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/secrets/{id}\x12w\n" +
-	"\fDeleteSecret\x12%.go.bald.admin.v1.DeleteSecretRequest\x1a&.go.bald.admin.v1.DeleteSecretResponse\"\x18\x82\xd3\xe4\x93\x02\x12*\x10/v1/secrets/{id}B\xc5\x01\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xf6\x01\n" +
+	"\rSecretService\x12m\n" +
+	"\tGetSecret\x12\".go.bald.admin.v1.GetSecretRequest\x1a#.go.bald.admin.v1.GetSecretResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/secret/{id}\x12v\n" +
+	"\fDeleteSecret\x12%.go.bald.admin.v1.DeleteSecretRequest\x1a&.go.bald.admin.v1.DeleteSecretResponse\"\x17\x82\xd3\xe4\x93\x02\x11*\x0f/v1/secret/{id}B\xc5\x01\n" +
 	"\x14com.go.bald.admin.v1B\vSecretProtoP\x01Z=github.com/kalandramo/bald-admin/api/gen/go/secret/v1;adminv1\xa2\x02\x03GBA\xaa\x02\x10Go.Bald.Admin.V1\xca\x02\x10Go\\Bald\\Admin\\V1\xe2\x02\x1cGo\\Bald\\Admin\\V1\\GPBMetadata\xea\x02\x13Go::Bald::Admin::V1b\x06proto3"
 
 var (

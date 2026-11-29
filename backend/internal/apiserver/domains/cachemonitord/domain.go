@@ -19,6 +19,7 @@ import (
 	cmbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/cachemonitor"
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -51,7 +52,7 @@ var Domain = buildDomain()
 func buildDomain() appkit.Domain {
 	d := &deps // 指针：闭包在 Setup 之后读到注入值（getter 迟到取用）
 	var biz *cmbiz.Biz
-	return domains.StandardDomain("cachemonitor", "cachemonitord",
+	dom := domains.StandardDomain("cachemonitor", "cachemonitord",
 		func(context.Context, *appkit.App) error {
 			biz = cmbiz.New(d.RDB())
 			return nil
@@ -61,8 +62,12 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterRedisCacheMonitor(e, d.Authn(), d.Authz(), biz)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			hgin.BindRedisCacheMonitor(g, hgin.NewCacheMonitorService(biz), hgin.PBJSONOpts()...)
 			return nil
 		},
 	)
+	// 路由清单引用生成物（与 Bind* 同源于注解）：--plan/doctor 可见。
+	dom.RouteTable = routes.Cachemonitor
+	return dom
 }

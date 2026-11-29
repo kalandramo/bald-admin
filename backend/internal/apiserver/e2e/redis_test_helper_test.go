@@ -58,6 +58,8 @@ func redisTestPassword() string {
 // 形如 `redis://:password@host:port`；无密码时 `redis://host:port`。
 // broker 的 DialURL 要求 scheme，而 goredis 的 Options.Addr 要求裸地址——
 // 两者需求不同，故分两个函数。
+//
+//nolint:unused // broker 场景 e2e 预留；当前用例走 goredis.Options（redisTestOptions），故暂无调用。
 func redisTestURL() string {
 	addr := redisTestAddr()
 	pw := redisTestPassword()

@@ -12,7 +12,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -25,7 +24,6 @@ import (
 	"github.com/kalandramo/bald/pkg/contextx"
 	"github.com/kalandramo/bald/pkg/store"
 	goredis "github.com/redis/go-redis/v9"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -36,6 +34,8 @@ import (
 
 	"github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file/filestore"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	"github.com/kalandramo/bald-admin/internal/bootstrap/repo"
+	"github.com/kalandramo/bald-admin/internal/bootstrap/seeddata"
 	"github.com/kalandramo/bald-admin/internal/security/audit/sqlaudit"
 	appauthz "github.com/kalandramo/bald-admin/internal/security/authz"
 	casbinauthz "github.com/kalandramo/bald-admin/internal/security/casbin"
@@ -75,6 +75,32 @@ var grpcObjectAliases = map[string]string{
 	"dictentry":         "dict_entry",
 	"adminportal":       "admin_portal",
 	"rediscachemonitor": "redis-cache-monitor",
+	// B 类批次 1：proto 已存在但未挂 gRPC，提前入表防「将来注册即 403」（同
+	// adminportal / rediscachemonitor 先例）。与 gen domain 产出的
+	// authz.ObjectAliases 逐字对齐。
+	"permissiongroup":     "permission-groups",
+	"policyevaluationlog": "policy-evaluation-logs",
+	// B 类批次 2：plan/task 三件套 + 任务域。
+	"plan":       "plans",
+	"planmodule": "plan-modules",
+	"planquota":  "plan-quotas",
+	"task":       "tasks",
+	// B 类批次 3：identity 四件套 + mfa（公开 service 虽不挂 authz，仍先入表
+	// 防「将来注册 gRPC 即 403」；与 gen domain 产出的 alias 表逐字对齐）。
+	"credential":     "credentials",
+	"identitypublic": "credentials",
+	"loginpolicy":    "login-policies",
+	"mfapublic":      "mfa",
+	// B 类批次 4：message 四件套 + auth 三 service。
+	"message":         "messages",
+	"messagecategory": "message-categories",
+	"recipient":       "recipients",
+	"authlogout":      "auth",
+	"authtoken":       "auth",
+	// authpublic 的 gen alias 指向 "login"（按首条路由 /v1/login 推导），但
+	// 策略世界无 login object：公开服务不挂 authz，映射仅为将来 gRPC 预留，
+	// 这里显式指向 auth（策略中存在的 object），避免埋空闸门。
+	"authpublic": "auth",
 }
 
 // 注：装配层直接持有 Authenticator / Authorizer / Signer 的真实实例——
@@ -192,56 +218,9 @@ func Configure(cfg *bootstrapv1.BootstrapConfig, fileBucket string) {
 	FileBucket = fileBucket
 }
 
-// Repositories 聚合 InitBridges 建立的业务仓储（，建议二）。
-//
-// 为什么不再用 26 个包级变量：包级 var 让「装配根」与「biz」都反向读取本包的
-// 全局态——装配时机一变（构造期 vs 运行期）就产生「读到 nil」的时序耦合，测试
-// 也无法并行（共享全局）。聚合为显式返回值后，仓储的所有权一望而知：
-// InitBridges 建立 → 装配根持有 → 构造期注入 biz。
-//
-// 字段命名去 Store 后缀（repos.User 而非 repos.UserStore）——调用点已有变量名
-// 表达类型语境，避免 stutter。
-type Repositories struct {
-	User       *store.Store[authmodel.User]
-	Role       *store.Store[authmodel.Role]
-	Secret     *store.Store[authmodel.Secret]
-	Tenant     *store.Store[authmodel.Tenant]
-	Menu       *store.Store[authmodel.Menu]       // 菜单树
-	Permission *store.Store[authmodel.Permission] // 权限点注册表
-	RolePolicy *store.Store[authmodel.RolePolicy] // casbin p 行数据化（策略装载真源）
-	DictType   *store.Store[authmodel.DictType]
-	DictEntry  *store.Store[authmodel.DictEntry]
-	// 语言仓储（；平台级数据，无租户维度）。
-	Language *store.Store[authmodel.Language]
-	// 文件元数据仓储（MinIO 对象经 MinioStorage 桥接，元数据落本库）。
-	File *store.Store[authmodel.File]
-	// 审计日志仓储（查询面；写路径经 security/audit.StoreAuditor 落库，
-	// 同表双通道：写走审计后端、读走本仓储）。
-	Audit *store.Store[authmodel.AuditRecord]
-	// 用户 MFA 因子仓储。
-	MFAFactor *store.Store[authmodel.UserMFAFactor]
-	// 用户凭证仓储。
-	Credential *store.Store[authmodel.UserCredential]
-	// 登录策略仓储。
-	LoginPolicy *store.Store[authmodel.LoginPolicy]
-	// 组织单元仓储（，树形）。
-	OrgUnit *store.Store[authmodel.OrgUnit]
-	// 职位仓储。
-	Position *store.Store[authmodel.Position]
-	// 任务定义仓储。
-	Task *store.Store[authmodel.Task]
-	// 套餐三件套。
-	Plan       *store.Store[authmodel.Plan]
-	PlanModule *store.Store[authmodel.PlanModule]
-	PlanQuota  *store.Store[authmodel.PlanQuota]
-	// 权限组与策略评估日志。
-	PermGroup     *store.Store[authmodel.PermissionGroup]
-	PolicyEvalLog *store.Store[authmodel.PolicyEvaluationLog]
-	// 站内消息三表。
-	Message         *store.Store[authmodel.InternalMessage]
-	MessageCategory *store.Store[authmodel.InternalMessageCategory]
-	Recipient       *store.Store[authmodel.InternalMessageRecipient]
-}
+// Repositories 是本应用仓储聚合的类型别名（S4 拆分：定义与构造见
+// internal/bootstrap/repo；别名保持 bootstrap.Repositories 的全部既有用法）。
+type Repositories = repo.Repositories
 
 // lastRepos 保存首次 InitBridges 建立的仓储聚合，供**幂等重入**返回同一实例。
 //
@@ -355,67 +334,11 @@ func InitBridges(ctx context.Context) (*Repositories, error) {
 		}
 	}
 
-	// （建议二）：仓储聚合为**显式返回值**，不再写入包级变量。
-	repos := &Repositories{
-		User:       store.NewStore[authmodel.User](baldgorm.NewGormProvider(db, func(u *authmodel.User) string { return u.ID })),
-		Role:       store.NewStore[authmodel.Role](baldgorm.NewGormProvider(db, func(r *authmodel.Role) string { return r.ID }), store.WithPlatformLevel[authmodel.Role]()),
-		Secret:     store.NewStore[authmodel.Secret](baldgorm.NewGormProvider(db, func(s *authmodel.Secret) string { return s.ID })),
-		Tenant:     store.NewStore[authmodel.Tenant](baldgorm.NewGormProvider(db, func(t *authmodel.Tenant) string { return t.ID }), store.WithPlatformLevel[authmodel.Tenant]()),
-		Menu:       store.NewStore[authmodel.Menu](baldgorm.NewGormProvider(db, func(m *authmodel.Menu) string { return m.ID }), store.WithPlatformLevel[authmodel.Menu]()),
-		Permission: store.NewStore[authmodel.Permission](baldgorm.NewGormProvider(db, func(p *authmodel.Permission) string { return p.ID }), store.WithPlatformLevel[authmodel.Permission]()),
-		RolePolicy: store.NewStore[authmodel.RolePolicy](baldgorm.NewGormProvider(db,
-			func(p *authmodel.RolePolicy) string { return p.ID }), store.WithPlatformLevel[authmodel.RolePolicy]()),
-		DictType:  store.NewStore[authmodel.DictType](baldgorm.NewGormProvider(db, func(t *authmodel.DictType) string { return t.ID })),
-		DictEntry: store.NewStore[authmodel.DictEntry](baldgorm.NewGormProvider(db, func(e *authmodel.DictEntry) string { return e.ID })),
-		Language:  store.NewStore[authmodel.Language](baldgorm.NewGormProvider(db, func(l *authmodel.Language) string { return l.ID }), store.WithPlatformLevel[authmodel.Language]()),
-		File:      store.NewStore[authmodel.File](baldgorm.NewGormProvider(db, func(f *authmodel.File) string { return f.ID })),
-		// 审计查询仓储（自增主键）。分页走
-		// ListWithPaging，页大小经 WithPageSize/WithMaxPageSize 配置——
-		// 保持原 auditlog 业务常量 50/200（审计记录量大，防大结果集拖垮查询；
-		// 框架默认 10/100 会让每页从 50 掉到 10，是行为回退）。
-		// 注意：租户隔离由 translate→mergeTenant 自动注入（本域原为跨租户全量，
-		// 现为仅本租户可见，见 biz/v1/auditlog 包注释）。
-		Audit: store.NewStore[authmodel.AuditRecord](baldgorm.NewGormProvider(db, func(r *authmodel.AuditRecord) string {
-			return strconv.FormatUint(uint64(r.ID), 10)
-		}), store.WithPageSize[authmodel.AuditRecord](50), store.WithMaxPageSize[authmodel.AuditRecord](200)),
-		// MFA 因子仓储（业务键主键，同 RolePolicy 范式）。
-		MFAFactor: store.NewStore[authmodel.UserMFAFactor](baldgorm.NewGormProvider(db,
-			func(f *authmodel.UserMFAFactor) string { return f.ID })),
-		// 凭证 + 登录策略仓储（业务键主键）。
-		Credential: store.NewStore[authmodel.UserCredential](baldgorm.NewGormProvider(db,
-			func(c *authmodel.UserCredential) string { return c.ID })),
-		LoginPolicy: store.NewStore[authmodel.LoginPolicy](baldgorm.NewGormProvider(db,
-			func(p *authmodel.LoginPolicy) string { return p.ID })),
-		// 组织单元（树）+ 职位仓储。
-		OrgUnit: store.NewStore[authmodel.OrgUnit](baldgorm.NewGormProvider(db,
-			func(o *authmodel.OrgUnit) string { return o.ID })),
-		Position: store.NewStore[authmodel.Position](baldgorm.NewGormProvider(db,
-			func(p *authmodel.Position) string { return p.ID })),
-		// 任务定义仓储。
-		Task: store.NewStore[authmodel.Task](baldgorm.NewGormProvider(db,
-			func(t *authmodel.Task) string { return t.ID })),
-		// 站内消息三表。
-		Message: store.NewStore[authmodel.InternalMessage](baldgorm.NewGormProvider(db,
-			func(m *authmodel.InternalMessage) string { return m.ID })),
-		MessageCategory: store.NewStore[authmodel.InternalMessageCategory](baldgorm.NewGormProvider(db,
-			func(c *authmodel.InternalMessageCategory) string { return c.ID })),
-		Recipient: store.NewStore[authmodel.InternalMessageRecipient](baldgorm.NewGormProvider(db,
-			func(r *authmodel.InternalMessageRecipient) string { return r.ID })),
-		// 权限组 + 策略评估日志。
-		PermGroup: store.NewStore[authmodel.PermissionGroup](baldgorm.NewGormProvider(db,
-			func(g *authmodel.PermissionGroup) string { return g.ID })),
-		PolicyEvalLog: store.NewStore[authmodel.PolicyEvaluationLog](baldgorm.NewGormProvider(db,
-			func(l *authmodel.PolicyEvaluationLog) string { return l.ID })),
-		// 套餐三件套。
-		Plan: store.NewStore[authmodel.Plan](baldgorm.NewGormProvider(db,
-			func(p *authmodel.Plan) string { return p.ID })),
-		PlanModule: store.NewStore[authmodel.PlanModule](baldgorm.NewGormProvider(db,
-			func(m *authmodel.PlanModule) string { return m.ID })),
-		PlanQuota: store.NewStore[authmodel.PlanQuota](baldgorm.NewGormProvider(db,
-			func(q *authmodel.PlanQuota) string { return q.ID })),
-	}
+	// （建议二）：仓储聚合为**显式返回值**，不再写入包级变量；
+	// 定义与构造 S4 拆至 internal/bootstrap/repo（行为不变）。
+	repos := repo.New(db)
 	lastRepos = repos
-	if err := seed(ctx, repos); err != nil {
+	if err := seeddata.Bootstrap(ctx, repos); err != nil {
 		return nil, err
 	}
 
@@ -468,376 +391,6 @@ func InitBridges(ctx context.Context) (*Repositories, error) {
 	log.Info(ctx, "bridges initialized",
 		"authenticator", "bald-authn-jwt", "authorizer", "casbin", "store", "bald-store-gorm")
 	return repos, nil
-}
-
-// seed 写入 MVP 初始用户与角色（生产应走迁移脚本/初始化任务）。
-func seed(ctx context.Context, repos *Repositories) error {
-	// 租户种子：platform（平台租户）、t-default/t-other，
-	// 与存量 users/secrets 的租户维度对齐。
-	tenants := []*authmodel.Tenant{
-		{ID: "platform", Name: "平台租户", Status: "ON", Remark: "平台管理上下文"},
-		{ID: "t-default", Name: "默认租户", Status: "ON"},
-		{ID: "t-other", Name: "第二租户", Status: "ON", Remark: "多租户隔离验证用"},
-	}
-	for _, t := range tenants {
-		if err := repos.Tenant.Create(ctx, t); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	roles := []*authmodel.Role{
-		{ID: "admin", Perms: "secret:get,secret:delete,auth:get,SecretService.GetSecret:call,SecretService.DeleteSecret:call,UserService.ListUsers:call,AuthService.WhoAmI:call"},
-		{ID: "viewer", Perms: "secret:get,auth:get,SecretService.GetSecret:call,UserService.ListUsers:call"},
-		// superadmin 是**平台级身份标记**，刻意不给 Perms——它只回答「是否按
-		// 租户切分数据」（见 authmodel.RoleSuperAdmin 的语义边界），
-		// 不参与 casbin 授权。给它权限需另外加 RolePolicy 行（当前刻意不加，
-		// 保持「平台身份」与「权限等级」两个维度正交）。
-		{ID: authmodel.RoleSuperAdmin, Perms: ""},
-	}
-	for _, r := range roles {
-		if err := repos.Role.Create(ctx, r); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 密码以 bcrypt 哈希写入（不再明文存储）。
-	adminHash, err := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	aliceHash, err := bcrypt.GenerateFromPassword([]byte("alice123"), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	users := []*authmodel.User{
-		// u-admin 带 superadmin 角色 → 签发 Platform=true 的令牌（跨租户视图）。
-		// **admin 保持在首位**：RolesList()[0] 被 store_login_e2e_test 断言为
-		// "admin"（见该测试 :64），追加角色不得改变首位。
-		{ID: "u-admin", Username: "admin", PasswordHash: string(adminHash), TenantID: "t-default", Roles: "admin," + authmodel.RoleSuperAdmin},
-		{ID: "u-alice", Username: "alice", PasswordHash: string(aliceHash), TenantID: "t-default", Roles: "viewer"},
-		// 第二租户用户：无 secret 权限，用于验证多租户隔离（越权跨租户检索被拦）。
-		{ID: "u-bob", Username: "bob", PasswordHash: string(aliceHash), TenantID: "t-other", Roles: "viewer"},
-	}
-	for _, u := range users {
-		if err := repos.User.Create(ctx, u); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 受限资源：跨租户落 1 条 t-default + 1 条 t-other，验证真实 DAL 与多租户隔离。
-	secrets := []*authmodel.Secret{
-		{ID: "s-db-pwd", Name: "数据库口令", Content: "rds-t-default-9f3a2c", TenantID: "t-default"},
-		{ID: "s-api-key", Name: "开放平台密钥", Content: "ak-t-default-77be10", TenantID: "t-default"},
-		{ID: "s-other-pwd", Name: "他租户口令", Content: "rds-t-other-1d4e8f", TenantID: "t-other"},
-	}
-	for _, s := range secrets {
-		if err := repos.Secret.Create(ctx, s); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 菜单种子（2 目录 + 6 页面 + 1 按钮）：树形 ParentID 显式编死，
-	// Order 控制展示顺序。
-	menus := []*authmodel.Menu{
-		{ID: "menu-dashboard", Type: "CATALOG", Name: "Dashboard", Path: "/dashboard", Title: "仪表盘", Icon: "lucide:layout-dashboard", Order: -1},
-		{ID: "menu-dashboard-overview", ParentID: "menu-dashboard", Type: "MENU", Name: "Overview", Path: "/dashboard/overview", Title: "总览", Order: 1},
-		{ID: "menu-system", Type: "CATALOG", Name: "System", Path: "/system", Title: "系统管理", Icon: "lucide:settings", Order: 2000},
-		{ID: "menu-tenant", ParentID: "menu-system", Type: "MENU", Name: "Tenant", Path: "/tenant", Title: "租户管理", Order: 1},
-		{ID: "menu-user", ParentID: "menu-system", Type: "MENU", Name: "User", Path: "/user", Title: "用户管理", Order: 2},
-		{ID: "menu-menu", ParentID: "menu-system", Type: "MENU", Name: "Menu", Path: "/menu", Title: "菜单管理", Order: 3},
-		{ID: "menu-permission", ParentID: "menu-system", Type: "MENU", Name: "Permission", Path: "/permission", Title: "权限管理", Order: 4},
-		{ID: "menu-secret", ParentID: "menu-system", Type: "MENU", Name: "Secret", Path: "/secret", Title: "机密管理", Order: 5},
-		{ID: "menu-dict", ParentID: "menu-system", Type: "MENU", Name: "Dict", Path: "/dict", Title: "字典管理", Order: 6},
-		{ID: "menu-file", ParentID: "menu-system", Type: "MENU", Name: "File", Path: "/file", Title: "文件管理", Order: 7},
-		{ID: "menu-audit", ParentID: "menu-system", Type: "MENU", Name: "Audit", Path: "/audit", Title: "审计日志", Order: 8},
-		{ID: "menu-secret-delete", ParentID: "menu-secret", Type: "BUTTON", Name: "DeleteSecret", Path: "secret:delete", Title: "删除机密", Order: 1},
-	}
-	for _, m := range menus {
-		if err := repos.Menu.Create(ctx, m); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 权限点种子（注册表 + 菜单可见性关联；未注册的权限码仍可被 Role.Perms
-	// 引用——本表是元数据，非授权判定依据）。
-	perms := []*authmodel.Permission{
-		{ID: "auth:get", Name: "访问认证接口"},
-		{ID: "secret:list", Name: "列出机密", MenuIDs: "menu-secret"},
-		{ID: "secret:delete", Name: "删除机密", MenuIDs: "menu-secret-delete"},
-		{ID: "tenant:list", Name: "列出租户", MenuIDs: "menu-tenant"},
-		{ID: "user:list", Name: "列出用户", MenuIDs: "menu-user"},
-		{ID: "menu:list", Name: "列出菜单", MenuIDs: "menu-menu"},
-		{ID: "permission:list", Name: "列出权限", MenuIDs: "menu-permission"},
-		{ID: "dict_type:list", Name: "列出字典类型", MenuIDs: "menu-dict"},
-		{ID: "dict_entry:list", Name: "列出字典项", MenuIDs: "menu-dict"},
-		{ID: "file:list", Name: "列出文件", MenuIDs: "menu-file"},
-		{ID: "audit:list", Name: "查询审计日志", MenuIDs: "menu-audit"},
-	}
-	for _, p := range perms {
-		if err := repos.Permission.Create(ctx, p); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 字典种子（3 组类型 + 8 条条目）。字典是租户级业务数据，种子归属 t-default
-	// ——租户字段由实体显式携带（启动 ctx 无租户 claims，injectWriteTenant 跳过
-	// 注入，与 Secret 种子同构）。
-	dictTypes := []*authmodel.DictType{
-		{ID: "gender", TenantID: "t-default", TypeName: "性别", SortOrder: 1},
-		{ID: "status", TenantID: "t-default", TypeName: "状态", SortOrder: 2},
-		{ID: "yes_no", TenantID: "t-default", TypeName: "是否", SortOrder: 3},
-	}
-	for _, t := range dictTypes {
-		if err := repos.DictType.Create(ctx, t); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	num1, num2, num3 := int32(1), int32(2), int32(3)
-	dictEntries := []*authmodel.DictEntry{
-		{ID: "gender:male", TenantID: "t-default", TypeCode: "gender", Value: "male", Label: "男", SortOrder: 1},
-		{ID: "gender:female", TenantID: "t-default", TypeCode: "gender", Value: "female", Label: "女", SortOrder: 2},
-		{ID: "gender:unknown", TenantID: "t-default", TypeCode: "gender", Value: "unknown", Label: "未知", Numeric: &num3, SortOrder: 3},
-		{ID: "status:on", TenantID: "t-default", TypeCode: "status", Value: "on", Label: "启用", Numeric: &num1, SortOrder: 1},
-		{ID: "status:off", TenantID: "t-default", TypeCode: "status", Value: "off", Label: "禁用", Numeric: &num2, SortOrder: 2},
-		{ID: "status:frozen", TenantID: "t-default", TypeCode: "status", Value: "frozen", Label: "冻结", Numeric: &num3, SortOrder: 3},
-		{ID: "yes_no:y", TenantID: "t-default", TypeCode: "yes_no", Value: "y", Label: "是", Numeric: &num1, SortOrder: 1},
-		{ID: "yes_no:n", TenantID: "t-default", TypeCode: "yes_no", Value: "n", Label: "否", Numeric: &num2, SortOrder: 2},
-	}
-	for _, e := range dictEntries {
-		if err := repos.DictEntry.Create(ctx, e); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 语言种子：7 条（zh-CN 为默认；sort_order 0/1/100——zh-CN 最小在前）。
-	languages := []*authmodel.Language{
-		{ID: "zh-CN", LanguageName: "中文（简体）", NativeName: "简体中文", IsDefault: true, IsEnabled: true, SortOrder: 0},
-		{ID: "en-US", LanguageName: "英语", NativeName: "English", IsEnabled: true, SortOrder: 1},
-		{ID: "zh-TW", LanguageName: "中文（繁体）", NativeName: "繁體中文", IsEnabled: true, SortOrder: 100},
-		{ID: "ja-JP", LanguageName: "日语", NativeName: "日本語", IsEnabled: true, SortOrder: 100},
-		{ID: "ko-KR", LanguageName: "韩语", NativeName: "한국어", IsEnabled: true, SortOrder: 100},
-		{ID: "es-ES", LanguageName: "西班牙语", NativeName: "Español", IsEnabled: true, SortOrder: 100},
-		{ID: "fr-FR", LanguageName: "法语", NativeName: "Français", IsEnabled: true, SortOrder: 100},
-	}
-	for _, l := range languages {
-		if err := repos.Language.Create(ctx, l); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	// 角色策略种子（casbin p 行数据化）：各角色授权规则
-	// + menu/permission 管理域（仅 admin 写，viewer 只读）。
-	// RolePolicy 自增主键无业务唯一键，防重复种子用「非空即跳过」。
-	return seedPolicies(ctx, repos)
-}
-
-// seedPolicies 种子化 casbin p 行（角色策略）。
-// g 行（subject→角色）不落表，装载时从 User.Roles 生成。
-// 主键 role:object:action 冲突即重复策略，防重与其他种子同构（ErrConflict 容忍）。
-func seedPolicies(ctx context.Context, repos *Repositories) error {
-	policies := []authmodel.RolePolicy{
-		// admin：机密/认证/管理面。
-		{Role: "admin", Object: "secret", Action: "get"},
-		{Role: "admin", Object: "secret", Action: "delete"},
-		{Role: "admin", Object: "secret", Action: "list"},
-		{Role: "admin", Object: "auth", Action: "get"},
-		// token 管理（GetAccessTokens/BlockToken/UnblockToken/RevokeTokenById）
-		// 是**写操作**（POST）——授权归一化把 POST 映射为 "post"（DefaultHTTPAction），
-		// 故需 {auth, post}（仅 {auth, get} 会 403）。
-		{Role: "admin", Object: "auth", Action: "post"},
-		// MFA 域。
-		// **admin 与 viewer 都需 {mfa, get/post}**——MFA 是用户对**自己账号**的
-		// 安全设置，任何登录用户都应能绑定/解绑自己的因子（MFA 管理面
-		// 从 auth.FromContext 取 operator，强制只能操作本人）。
-		// 越权面（操作**他人**因子）由 biz 层的归属校验兜底，不靠权限点区分。
-		{Role: "admin", Object: "mfa", Action: "get"},
-		{Role: "admin", Object: "mfa", Action: "post"},
-		{Role: "viewer", Object: "mfa", Action: "get"},
-		{Role: "viewer", Object: "mfa", Action: "post"},
-		// 凭证与登录策略——**安全敏感，仅 admin**。
-		// viewer 不得读写凭证/策略（凭证明文操作、策略配错会锁全员）。
-		{Role: "admin", Object: "credentials", Action: "get"},
-		{Role: "admin", Object: "credentials", Action: "post"},
-		{Role: "admin", Object: "credentials", Action: "delete"},
-		{Role: "admin", Object: "credentials", Action: "put"},
-		{Role: "admin", Object: "login-policies", Action: "get"},
-		{Role: "admin", Object: "login-policies", Action: "post"},
-		{Role: "admin", Object: "login-policies", Action: "delete"},
-		{Role: "admin", Object: "login-policies", Action: "put"},
-		{Role: "admin", Object: "profile", Action: "get"},
-		{Role: "admin", Object: "profile", Action: "post"},
-		// viewer 只能操作自己的凭证（改密码），不能读他人。
-		{Role: "viewer", Object: "credentials", Action: "post"},
-		// 组织架构（org_unit / position）。
-		// admin 全权；viewer 只读（组织架构是全员可见的公共组织信息）。
-		// 动作**六元组**（对齐 dict 域先例，见下方 dict_type/dict_entry）：REST 归一化
-		// 为 HTTP 动词小写（DefaultHTTPAction → get/post/put/delete），gRPC 归一化为
-		// get/list/write（DefaultGRPCAction：Create/Update/BatchCreate→write，List→list）。
-		// REST 只需 get/post/put/delete；gRPC 面另需 list/write，否则
-		// ListOrgUnits(→list) 与 CreateOrgUnit(→write) 会因无策略行而 403。
-		{Role: "admin", Object: "org-units", Action: "get"},
-		{Role: "admin", Object: "org-units", Action: "post"},
-		{Role: "admin", Object: "org-units", Action: "put"},
-		{Role: "admin", Object: "org-units", Action: "delete"},
-		{Role: "admin", Object: "org-units", Action: "list"},
-		{Role: "admin", Object: "org-units", Action: "write"},
-		{Role: "admin", Object: "positions", Action: "get"},
-		{Role: "admin", Object: "positions", Action: "post"},
-		{Role: "admin", Object: "positions", Action: "put"},
-		{Role: "admin", Object: "positions", Action: "delete"},
-		{Role: "admin", Object: "positions", Action: "list"},
-		{Role: "admin", Object: "positions", Action: "write"},
-		{Role: "viewer", Object: "org-units", Action: "get"},
-		{Role: "viewer", Object: "org-units", Action: "list"},
-		{Role: "viewer", Object: "positions", Action: "get"},
-		{Role: "viewer", Object: "positions", Action: "list"},
-		// 任务调度——**仅 admin**（启停任务影响后台作业，属运维面）。
-		{Role: "admin", Object: "tasks", Action: "get"},
-		{Role: "admin", Object: "tasks", Action: "post"},
-		{Role: "admin", Object: "tasks", Action: "put"},
-		{Role: "admin", Object: "tasks", Action: "delete"},
-		// 站内消息。
-		// 管理面（消息/分类 CRUD、发送、撤销）→ 仅 admin；
-		// **收件箱 → 任何登录用户**（操作自己的收件箱）。
-		{Role: "admin", Object: "messages", Action: "get"},
-		{Role: "admin", Object: "messages", Action: "post"},
-		{Role: "admin", Object: "messages", Action: "put"},
-		{Role: "admin", Object: "messages", Action: "delete"},
-		{Role: "admin", Object: "message-categories", Action: "get"},
-		{Role: "admin", Object: "message-categories", Action: "post"},
-		{Role: "admin", Object: "message-categories", Action: "put"},
-		{Role: "admin", Object: "message-categories", Action: "delete"},
-		{Role: "viewer", Object: "inbox", Action: "get"},
-		{Role: "viewer", Object: "inbox", Action: "post"},
-		{Role: "viewer", Object: "inbox", Action: "delete"},
-		{Role: "admin", Object: "inbox", Action: "get"},
-		{Role: "admin", Object: "inbox", Action: "post"},
-		{Role: "admin", Object: "inbox", Action: "delete"},
-		{Role: "admin", Object: "recipients", Action: "get"},
-		{Role: "admin", Object: "recipients", Action: "post"},
-		// dashboard 只读聚合（仅 admin——分析页是管理面功能）。
-		{Role: "admin", Object: "dashboard", Action: "get"},
-		// 权限组 + 策略评估日志（仅 admin——权限配置是管理面功能）。
-		{Role: "admin", Object: "permission-groups", Action: "get"},
-		{Role: "admin", Object: "permission-groups", Action: "post"},
-		{Role: "admin", Object: "permission-groups", Action: "put"},
-		{Role: "admin", Object: "permission-groups", Action: "delete"},
-		{Role: "admin", Object: "policy-evaluation-logs", Action: "get"},
-		// 套餐三件套（仅 admin）。
-		{Role: "admin", Object: "plans", Action: "get"},
-		{Role: "admin", Object: "plans", Action: "post"},
-		{Role: "admin", Object: "plans", Action: "put"},
-		{Role: "admin", Object: "plans", Action: "delete"},
-		{Role: "admin", Object: "plan-modules", Action: "get"},
-		{Role: "admin", Object: "plan-modules", Action: "post"},
-		{Role: "admin", Object: "plan-modules", Action: "put"},
-		{Role: "admin", Object: "plan-modules", Action: "delete"},
-		{Role: "admin", Object: "plan-quotas", Action: "get"},
-		{Role: "admin", Object: "plan-quotas", Action: "post"},
-		{Role: "admin", Object: "plan-quotas", Action: "put"},
-		{Role: "admin", Object: "plan-quotas", Action: "delete"},
-		{Role: "admin", Object: "admin", Action: "get"},
-		{Role: "admin", Object: "admin", Action: "post"},
-		{Role: "admin", Object: "admin", Action: "delete"},
-		// admin：租户/用户管理。
-		{Role: "admin", Object: "tenant", Action: "get"},
-		{Role: "admin", Object: "tenant", Action: "post"},
-		{Role: "admin", Object: "tenant", Action: "put"},
-		{Role: "admin", Object: "tenant", Action: "delete"},
-		{Role: "admin", Object: "tenant", Action: "list"},
-		{Role: "admin", Object: "tenant", Action: "write"},
-		{Role: "admin", Object: "user", Action: "get"},
-		{Role: "admin", Object: "user", Action: "post"},
-		{Role: "admin", Object: "user", Action: "put"},
-		{Role: "admin", Object: "user", Action: "delete"},
-		{Role: "admin", Object: "user", Action: "list"},
-		{Role: "admin", Object: "user", Action: "write"},
-		// admin：菜单/权限管理（新增管理域）。动作六元组（get/post/put/delete/
-		// list/write）：REST 归一化为 HTTP 动词小写（DefaultHTTPAction），gRPC 归一化为
-		// get/list/write（DefaultGRPCAction，Create/Update→write）——双协议同源全放行。
-		{Role: "admin", Object: "menu", Action: "get"},
-		{Role: "admin", Object: "menu", Action: "post"},
-		{Role: "admin", Object: "menu", Action: "put"},
-		{Role: "admin", Object: "menu", Action: "delete"},
-		{Role: "admin", Object: "menu", Action: "list"},
-		{Role: "admin", Object: "menu", Action: "write"},
-		{Role: "admin", Object: "permission", Action: "get"},
-		{Role: "admin", Object: "permission", Action: "post"},
-		{Role: "admin", Object: "permission", Action: "put"},
-		{Role: "admin", Object: "permission", Action: "delete"},
-		{Role: "admin", Object: "permission", Action: "list"},
-		{Role: "admin", Object: "permission", Action: "write"},
-		// viewer：只读（存量）。
-		{Role: "viewer", Object: "secret", Action: "get"},
-		{Role: "viewer", Object: "secret", Action: "list"},
-		{Role: "viewer", Object: "auth", Action: "get"},
-		{Role: "viewer", Object: "user", Action: "get"},
-		{Role: "viewer", Object: "user", Action: "list"},
-		// viewer：菜单/权限只读（前端渲染可见性；不持有写动作）。
-		{Role: "viewer", Object: "menu", Action: "get"},
-		{Role: "viewer", Object: "menu", Action: "list"},
-		{Role: "viewer", Object: "permission", Action: "get"},
-		{Role: "viewer", Object: "permission", Action: "list"},
-		// admin：字典管理。dict_type/dict_entry 同款六元组（REST HTTP 动词
-		// 小写 + gRPC get/list/write 双协议全放行）。
-		{Role: "admin", Object: "dict_type", Action: "get"},
-		{Role: "admin", Object: "dict_type", Action: "post"},
-		{Role: "admin", Object: "dict_type", Action: "put"},
-		{Role: "admin", Object: "dict_type", Action: "delete"},
-		{Role: "admin", Object: "dict_type", Action: "list"},
-		{Role: "admin", Object: "dict_type", Action: "write"},
-		{Role: "admin", Object: "dict_entry", Action: "get"},
-		{Role: "admin", Object: "dict_entry", Action: "post"},
-		{Role: "admin", Object: "dict_entry", Action: "put"},
-		{Role: "admin", Object: "dict_entry", Action: "delete"},
-		{Role: "admin", Object: "dict_entry", Action: "list"},
-		{Role: "admin", Object: "dict_entry", Action: "write"},
-		// viewer：字典只读（业务数据读取开放给登录用户）。
-		{Role: "viewer", Object: "dict_type", Action: "get"},
-		{Role: "viewer", Object: "dict_type", Action: "list"},
-		{Role: "viewer", Object: "dict_entry", Action: "get"},
-		{Role: "viewer", Object: "dict_entry", Action: "list"},
-		// admin：语言管理。object 归一化：REST /v1/language →
-		// DefaultHTTPObject="language"；gRPC LanguageService/* →
-		// DefaultGRPCObject="language"（去 Service 后缀）——双协议同源。
-		{Role: "admin", Object: "language", Action: "get"},
-		{Role: "admin", Object: "language", Action: "post"},
-		{Role: "admin", Object: "language", Action: "put"},
-		{Role: "admin", Object: "language", Action: "delete"},
-		{Role: "admin", Object: "language", Action: "list"},
-		{Role: "admin", Object: "language", Action: "write"},
-		// viewer：语言只读（语言是平台级基础数据，登录用户可读）。
-		{Role: "viewer", Object: "language", Action: "get"},
-		{Role: "viewer", Object: "language", Action: "list"},
-		// 管理面聚合（AdminPortalService）：object 用 **admin_portal**
-		// （自定义 resolver 产出，见 handler/gin/admin_portal.go）——**不能用
-		// "admin"**：/admin/components 的管理面组件目录也归一化为 "admin"，
-		// 给 viewer 开 admin:get 会连带放开它（实测回归：TestAdmin_Forbidden
-		// 由 403 变 200）。独立 object 使导航/权限码的只读开放与组件目录的
-		// admin 专属隔离。
-		{Role: "admin", Object: "admin_portal", Action: "get"},
-		{Role: "admin", Object: "admin_portal", Action: "list"},
-		// viewer 需拉导航/权限码（前端初始化），故只读开放。
-		{Role: "viewer", Object: "admin_portal", Action: "get"},
-		{Role: "viewer", Object: "admin_portal", Action: "list"},
-		// 缓存监控（RedisCacheMonitorService）：admin 专属运维接口。
-		{Role: "admin", Object: "redis-cache-monitor", Action: "get"},
-		{Role: "admin", Object: "redis-cache-monitor", Action: "list"},
-		// admin：文件管理。同款六元组（REST HTTP 动词小写 + gRPC
-		// get/list/write 双协议全放行；DefaultGRPCObject("FileService/...")="file"）。
-		{Role: "admin", Object: "file", Action: "get"},
-		{Role: "admin", Object: "file", Action: "post"},
-		{Role: "admin", Object: "file", Action: "delete"},
-		{Role: "admin", Object: "file", Action: "list"},
-		{Role: "admin", Object: "file", Action: "write"},
-		// viewer：文件只读（上传/删除仅 admin）。
-		{Role: "viewer", Object: "file", Action: "get"},
-		{Role: "viewer", Object: "file", Action: "list"},
-		// admin：审计查询（审计数据敏感仅 admin；REST /v1/audit 与 gRPC
-		// AuditService 同源归一化 "audit"）。
-		{Role: "admin", Object: "audit", Action: "get"},
-		{Role: "admin", Object: "audit", Action: "list"},
-	}
-	for i := range policies {
-		p := policies[i]
-		p.ID = p.Role + ":" + p.Object + ":" + p.Action
-		if err := repos.RolePolicy.Create(ctx, &p); err != nil && err != store.ErrConflict {
-			return err
-		}
-	}
-	return nil
 }
 
 // 注册外部 SQL 后端的 gorm dialector（注册制：未 import 的后端不进依赖树，

@@ -1,165 +1,149 @@
-// Package gin 提供任务调度域的 HTTP handler。
+// Package gin 提供任务调度域的 HTTP service 实现。
 package gin
 
-import (
-	"errors"
-	"net/http"
+// task.go 任务调度 REST service 实现（接口由 gen domain 从 task.proto 派生，
+// 见 task.bind.gen.go）。迁移前是手写 RegisterTask，现在只保留一个 service
+// 实现：ctx 取 tenant、biz 调用、mapTaskErr（503/404/409/400 reason 保形）+ PB 响应。
 
-	gingonic "github.com/gin-gonic/gin"
+import (
+	"context"
+	"errors"
 
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
-	web "github.com/kalandramo/bald/transport/web"
 
+	taskv1 "github.com/kalandramo/bald-admin/api/gen/go/task/v1"
 	taskbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/task"
+	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
 )
 
-// RegisterTask 挂载任务调度路由。
-func RegisterTask(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *taskbiz.Biz,
-) {
-	authed := e.Group("/v1")
-	authed.Use(authnMiddleware(authenticator))
-	authed.Use(auditMiddleware())
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
-	tid := func(c *gingonic.Context) string {
-		if claims := authn.AuthClaimsFromContext(c.Request.Context()); claims != nil {
-			return claims.TenantID
-		}
-		return ""
+// taskService 实现 TaskService REST 接口。
+type taskService struct{ biz *taskbiz.Biz }
+
+func NewTaskService(biz *taskbiz.Biz) *taskService { return &taskService{biz: biz} }
+
+// taskTenantFromCtx 取租户 ID（服务端 ctx 注入，防客户端伪造）。
+func taskTenantFromCtx(ctx context.Context) string {
+	if claims := authn.AuthClaimsFromContext(ctx); claims != nil {
+		return claims.TenantID
 	}
-
-	authed.POST("/tasks", authzMW, func(c *gingonic.Context) {
-		var req taskbiz.Task
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		res, err := biz.CreateTask(c.Request.Context(), tid(c), req)
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusCreated, res)
-	})
-
-	authed.GET("/tasks", authzMW, func(c *gingonic.Context) {
-		items, err := biz.ListTasks(c.Request.Context(), tid(c))
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	authed.GET("/tasks/count", authzMW, func(c *gingonic.Context) {
-		n, err := biz.CountTasks(c.Request.Context(), tid(c))
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"total": n})
-	})
-
-	// 已注册的处理器类型。
-	authed.GET("/tasks/types", authzMW, func(c *gingonic.Context) {
-		types := biz.ListTaskTypeNames(c.Request.Context())
-		c.JSON(http.StatusOK, gingonic.H{"type_names": types})
-	})
-
-	// 全部启动 / 停止 / 重启。
-	authed.POST("/tasks/start-all", authzMW, func(c *gingonic.Context) {
-		n, err := biz.StartAllTasks(c.Request.Context())
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"started": n})
-	})
-
-	authed.POST("/tasks/stop-all", authzMW, func(c *gingonic.Context) {
-		biz.StopAllTasks(c.Request.Context())
-		c.JSON(http.StatusOK, gingonic.H{"message": "stopped"})
-	})
-
-	authed.POST("/tasks/restart-all", authzMW, func(c *gingonic.Context) {
-		n, err := biz.RestartAllTasks(c.Request.Context())
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"restarted": n})
-	})
-
-	authed.GET("/tasks/:type_name", authzMW, func(c *gingonic.Context) {
-		res, err := biz.GetTask(c.Request.Context(), c.Param("type_name"))
-		if err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
-
-	authed.PUT("/tasks/:type_name", authzMW, func(c *gingonic.Context) {
-		var req taskbiz.Task
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.UpdateTask(c.Request.Context(), c.Param("type_name"), req); err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "updated"})
-	})
-
-	authed.DELETE("/tasks/:type_name", authzMW, func(c *gingonic.Context) {
-		if err := biz.DeleteTask(c.Request.Context(), c.Param("type_name")); err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "deleted"})
-	})
-
-	// 单任务启停。
-	authed.POST("/tasks/:type_name/control", authzMW, func(c *gingonic.Context) {
-		var req struct {
-			Start bool `json:"start"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			bindErr(c, err)
-			return
-		}
-		if err := biz.ControlTask(c.Request.Context(), c.Param("type_name"), req.Start); err != nil {
-			writeTaskErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"message": "ok"})
-	})
+	return ""
 }
 
-// writeTaskErr 映射任务域错误。
-func writeTaskErr(c *gingonic.Context, err error) {
+// reqTask 把平铺 create 请求还原为 biz Task。
+func reqTask(req *taskv1.CreateTaskRequest) taskbiz.Task {
+	return taskbiz.Task{
+		ID: req.GetId(), TypeName: req.GetTypeName(), Type: req.GetType(),
+		CronSpec: req.GetCronSpec(), TaskPayload: req.GetTaskPayload(),
+		Enable: req.GetEnable(), TaskOptions: req.GetTaskOptions(),
+		Remark: req.GetRemark(), Running: req.GetRunning(),
+	}
+}
+
+// updateTask 把平铺 update 请求还原为 biz Task（type_name 走 path，body 也带同名字段）。
+func updateTask(req *taskv1.UpdateTaskRequest) taskbiz.Task {
+	return taskbiz.Task{
+		ID: req.GetId(), TypeName: req.GetTypeName(), Type: req.GetType(),
+		CronSpec: req.GetCronSpec(), TaskPayload: req.GetTaskPayload(),
+		Enable: req.GetEnable(), TaskOptions: req.GetTaskOptions(),
+		Remark: req.GetRemark(), Running: req.GetRunning(),
+	}
+}
+
+func (s *taskService) CreateTask(ctx context.Context, req *taskv1.CreateTaskRequest) (*taskv1.CreateTaskResponse, error) {
+	res, err := s.biz.CreateTask(ctx, taskTenantFromCtx(ctx), reqTask(req))
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return convert.CreateTaskResponse(res), nil
+}
+
+func (s *taskService) ListTasks(ctx context.Context, _ *taskv1.ListTasksRequest) (*taskv1.ListTasksResponse, error) {
+	items, err := s.biz.ListTasks(ctx, taskTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	out := make([]*taskv1.Task, 0, len(items))
+	for i := range items {
+		out = append(out, convert.TaskToPB(&items[i]))
+	}
+	return &taskv1.ListTasksResponse{Items: out}, nil
+}
+
+func (s *taskService) CountTasks(ctx context.Context, _ *taskv1.CountTasksRequest) (*taskv1.CountTasksResponse, error) {
+	n, err := s.biz.CountTasks(ctx, taskTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.CountTasksResponse{Total: uint32(n)}, nil
+}
+
+func (s *taskService) ListTaskTypeNames(ctx context.Context, _ *taskv1.ListTaskTypeNamesRequest) (*taskv1.ListTaskTypeNamesResponse, error) {
+	return &taskv1.ListTaskTypeNamesResponse{TypeNames: s.biz.ListTaskTypeNames(ctx)}, nil
+}
+
+func (s *taskService) StartAllTasks(ctx context.Context, _ *taskv1.StartAllTasksRequest) (*taskv1.StartAllTasksResponse, error) {
+	n, err := s.biz.StartAllTasks(ctx)
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.StartAllTasksResponse{Started: uint32(n)}, nil
+}
+
+func (s *taskService) StopAllTasks(ctx context.Context, _ *taskv1.StopAllTasksRequest) (*taskv1.StopAllTasksResponse, error) {
+	s.biz.StopAllTasks(ctx)
+	return &taskv1.StopAllTasksResponse{Message: "stopped"}, nil
+}
+
+func (s *taskService) RestartAllTasks(ctx context.Context, _ *taskv1.RestartAllTasksRequest) (*taskv1.RestartAllTasksResponse, error) {
+	n, err := s.biz.RestartAllTasks(ctx)
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.RestartAllTasksResponse{Restarted: uint32(n)}, nil
+}
+
+func (s *taskService) GetTask(ctx context.Context, req *taskv1.GetTaskRequest) (*taskv1.GetTaskResponse, error) {
+	res, err := s.biz.GetTask(ctx, req.GetTypeName())
+	if err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return convert.GetTaskResponse(res), nil
+}
+
+func (s *taskService) UpdateTask(ctx context.Context, req *taskv1.UpdateTaskRequest) (*taskv1.UpdateTaskResponse, error) {
+	if err := s.biz.UpdateTask(ctx, req.GetTypeName(), updateTask(req)); err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.UpdateTaskResponse{Message: "updated"}, nil
+}
+
+func (s *taskService) DeleteTask(ctx context.Context, req *taskv1.DeleteTaskRequest) (*taskv1.DeleteTaskResponse, error) {
+	if err := s.biz.DeleteTask(ctx, req.GetTypeName()); err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.DeleteTaskResponse{Message: "deleted"}, nil
+}
+
+func (s *taskService) ControlTask(ctx context.Context, req *taskv1.ControlTaskRequest) (*taskv1.ControlTaskResponse, error) {
+	if err := s.biz.ControlTask(ctx, req.GetTypeName(), req.GetStart()); err != nil {
+		return nil, mapTaskErr(err)
+	}
+	return &taskv1.ControlTaskResponse{Message: "ok"}, nil
+}
+
+// mapTaskErr 映射任务域 biz 错误为固定 reason（D6：与迁移前 writeTaskErr 逐字一致）。
+func mapTaskErr(err error) error {
 	switch {
 	case errors.Is(err, taskbiz.ErrNoScheduler):
-		// 调度器未配置 → 503（能力不可用，非请求错误），
-		// 明确报错而非静默。
-		web.ErrorResponse(c, berrors.Unavailable("task/scheduler_unavailable").WithMessage("%s", err))
+		return berrors.Unavailable("task/scheduler_unavailable").WithMessage("%s", err)
 	case errors.Is(err, taskbiz.ErrNotFound):
-		web.ErrorResponse(c, berrors.NotFound("task/not_found").WithMessage("%s", err))
+		return berrors.NotFound("task/not_found").WithMessage("%s", err)
 	case errors.Is(err, taskbiz.ErrConflict):
-		web.ErrorResponse(c, berrors.AlreadyExists("task/conflict").WithMessage("%s", err))
+		return berrors.AlreadyExists("task/conflict").WithMessage("%s", err)
 	case errors.Is(err, taskbiz.ErrValidation):
-		web.ErrorResponse(c, berrors.BadRequest("task/invalid_request").WithMessage("%s", err))
+		return berrors.BadRequest("task/invalid_request").WithMessage("%s", err)
 	default:
-		writeBizErr(c, err)
+		return mapBizErr(err)
 	}
 }

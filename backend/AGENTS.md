@@ -13,11 +13,29 @@ bald convention get <卡id>      # 取卡全文（MCP 工具：bald_convention_g
   不复制、不 vendor bald 代码，始终 Go module 依赖引入。
 - **装配声明化**：改装配先改 appspec.json，再 `bald gen app --adopt` 重新生成；
   owned 生成物（DO NOT EDIT）禁止手改，业务只写填充点；差异用 `--check` 拦截。
+- **REST 面注解驱动（已迁移）**：A 类域（有 proto 的 12 域）的 REST 路由/
+  绑定/编解码由 `gen domain` 从 google.api.http 注解派生（`Bind*`/`RouteTable`
+  owned 生成物），手写 handler 只剩 service 实现（校验 + biz + 响应构造）。
+  挂载范式：域声明包 `hgin.AuthedGroup(e, "", authn, authz)` + `Bind<短名>(g,
+  svc, hgin.PBJSONOpts()...)` + `dom.RouteTable = routes.<短名>`；校验/错误映射
+  用 pb.go 的 validateMsg/mapBizErr（与 gRPC 面同闸门）；创建类 201 在 proto
+  声明 `(.bald.rest.v1.response_status)`。file 域的上传（multipart）/下载
+  （字节流）是手写逃生口（file.go MountSpecialRoutes）。B 类域（无 proto）
+  走 httpOnly 声明、REST 面手写。
+- **gRPC 面防漂移**：handler 都嵌入 `Unimplemented<T>Server`，proto 新增/改签名会被
+  静默吸收（运行时才 Unimplemented）。声明了 `grpcBizPackage` 的域**默认**产
+  `*.grpc_contract.gen.go`（逐 RPC 方法集 + `var _` 断言），proto 漂移即编译失败；
+  改了 proto 就重跑生成，别手改该文件（owned）。
 - **装配纪律**：装配知识走 appkit 段驱动 Provider 契约，不进业务目录；
   配置取值只有 bconf 契约一条通道，未实现配置段 fail-fast。
 - **错误与日志**：错误统一 berrors（边界转换 grpcerr/httperr）；日志走 log/bslog，
   英文、KV 结构化、脱敏，错误 key 固定用 "error"。
-- **提交**：Conventional Commits `<type>(<scope>): <subject>`；发布走 `bald release`，不手工打 tag。
+- **存储范式（新代码）**：列表优先 `store.ListWithPaging`（分页 + total 一步到位），
+  不新写 `store.List` + 手工计数的组合；写路径**不手工赋值 `TenantID`**——框架
+  `injectWriteTenant` 无条件覆写，业务手工写属冗余且与范式漂移（旧代码逐步收敛，不批量改）。
+- **提交**：Conventional Commits `<type>(<scope>): <subject>`——type 只能用
+  `feat/fix/docs/chore/refactor/test/build/ci`，scope 填模块/包名（不可省），
+  subject 中文现在时；发布走 `bald release`，不手工打 tag。
 - **门禁**：提交前 `bald convention check --fail-on-findings`，通过后再人工 review。
 
 ## 何时查哪张卡

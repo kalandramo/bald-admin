@@ -710,11 +710,11 @@ const file_file_v1_file_proto_rawDesc = "" +
 	"\x11DeleteFileRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\".\n" +
 	"\x12DeleteFileResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xf3\x04\n" +
-	"\vFileService\x12}\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xb6\x04\n" +
+	"\vFileService\x12a\n" +
 	"\n" +
-	"UploadFile\x12(.go.bald.admin.file.v1.UploadFileRequest\x1a).go.bald.admin.file.v1.UploadFileResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/file/upload\x12\x87\x01\n" +
-	"\fDownloadFile\x12*.go.bald.admin.file.v1.DownloadFileRequest\x1a+.go.bald.admin.file.v1.DownloadFileResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/file/{id}/download\x12o\n" +
+	"UploadFile\x12(.go.bald.admin.file.v1.UploadFileRequest\x1a).go.bald.admin.file.v1.UploadFileResponse\x12g\n" +
+	"\fDownloadFile\x12*.go.bald.admin.file.v1.DownloadFileRequest\x1a+.go.bald.admin.file.v1.DownloadFileResponse\x12o\n" +
 	"\aGetFile\x12%.go.bald.admin.file.v1.GetFileRequest\x1a&.go.bald.admin.file.v1.GetFileResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/file/{id}\x12p\n" +
 	"\tListFiles\x12'.go.bald.admin.file.v1.ListFilesRequest\x1a(.go.bald.admin.file.v1.ListFilesResponse\"\x10\x82\xd3\xe4\x93\x02\n" +
 	"\x12\b/v1/file\x12x\n" +

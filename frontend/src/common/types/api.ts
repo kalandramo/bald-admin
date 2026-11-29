@@ -2,13 +2,13 @@
 // 业务域类型（user/tenant/menu/permission/dict/audit/file 等）已由
 // src/api/generated/model（orval 从 OpenAPI 生成）承接，勿在此重复建模。
 
-/** 登录响应（POST /v1/login，gin 特例端点，无 proto 契约） */
+/** 登录响应（POST /v1/login，contract 由 api/protos/auth/v1/auth.proto 派生） */
 export interface LoginResponse {
   access_token: string
   expires_at: string
 }
 
-/** 当前用户信息（GET /v1/auth/whoami，gin 特例端点，无 proto 契约） */
+/** 当前用户信息（GET /v1/auth/whoami，contract 由 api/protos/auth/v1/auth.proto 派生） */
 export interface CurrentUser {
   username: string
   user_id: string

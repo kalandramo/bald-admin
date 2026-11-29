@@ -65,7 +65,7 @@ func (s *orgUnitService) ListOrgUnits(ctx context.Context, req *identityv1.ListO
 }
 
 func (s *orgUnitService) ListOrgUnitChildren(ctx context.Context, req *identityv1.ListOrgUnitChildrenRequest) (*identityv1.ListOrgUnitChildrenResponse, error) {
-	items, meta, err := s.biz.ListOrgUnitChildren(ctx, tenantIDFromCtx(ctx), req.GetParentId(), req.GetPaging())
+	items, meta, err := s.biz.ListOrgUnitChildren(ctx, tenantIDFromCtx(ctx), req.GetCode(), req.GetPaging())
 	if err != nil {
 		return nil, err
 	}

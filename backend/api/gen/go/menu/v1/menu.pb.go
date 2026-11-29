@@ -7,6 +7,7 @@
 package menuv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -878,7 +879,7 @@ var File_menu_v1_menu_proto protoreflect.FileDescriptor
 
 const file_menu_v1_menu_proto_rawDesc = "" +
 	"\n" +
-	"\x12menu/v1/menu.proto\x12\x15go.bald.admin.menu.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x83\x05\n" +
+	"\x12menu/v1/menu.proto\x12\x15go.bald.admin.menu.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\x83\x05\n" +
 	"\x04Menu\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tparent_id\x18\x02 \x01(\tR\bparentId\x124\n" +
@@ -948,13 +949,13 @@ const file_menu_v1_menu_proto_rawDesc = "" +
 	"\x11DeleteMenuRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\".\n" +
 	"\x12DeleteMenuResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xdf\x04\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xe4\x04\n" +
 	"\vMenuService\x12o\n" +
 	"\aGetMenu\x12%.go.bald.admin.menu.v1.GetMenuRequest\x1a&.go.bald.admin.menu.v1.GetMenuResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/menu/{id}\x12p\n" +
 	"\tListMenus\x12'.go.bald.admin.menu.v1.ListMenusRequest\x1a(.go.bald.admin.menu.v1.ListMenusResponse\"\x10\x82\xd3\xe4\x93\x02\n" +
-	"\x12\b/v1/menu\x12v\n" +
+	"\x12\b/v1/menu\x12{\n" +
 	"\n" +
-	"CreateMenu\x12(.go.bald.admin.menu.v1.CreateMenuRequest\x1a).go.bald.admin.menu.v1.CreateMenuResponse\"\x13\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/menu\x12{\n" +
+	"CreateMenu\x12(.go.bald.admin.menu.v1.CreateMenuRequest\x1a).go.bald.admin.menu.v1.CreateMenuResponse\"\x18\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/menu\x12{\n" +
 	"\n" +
 	"UpdateMenu\x12(.go.bald.admin.menu.v1.UpdateMenuRequest\x1a).go.bald.admin.menu.v1.UpdateMenuResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\x1a\r/v1/menu/{id}\x12x\n" +
 	"\n" +

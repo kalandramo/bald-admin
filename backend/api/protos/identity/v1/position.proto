@@ -8,6 +8,7 @@ import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "buf/validate/validate.proto";
 
+import "bald/rest/v1/annotations.proto";
 // PositionService 职位管理（7 个 rpc：List/Count/Get/Create/Update/Delete/BatchCreate）。
 //
 // 约定（主键 string 业务键 / 请求体简化 / 枚举加前缀 / 列表不分页）见
@@ -50,6 +51,7 @@ service PositionService {
       post: "/v1/positions"
       body: "*"
     };
+    option (.bald.rest.v1.response_status) = 201;
   }
 
   // UpdatePosition 更新职位（非空字段即更新；code 不可变）。

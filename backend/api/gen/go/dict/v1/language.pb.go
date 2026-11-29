@@ -7,6 +7,7 @@
 package dictv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -840,7 +841,7 @@ var File_dict_v1_language_proto protoreflect.FileDescriptor
 
 const file_dict_v1_language_proto_rawDesc = "" +
 	"\n" +
-	"\x16dict/v1/language.proto\x12\x15go.bald.admin.dict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\x02\n" +
+	"\x16dict/v1/language.proto\x12\x15go.bald.admin.dict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xb3\x02\n" +
 	"\bLanguage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12#\n" +
 	"\rlanguage_name\x18\x02 \x01(\tR\flanguageName\x12\x1f\n" +
@@ -904,11 +905,11 @@ const file_dict_v1_language_proto_rawDesc = "" +
 	"\adeleted\x18\x01 \x01(\tR\adeleted\"\x17\n" +
 	"\x15CountLanguagesRequest\".\n" +
 	"\x16CountLanguagesResponse\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\rR\x05count2\xe4\a\n" +
+	"\x05count\x18\x01 \x01(\rR\x05count2\xe9\a\n" +
 	"\x0fLanguageService\x12\x80\x01\n" +
 	"\rListLanguages\x12+.go.bald.admin.dict.v1.ListLanguagesRequest\x1a,.go.bald.admin.dict.v1.ListLanguagesResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/language\x12\x7f\n" +
-	"\vGetLanguage\x12).go.bald.admin.dict.v1.GetLanguageRequest\x1a*.go.bald.admin.dict.v1.GetLanguageResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/language/{id}\x12\x86\x01\n" +
-	"\x0eCreateLanguage\x12,.go.bald.admin.dict.v1.CreateLanguageRequest\x1a-.go.bald.admin.dict.v1.CreateLanguageResponse\"\x17\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/v1/language\x12\x9e\x01\n" +
+	"\vGetLanguage\x12).go.bald.admin.dict.v1.GetLanguageRequest\x1a*.go.bald.admin.dict.v1.GetLanguageResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/language/{id}\x12\x8b\x01\n" +
+	"\x0eCreateLanguage\x12,.go.bald.admin.dict.v1.CreateLanguageRequest\x1a-.go.bald.admin.dict.v1.CreateLanguageResponse\"\x1c\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/v1/language\x12\x9e\x01\n" +
 	"\x14BatchCreateLanguages\x122.go.bald.admin.dict.v1.BatchCreateLanguagesRequest\x1a3.go.bald.admin.dict.v1.BatchCreateLanguagesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/language/batch\x12\x8b\x01\n" +
 	"\x0eUpdateLanguage\x12,.go.bald.admin.dict.v1.UpdateLanguageRequest\x1a-.go.bald.admin.dict.v1.UpdateLanguageResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\x1a\x11/v1/language/{id}\x12\x88\x01\n" +
 	"\x0eDeleteLanguage\x12,.go.bald.admin.dict.v1.DeleteLanguageRequest\x1a-.go.bald.admin.dict.v1.DeleteLanguageResponse\"\x19\x82\xd3\xe4\x93\x02\x13*\x11/v1/language/{id}\x12\x89\x01\n" +

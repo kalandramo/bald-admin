@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package go.bald.admin.permgroup.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/permgroup/v1;permgroupv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// PermissionGroupService 权限组（5 个 rpc：Create/List/Get/Update/Delete）。
+//
+// 迁移说明（B 类批次 1）：本 service 的 REST 面原为手写 handler，补 proto
+// 仅为注解驱动绑定（无 gRPC 面、不注册 gRPC Server）。要点：
+//   - Create/Update 的 request 字段**平铺** Group 各字段——迁移前是匿名内嵌
+//     结构体（body 顶层即 name/module/status/...），平铺才能保持请求 JSON
+//     形状逐字一致（§8 完成判据）；code 单独作为业务键字段。
+//   - Create 返回 201（response_status 注解，与迁移前 c.JSON(201, ...) 一致），
+//     response 同样平铺 Group 字段（迁移前顶层直接输出 Group，无包裹）。
+//   - Group.children 递归声明，承载物化路径树。
+//   - tenant_id 由服务端从 authn ctx 注入，不进任何 request。
+service PermissionGroupService {
+  // CreatePermissionGroup 创建权限组（重复 code → 409 conflict）。
+  //   REST: POST /v1/permission-groups
+  rpc CreatePermissionGroup(CreatePermissionGroupRequest) returns (CreatePermissionGroupResponse) {
+    option (google.api.http) = {
+      post: "/v1/permission-groups"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+
+  // ListPermissionGroups 树形列表（按物化路径组装父子）。
+  //   REST: GET /v1/permission-groups
+  rpc ListPermissionGroups(ListPermissionGroupsRequest) returns (ListPermissionGroupsResponse) {
+    option (google.api.http) = {
+      get: "/v1/permission-groups"
+    };
+  }
+
+  // GetPermissionGroup 按 id 查询。
+  //   REST: GET /v1/permission-groups/{id}
+  rpc GetPermissionGroup(GetPermissionGroupRequest) returns (GetPermissionGroupResponse) {
+    option (google.api.http) = {
+      get: "/v1/permission-groups/{id}"
+    };
+  }
+
+  // UpdatePermissionGroup 更新（非空字段即更新，path 不受影响）。
+  //   REST: PUT /v1/permission-groups/{id}
+  rpc UpdatePermissionGroup(UpdatePermissionGroupRequest) returns (UpdatePermissionGroupResponse) {
+    option (google.api.http) = {
+      put: "/v1/permission-groups/{id}"
+      body: "*"
+    };
+  }
+
+  // DeletePermissionGroup 删除（有子节点 → 400 validation）。
+  //   REST: DELETE /v1/permission-groups/{id}
+  rpc DeletePermissionGroup(DeletePermissionGroupRequest) returns (DeletePermissionGroupResponse) {
+    option (google.api.http) = {
+      delete: "/v1/permission-groups/{id}"
+    };
+  }
+}
+
+// PolicyEvaluationLogService 策略评估日志（2 个 rpc，只读）。写入由权限判定
+// 链路调用 biz.RecordEvaluation，不在 REST 面暴露。
+service PolicyEvaluationLogService {
+  // ListPolicyEvaluationLogs 列出评估日志。
+  //   REST: GET /v1/policy-evaluation-logs
+  rpc ListPolicyEvaluationLogs(ListPolicyEvaluationLogsRequest) returns (ListPolicyEvaluationLogsResponse) {
+    option (google.api.http) = {
+      get: "/v1/policy-evaluation-logs"
+    };
+  }
+
+  // GetPolicyEvaluationLog 按 id 查询。
+  //   REST: GET /v1/policy-evaluation-logs/{id}
+  rpc GetPolicyEvaluationLog(GetPolicyEvaluationLogRequest) returns (GetPolicyEvaluationLogResponse) {
+    option (google.api.http) = {
+      get: "/v1/policy-evaluation-logs/{id}"
+    };
+  }
+}
+
+// Group 权限组（字段与迁移前 pgbiz.Group 的 json tag 逐字一致）。
+message Group {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string module = 4;
+  string parent_id = 5;
+  string status = 6;
+  int32 sort_order = 7;
+  string remark = 8;
+  repeated Group children = 9;
+}
+
+// EvalLog 策略评估日志。created_at 由 UnixNano 改 Timestamp（D5），
+// 输出 RFC3339 字符串（迁移前是纳秒数字，属 D5 唯一允许的 JSON 形状差异）。
+message EvalLog {
+  string id = 1;
+  string user_id = 2;
+  string permission_id = 3;
+  string policy_id = 4;
+  string request_path = 5;
+  string request_method = 6;
+  bool result = 7;
+  string effect_details = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// 请求平铺 Group 各字段（等价迁移前 `struct { Code string; pgbiz.Group }`
+// 的匿名内嵌；protobuf 无内嵌语法，故逐字段展开），保持 body 顶层形状。
+message CreatePermissionGroupRequest {
+  string code = 1; // 业务键，服务端据此生成 id = "<tenant>:pg:<code>"
+  string name = 2;
+  string path = 3;      // 创建时忽略（服务端回填物化路径）
+  string module = 4;
+  string parent_id = 5;
+  string status = 6;
+  int32 sort_order = 7;
+  string remark = 8;
+  repeated Group children = 9;
+}
+
+// response 平铺 Group 字段——迁移前 `c.JSON(201, res)` 顶层直接输出 Group。
+message CreatePermissionGroupResponse {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string module = 4;
+  string parent_id = 5;
+  string status = 6;
+  int32 sort_order = 7;
+  string remark = 8;
+  repeated Group children = 9;
+}
+
+message ListPermissionGroupsRequest {}
+
+message ListPermissionGroupsResponse {
+  repeated Group items = 1; // 与迁移前 gin.H{"items": ...} 同名
+}
+
+message GetPermissionGroupRequest {
+  string id = 1;
+}
+
+// 平铺 Group 字段（迁移前 `c.JSON(200, res)` 顶层直接输出 Group）。
+message GetPermissionGroupResponse {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string module = 4;
+  string parent_id = 5;
+  string status = 6;
+  int32 sort_order = 7;
+  string remark = 8;
+  repeated Group children = 9;
+}
+
+// 请求平铺 Group 字段（迁移前 body 直接绑 pgbiz.Group）；id 走 path 注解。
+message UpdatePermissionGroupRequest {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  string module = 4;
+  string parent_id = 5;
+  string status = 6;
+  int32 sort_order = 7;
+  string remark = 8;
+  repeated Group children = 9;
+}
+
+message UpdatePermissionGroupResponse {
+  string message = 1; // "updated"，与迁移前 gin.H{"message": ...} 同名
+}
+
+message DeletePermissionGroupRequest {
+  string id = 1;
+}
+
+message DeletePermissionGroupResponse {
+  string message = 1; // "deleted"
+}
+
+message ListPolicyEvaluationLogsRequest {}
+
+message ListPolicyEvaluationLogsResponse {
+  repeated EvalLog items = 1;
+}
+
+message GetPolicyEvaluationLogRequest {
+  string id = 1;
+}
+
+// 平铺 EvalLog 字段（迁移前 `c.JSON(200, res)` 顶层直接输出 EvalLog）。
+message GetPolicyEvaluationLogResponse {
+  string id = 1;
+  string user_id = 2;
+  string permission_id = 3;
+  string policy_id = 4;
+  string request_path = 5;
+  string request_method = 6;
+  bool result = 7;
+  string effect_details = 8;
+  google.protobuf.Timestamp created_at = 9;
+}

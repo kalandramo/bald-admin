@@ -34,33 +34,50 @@ type AdminPortalService interface {
 
 // BindAdminPortal 把 go.bald.admin.admin.v1.AdminPortalService 的 REST 面挂到 r 上：路径/查询/body 按
 // google.api.http 注解绑定（web.BindProtoRequest），响应按 protojson 编码
-// （web.WriteProtoResponse，与 grpc-gateway 同形）。
-func BindAdminPortal(r gin.IRouter, svc AdminPortalService) {
+// （web.WriteProtoResponse，与 grpc-gateway 同形）。opts 透传给绑定与写出
+// 两侧——应用的 protojson 全仓约定（DiscardUnknown / UseProtoNames /
+// Content-Type）在注册点一次性注入，生成物不绑定应用侧选项。
+func BindAdminPortal(r gin.IRouter, svc AdminPortalService, opts ...web.ProtoJSONOption) {
 	r.GET("/admin/v1/routes", func(c *gin.Context) {
 		req := &adminv1.GetNavigationRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetNavigation(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/admin/v1/perm-codes", func(c *gin.Context) {
 		req := &adminv1.GetMyPermissionCodeRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetMyPermissionCode(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/admin/v1/initial-context", func(c *gin.Context) {
 		req := &adminv1.GetInitialContextRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetInitialContext(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 }

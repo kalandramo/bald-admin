@@ -7,6 +7,7 @@
 package userv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -594,7 +595,7 @@ var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12user/v1/user.proto\x12\x15go.bald.admin.user.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x01\n" +
+	"\x12user/v1/user.proto\x12\x15go.bald.admin.user.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xbe\x01\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x14\n" +
@@ -628,13 +629,13 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x11DeleteUserRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\".\n" +
 	"\x12DeleteUserResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xdf\x04\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xe4\x04\n" +
 	"\vUserService\x12o\n" +
 	"\aGetUser\x12%.go.bald.admin.user.v1.GetUserRequest\x1a&.go.bald.admin.user.v1.GetUserResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/v1/user/{id}\x12p\n" +
 	"\tListUsers\x12'.go.bald.admin.user.v1.ListUsersRequest\x1a(.go.bald.admin.user.v1.ListUsersResponse\"\x10\x82\xd3\xe4\x93\x02\n" +
-	"\x12\b/v1/user\x12v\n" +
+	"\x12\b/v1/user\x12{\n" +
 	"\n" +
-	"CreateUser\x12(.go.bald.admin.user.v1.CreateUserRequest\x1a).go.bald.admin.user.v1.CreateUserResponse\"\x13\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/user\x12{\n" +
+	"CreateUser\x12(.go.bald.admin.user.v1.CreateUserRequest\x1a).go.bald.admin.user.v1.CreateUserResponse\"\x18\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\r:\x01*\"\b/v1/user\x12{\n" +
 	"\n" +
 	"UpdateUser\x12(.go.bald.admin.user.v1.UpdateUserRequest\x1a).go.bald.admin.user.v1.UpdateUserResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\x1a\r/v1/user/{id}\x12x\n" +
 	"\n" +

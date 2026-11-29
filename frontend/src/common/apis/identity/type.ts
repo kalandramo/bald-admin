@@ -1,5 +1,5 @@
-// 身份凭证域类型（手写 gin 面，无 proto 契约）。
-// 字段名逐字对齐后端 biz json tag（internal/apiserver/biz/v1/identity/identity.go）。
+// 身份凭证域 REST 类型（contract 由 api/protos/identity/v1/identity.proto 派生）。
+// 字段名对齐 proto json_name；created_at 为 RFC3339 字符串（D5 时间戳口径）。
 
 /** 用户凭证（不含明文密码） */
 export interface Credential {
@@ -10,7 +10,7 @@ export interface Credential {
   identifier: string
   credential_type: string
   status: string
-  created_at?: number
+  created_at?: string
 }
 
 /** 登录策略 */
@@ -22,7 +22,7 @@ export interface LoginPolicy {
   method: string
   value: string
   reason?: string
-  created_at?: number
+  created_at?: string
 }
 
 /** 列表响应 */

@@ -1,5 +1,5 @@
-// MFA 域类型（手写 gin 面，无 proto 契约）。
-// 字段名逐字对齐后端 biz json tag（internal/apiserver/biz/v1/mfa/mfa.go）。
+// MFA 域 REST 类型（contract 由 api/protos/mfa/v1/mfa.proto 派生）。
+// 字段名对齐 proto json_name；时间戳为 RFC3339 字符串，enabled/success 恒显式输出（optional bool）。
 
 /** 已绑定的 MFA 方法 */
 export interface EnrolledMethod {
@@ -7,8 +7,8 @@ export interface EnrolledMethod {
   method: string
   display: string
   enabled: boolean
-  created_at?: number
-  last_used_at?: number
+  created_at?: string
+  last_used_at?: string
 }
 
 /** MFA 状态（enforcement: NOT_REQUIRED / OPTIONAL / REQUIRED） */
@@ -23,7 +23,7 @@ export interface StartEnrollResult {
   operation_id: string
   secret: string
   otp_auth_url: string
-  expires_at: number
+  expires_at: string
 }
 
 /** 列表响应 */

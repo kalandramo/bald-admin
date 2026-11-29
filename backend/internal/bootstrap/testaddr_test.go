@@ -43,6 +43,7 @@ import (
 	"time"
 
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/testkit"
 	"github.com/stretchr/testify/require"
 )
 
@@ -97,22 +98,13 @@ func canDialTCP(addr string) bool {
 	return true
 }
 
-// freeTCPAddr 向内核申请一个空闲 TCP 端口并立即释放，返回形如 "127.0.0.1:54321" 的地址。
+// freeTCPAddr 是 testkit.FreeAddr 的本包别名（testing-r01：测试辅助复用框架
+// 能力，不在各包 _test.go 复制实现）。返回形如 "127.0.0.1:54321" 的地址——
+// 带环回前缀是刻意的：裸 ":port" 会被 gRPC 客户端解析成 IPv6 [::1] 而连不上。
 //
 // 注意：返回的是**刚被释放**的端口，理论上存在被其它进程抢占的窗口；实践上该窗口
 // 极短且测试串行，足以消除「固定端口被长期占用」的确定性冲突。
-func freeTCPAddr(t *testing.T) string {
-	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("申请空闲端口失败: %v", err)
-	}
-	addr := ln.Addr().String()
-	if err := ln.Close(); err != nil {
-		t.Fatalf("释放空闲端口失败: %v", err)
-	}
-	return addr
-}
+func freeTCPAddr(t *testing.T) string { return testkit.FreeAddr(t) }
 
 // mustPort 从 freeTCPAddr 的 "host:port" 形式取出 ":port" 形式（供契约段 addr 字段使用，
 // 该字段按 "host:port" 解析，host 留空表示监听全部网卡）。

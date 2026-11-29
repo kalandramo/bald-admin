@@ -53,13 +53,24 @@ func registerCoreFaces(t *testing.T, e *gingonic.Engine, routeAuthn authn.Authen
 	}
 	authzr := bootstrappkg.Authorizer
 	apiserver.RegisterBaseFaces(e)
-	hgin.RegisterAuth(e, routeAuthn, authzr, auth)
-	hgin.RegisterSecret(e, routeAuthn, authzr, secretbiz.New(repos.Secret, nil))
-	hgin.RegisterTenant(e, routeAuthn, authzr, tenantbiz.New(repos.Tenant))
-	hgin.RegisterUser(e, routeAuthn, authzr, userbiz.New(repos.User))
-	hgin.RegisterMenu(e, routeAuthn, authzr, menubiz.New(repos.Menu))
-	hgin.RegisterPermission(e, routeAuthn, authzr, permissionbiz.New(repos.Permission, repos.RolePolicy))
-	hgin.RegisterDict(e, routeAuthn, authzr, dictbiz.New(repos.DictType, repos.DictEntry, dictCache))
-	hgin.RegisterFile(e, routeAuthn, authzr, file)
-	hgin.RegisterAudit(e, routeAuthn, authzr, auditlogbiz.New(repos.Audit))
+	// 迁移完成的域走注解派生绑定（Bind* + 组级三件套）；未迁移域保持 Register*。
+	g := hgin.AuthedGroup(e, "", routeAuthn, authzr)
+	dictSvc := hgin.NewDictService(dictbiz.New(repos.DictType, repos.DictEntry, dictCache))
+	hgin.BindDictType(g, dictSvc, hgin.PBJSONOpts()...)
+	hgin.BindDictEntry(g, dictSvc, hgin.PBJSONOpts()...)
+	// auth 三 service：公开挂 ClientInfoGroup、logout 挂 AuthnGroup、
+	// token/whoami 挂 AuthedGroup（与生产 authd 装配同构）。
+	hgin.BindAuthPublic(hgin.ClientInfoGroup(e), hgin.NewAuthPublicService(auth), hgin.PBJSONOpts()...)
+	hgin.BindAuthLogout(hgin.AuthnGroup(e, routeAuthn), hgin.NewAuthLogoutService(auth), hgin.PBJSONOpts()...)
+	hgin.BindAuthToken(hgin.AuthedGroup(e, "", routeAuthn, authzr), hgin.NewAuthTokenService(auth), hgin.PBJSONOpts()...)
+	hgin.BindSecret(g, hgin.NewSecretService(secretbiz.New(repos.Secret, nil)), hgin.PBJSONOpts()...)
+	tenantSvc := hgin.NewTenantService(tenantbiz.New(repos.Tenant))
+	hgin.BindTenant(g, tenantSvc, hgin.PBJSONOpts()...)
+	hgin.BindUser(g, hgin.NewUserService(userbiz.New(repos.User)), hgin.PBJSONOpts()...)
+	hgin.BindMenu(g, hgin.NewMenuService(menubiz.New(repos.Menu)), hgin.PBJSONOpts()...)
+	hgin.BindPermission(g, hgin.NewPermissionService(permissionbiz.New(repos.Permission, repos.RolePolicy)), hgin.PBJSONOpts()...)
+	fileSvc := hgin.NewFileService(file)
+	hgin.BindFile(g, fileSvc, hgin.PBJSONOpts()...)
+	fileSvc.MountSpecialRoutes(g) // multipart 上传 / 字节流下载（手写逃生口）
+	hgin.BindAudit(g, hgin.NewAuditService(auditlogbiz.New(repos.Audit)), hgin.PBJSONOpts()...)
 }

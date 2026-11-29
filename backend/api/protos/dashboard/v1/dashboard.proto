@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package go.bald.admin.dashboard.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/dashboard/v1;dashboardv1";
+
+import "google/api/annotations.proto";
+
+// DashboardService 首页只读聚合（4 个 rpc）。
+//
+// 迁移说明（B 类批次 1）：本 service 的 REST 面原为手写 handler，补 proto
+// 仅为注解驱动绑定（无 gRPC 面、不注册 gRPC Server）。所有响应字段均按
+// 迁移前的 JSON 形状平铺（D5）——概览卡四个计数字段直接在 response 顶层，
+// 趋势/分布用 points / items 命名（与 gin.H key 逐字一致），避免前端契约漂移。
+//
+// 来源说明：数据源是 AuditRecord（Category 区分 login/operation），纯读聚合，
+// 零新增存储。tenant_id 由服务端从 authn ctx 注入，不进任何 request。
+service DashboardService {
+  // GetOverview 概览四卡（用户/角色/今日登录/今日操作）。
+  //   REST: GET /v1/dashboard/overview
+  rpc GetOverview(GetOverviewRequest) returns (GetOverviewResponse) {
+    option (google.api.http) = {
+      get: "/v1/dashboard/overview"
+    };
+  }
+
+  // GetLoginTrend 近 days 天每日登录次数（升序、缺日补零）。
+  //   REST: GET /v1/dashboard/login-trend?days=7
+  // days 是 query 参数（不进 path 注解）：缺字段/0/负数一律回落 7（与迁移前
+  // Atoi 容错语义一致，见 service 实现）。
+  rpc GetLoginTrend(GetLoginTrendRequest) returns (GetLoginTrendResponse) {
+    option (google.api.http) = {
+      get: "/v1/dashboard/login-trend"
+    };
+  }
+
+  // GetOperationActions 操作审计按 action 分布。
+  //   REST: GET /v1/dashboard/operation-actions
+  rpc GetOperationActions(GetOperationActionsRequest) returns (GetOperationActionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/dashboard/operation-actions"
+    };
+  }
+
+  // GetLoginStatus 登录审计按 result 分布。
+  //   REST: GET /v1/dashboard/login-status
+  rpc GetLoginStatus(GetLoginStatusRequest) returns (GetLoginStatusResponse) {
+    option (google.api.http) = {
+      get: "/v1/dashboard/login-status"
+    };
+  }
+}
+
+message GetOverviewRequest {}
+
+// GetOverviewResponse 逐字保留迁移前的顶层平铺 JSON 形状（user_count 等
+// 原先由 c.JSON(200, *Overview) 直接输出，无包裹字段）。
+message GetOverviewResponse {
+  uint32 user_count = 1;
+  uint32 role_count = 2;
+  uint32 today_login_count = 3;
+  uint32 today_operation_count = 4;
+}
+
+message GetLoginTrendRequest {
+  uint32 days = 1; // query 参数，0 = 回落默认 7 天
+}
+
+message TrendPoint {
+  string date = 1;  // "2006-01-02"
+  uint32 count = 2;
+}
+
+message GetLoginTrendResponse {
+  repeated TrendPoint points = 1; // 与迁移前 gin.H{"points": ...} 同名
+}
+
+message GetOperationActionsRequest {}
+
+message DistributionItem {
+  string label = 1;
+  uint32 count = 2;
+}
+
+message GetOperationActionsResponse {
+  repeated DistributionItem items = 1; // 与迁移前 gin.H{"items": ...} 同名
+}
+
+message GetLoginStatusRequest {}
+
+message GetLoginStatusResponse {
+  repeated DistributionItem items = 1;
+}

@@ -20,6 +20,6 @@ import "github.com/kalandramo/bald/pkg/appkit"
 // Secret 是 secret 域的路由清单：Path 是实际注册的 gin 形态
 // （路径变量写作 :name），Method 已归一化为大写。
 var Secret = []appkit.Route{
-	{Method: "GET", Path: "/v1/secrets/:id", RPC: "GetSecret"},
-	{Method: "DELETE", Path: "/v1/secrets/:id", RPC: "DeleteSecret"},
+	{Method: "GET", Path: "/v1/secret/:id", RPC: "GetSecret"},
+	{Method: "DELETE", Path: "/v1/secret/:id", RPC: "DeleteSecret"},
 }

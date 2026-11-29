@@ -23,6 +23,7 @@ import (
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	secretgrpc "github.com/kalandramo/bald-admin/internal/apiserver/handler/grpc"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	s3oss "github.com/kalandramo/bald/oss/s3"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/authn"
@@ -81,12 +82,18 @@ func buildDomain() appkit.Domain {
 			if err != nil {
 				return err
 			}
-			hgin.RegisterFile(e, d.Authn(), d.Authz(), biz)
+			g := hgin.AuthedGroup(e, "", d.Authn(), d.Authz())
+			fileSvc := hgin.NewFileService(biz)
+			hgin.BindFile(g, fileSvc, hgin.PBJSONOpts()...)
+			// 手写逃生口：multipart 上传 / 字节流下载（注解已摘，见 file.go 头注）。
+			fileSvc.MountSpecialRoutes(g)
 			return nil
 		},
 	)
 	dom.Services = func(s *grpc.Server) {
 		filev1.RegisterFileServiceServer(s, secretgrpc.NewFileServer(biz))
 	}
+	// 路由清单引用生成物（与 Bind* 同源于注解）：--plan/doctor 可见。
+	dom.RouteTable = routes.File
 	return dom
 }

@@ -36,51 +36,78 @@ type UserService interface {
 
 // BindUser 把 go.bald.admin.user.v1.UserService 的 REST 面挂到 r 上：路径/查询/body 按
 // google.api.http 注解绑定（web.BindProtoRequest），响应按 protojson 编码
-// （web.WriteProtoResponse，与 grpc-gateway 同形）。
-func BindUser(r gin.IRouter, svc UserService) {
+// （web.WriteProtoResponse，与 grpc-gateway 同形）。opts 透传给绑定与写出
+// 两侧——应用的 protojson 全仓约定（DiscardUnknown / UseProtoNames /
+// Content-Type）在注册点一次性注入，生成物不绑定应用侧选项。
+func BindUser(r gin.IRouter, svc UserService, opts ...web.ProtoJSONOption) {
 	r.GET("/v1/user/:id", func(c *gin.Context) {
 		req := &userv1.GetUserRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.GetUser(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.GET("/v1/user", func(c *gin.Context) {
 		req := &userv1.ListUsersRequest{}
-		if err := web.BindProtoRequest(c, req, "", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.ListUsers(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.POST("/v1/user", func(c *gin.Context) {
 		req := &userv1.CreateUserRequest{}
-		if err := web.BindProtoRequest(c, req, "*", nil); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", nil, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.CreateUser(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, append(opts, web.WithStatusCode(201))...)
 	})
 	r.PUT("/v1/user/:id", func(c *gin.Context) {
 		req := &userv1.UpdateUserRequest{}
-		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "*", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.UpdateUser(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 	r.DELETE("/v1/user/:id", func(c *gin.Context) {
 		req := &userv1.DeleteUserRequest{}
-		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}); err != nil {
+		if err := web.BindProtoRequest(c, req, "", map[string]string{"id": c.Param("id")}, opts...); err != nil {
 			web.ErrorResponse(c, err)
 			return
 		}
 		resp, err := svc.DeleteUser(c.Request.Context(), req)
-		web.WriteProtoResponse(c, resp, err)
+		// 成功状态码：RPC 声明了 bald.rest.v1.response_status 则合入选项（如
+		// 创建 → 201），未声明走 WriteProtoResponse 默认 200。状态码经 append
+		// 进 opts 末位（声明的状态码权威，覆盖调用方误传）——spread 调用的
+		// 固定参数之后不能再夹散实参（Go 语义：spread 前的实参恰好填满固定
+		// 形参），只能整体进 slice。
+		web.WriteProtoResponse(c, resp, err, opts...)
 	})
 }

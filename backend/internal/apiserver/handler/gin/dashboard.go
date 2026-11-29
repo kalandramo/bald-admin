@@ -1,89 +1,82 @@
-// Package gin 提供 dashboard 域的 HTTP handler。
+// Package gin 提供 dashboard 域的 HTTP service 实现。
 package gin
 
-import (
-	"net/http"
-	"strconv"
+// dashboard.go 首页分析域 REST service 实现（接口由 gen domain 从
+// dashboard.proto 派生，见 dashboard.bind.gen.go）。迁移前是手写 Register*，
+// 现在只保留 service 实现：ctx 取 tenant + biz 聚合 + PB 响应。
 
-	gingonic "github.com/gin-gonic/gin"
+import (
+	"context"
 
 	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
 
+	dashboardv1 "github.com/kalandramo/bald-admin/api/gen/go/dashboard/v1"
 	dashbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/dashboard"
+	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
 )
 
-// RegisterDashboard 挂载 dashboard 路由（只读聚合，仅 admin）。
-//
-// 权限：分析页是管理面功能，挂在 admin 服务下——故仅 admin 可访问。
-func RegisterDashboard(
-	e *gingonic.Engine,
-	authenticator authn.Authenticator,
-	authorizer authz.Authorizer,
-	biz *dashbiz.Biz,
-) {
-	authed := e.Group("/v1")
-	authed.Use(authnMiddleware(authenticator))
-	authed.Use(auditMiddleware())
-	authzMW := mw.GinHandler(mw.Authz(authorizer,
-		mw.WithObjectResolver(authz.DefaultHTTPObjectFromOperation),
-		mw.WithActionResolver(authz.DefaultHTTPActionFromOperation),
-	))
-	tenantOf := func(c *gingonic.Context) string {
-		if claims := authn.AuthClaimsFromContext(c.Request.Context()); claims != nil {
-			return claims.TenantID
-		}
-		return ""
-	}
-
-	// 概览四卡。
-	authed.GET("/dashboard/overview", authzMW, func(c *gingonic.Context) {
-		res, err := biz.GetOverview(c.Request.Context(), tenantOf(c))
-		if err != nil {
-			writeDashErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, res)
-	})
-
-	// 登录趋势（?days=7，缺日补零）。
-	authed.GET("/dashboard/login-trend", authzMW, func(c *gingonic.Context) {
-		days := 7
-		if v := c.Query("days"); v != "" {
-			if n, perr := strconv.Atoi(v); perr == nil && n > 0 {
-				days = n
-			}
-		}
-		points, err := biz.GetLoginTrend(c.Request.Context(), tenantOf(c), days)
-		if err != nil {
-			writeDashErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"points": points})
-	})
-
-	// 操作 action 分布。
-	authed.GET("/dashboard/operation-actions", authzMW, func(c *gingonic.Context) {
-		items, err := biz.GetOperationActionDistribution(c.Request.Context(), tenantOf(c))
-		if err != nil {
-			writeDashErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
-
-	// 登录 status 分布。
-	authed.GET("/dashboard/login-status", authzMW, func(c *gingonic.Context) {
-		items, err := biz.GetLoginStatusDistribution(c.Request.Context(), tenantOf(c))
-		if err != nil {
-			writeDashErr(c, err)
-			return
-		}
-		c.JSON(http.StatusOK, gingonic.H{"items": items})
-	})
+// dashboardService 实现 DashboardService REST 接口。
+type dashboardService struct {
+	biz *dashbiz.Biz
 }
 
-func writeDashErr(c *gingonic.Context, err error) {
-	writeBizErr(c, err)
+// NewDashboardService 构造 dashboard 域 REST service 实现。
+func NewDashboardService(biz *dashbiz.Biz) *dashboardService {
+	return &dashboardService{biz: biz}
+}
+
+// dashboardTenantFromCtx 取租户 ID（服务端 ctx 注入，防客户端伪造）。
+func dashboardTenantFromCtx(ctx context.Context) string {
+	if claims := authn.AuthClaimsFromContext(ctx); claims != nil {
+		return claims.TenantID
+	}
+	return ""
+}
+
+func (s *dashboardService) GetOverview(ctx context.Context, _ *dashboardv1.GetOverviewRequest) (*dashboardv1.GetOverviewResponse, error) {
+	m, err := s.biz.GetOverview(ctx, dashboardTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapBizErr(err)
+	}
+	return convert.OverviewToPB(m), nil
+}
+
+func (s *dashboardService) GetLoginTrend(ctx context.Context, req *dashboardv1.GetLoginTrendRequest) (*dashboardv1.GetLoginTrendResponse, error) {
+	days := int(req.GetDays())
+	if days <= 0 {
+		days = 7 // 与迁移前 Atoi 容错一致：缺值/非正 → 7 天
+	}
+	points, err := s.biz.GetLoginTrend(ctx, dashboardTenantFromCtx(ctx), days)
+	if err != nil {
+		return nil, mapBizErr(err)
+	}
+	out := make([]*dashboardv1.TrendPoint, 0, len(points))
+	for _, p := range points {
+		out = append(out, convert.TrendPointToPB(p))
+	}
+	return &dashboardv1.GetLoginTrendResponse{Points: out}, nil
+}
+
+func (s *dashboardService) GetOperationActions(ctx context.Context, _ *dashboardv1.GetOperationActionsRequest) (*dashboardv1.GetOperationActionsResponse, error) {
+	items, err := s.biz.GetOperationActionDistribution(ctx, dashboardTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapBizErr(err)
+	}
+	out := make([]*dashboardv1.DistributionItem, 0, len(items))
+	for _, it := range items {
+		out = append(out, convert.DistributionItemToPB(it))
+	}
+	return &dashboardv1.GetOperationActionsResponse{Items: out}, nil
+}
+
+func (s *dashboardService) GetLoginStatus(ctx context.Context, _ *dashboardv1.GetLoginStatusRequest) (*dashboardv1.GetLoginStatusResponse, error) {
+	items, err := s.biz.GetLoginStatusDistribution(ctx, dashboardTenantFromCtx(ctx))
+	if err != nil {
+		return nil, mapBizErr(err)
+	}
+	out := make([]*dashboardv1.DistributionItem, 0, len(items))
+	for _, it := range items {
+		out = append(out, convert.DistributionItemToPB(it))
+	}
+	return &dashboardv1.GetLoginStatusResponse{Items: out}, nil
 }

@@ -7,6 +7,7 @@
 package tenantv1
 
 import (
+	_ "github.com/kalandramo/bald/bconf/gen/go/bald/rest/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -646,7 +647,7 @@ var File_tenant_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_tenant_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x16tenant/v1/tenant.proto\x12\x17go.bald.admin.tenant.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xce\x02\n" +
+	"\x16tenant/v1/tenant.proto\x12\x17go.bald.admin.tenant.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xce\x02\n" +
 	"\x06Tenant\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12>\n" +
@@ -686,12 +687,12 @@ const file_tenant_v1_tenant_proto_rawDesc = "" +
 	"\x13DeleteTenantRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"0\n" +
 	"\x14DeleteTenantResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\tR\adeleted2\xa0\x05\n" +
+	"\adeleted\x18\x01 \x01(\tR\adeleted2\xa5\x05\n" +
 	"\rTenantService\x12{\n" +
 	"\tGetTenant\x12).go.bald.admin.tenant.v1.GetTenantRequest\x1a*.go.bald.admin.tenant.v1.GetTenantResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/tenant/{id}\x12|\n" +
 	"\vListTenants\x12+.go.bald.admin.tenant.v1.ListTenantsRequest\x1a,.go.bald.admin.tenant.v1.ListTenantsResponse\"\x12\x82\xd3\xe4\x93\x02\f\x12\n" +
-	"/v1/tenant\x12\x82\x01\n" +
-	"\fCreateTenant\x12,.go.bald.admin.tenant.v1.CreateTenantRequest\x1a-.go.bald.admin.tenant.v1.CreateTenantResponse\"\x15\x82\xd3\xe4\x93\x02\x0f:\x01*\"\n" +
+	"/v1/tenant\x12\x87\x01\n" +
+	"\fCreateTenant\x12,.go.bald.admin.tenant.v1.CreateTenantRequest\x1a-.go.bald.admin.tenant.v1.CreateTenantResponse\"\x1a\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x0f:\x01*\"\n" +
 	"/v1/tenant\x12\x87\x01\n" +
 	"\fUpdateTenant\x12,.go.bald.admin.tenant.v1.UpdateTenantRequest\x1a-.go.bald.admin.tenant.v1.UpdateTenantResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\x1a\x0f/v1/tenant/{id}\x12\x84\x01\n" +
 	"\fDeleteTenant\x12,.go.bald.admin.tenant.v1.DeleteTenantRequest\x1a-.go.bald.admin.tenant.v1.DeleteTenantResponse\"\x17\x82\xd3\xe4\x93\x02\x11*\x0f/v1/tenant/{id}B\xeb\x01\n" +

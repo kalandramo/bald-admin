@@ -51,6 +51,34 @@ import (
 	pland "github.com/kalandramo/bald-admin/internal/apiserver/domains/pland"
 
 	taskd "github.com/kalandramo/bald-admin/internal/apiserver/domains/taskd"
+
+	authd "github.com/kalandramo/bald-admin/internal/apiserver/domains/authd"
+
+	"github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file/filestore"
+
+	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
+
+	"github.com/kalandramo/bald-admin/internal/security/captcha"
+
+	"github.com/kalandramo/bald-admin/internal/security/mfa"
+
+	"github.com/kalandramo/bald-admin/internal/security/token"
+
+	"github.com/kalandramo/bald/cache"
+
+	"github.com/kalandramo/bald/contrib/authn-jwt"
+
+	s3oss "github.com/kalandramo/bald/oss/s3"
+
+	"github.com/kalandramo/bald/pkg/authn"
+
+	"github.com/kalandramo/bald/pkg/authz"
+
+	"github.com/kalandramo/bald/pkg/store"
+
+	goredis "github.com/redis/go-redis/v9"
+
+	"time"
 )
 
 // domainOptions 是本应用全部业务域的声明值（变参直传 appkit.MustServe；
@@ -75,4 +103,143 @@ var domainOptions = []appkit.Option{
 	permgroupd.Domain,
 	pland.Domain,
 	taskd.Domain,
+	authd.Domain,
+}
+
+// DomainDepSources 由装配层提供（固定字段集，不随域增长）：deps.expr 里的
+// getter（如 src.Store().Tenant）经它的字段取得真实实例。类型定义在装配层，
+// 生成物只按 appspec 的 deps 声明拼装 Setup 接线——新增域只改声明与生成物，
+// 装配文件零改动（判据①②）。
+//
+// setupDeclaredDomainDeps 由 appspec.json domains[].deps 派生：逐域 Setup。
+func setupDeclaredDomainDeps(src DomainDepSources) {
+	tenantd.Setup(tenantd.Deps{
+		Store: func() *store.Store[authmodel.Tenant] { return src.Store().Tenant },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	userd.Setup(userd.Deps{
+		Store: func() *store.Store[authmodel.User] { return src.Store().User },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	secretd.Setup(secretd.Deps{
+		Store: func() *store.Store[authmodel.Secret] { return src.Store().Secret },
+		Cache: func() cache.Cache { return src.Cache() },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	menud.Setup(menud.Deps{
+		Store: func() *store.Store[authmodel.Menu] { return src.Store().Menu },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	permissiond.Setup(permissiond.Deps{
+		Store:       func() *store.Store[authmodel.Permission] { return src.Store().Permission },
+		PolicyStore: func() *store.Store[authmodel.RolePolicy] { return src.Store().RolePolicy },
+		Authn:       func() authn.Authenticator { return src.Authn() },
+		Authz:       func() authz.Authorizer { return src.Authz() },
+	})
+	dictd.Setup(dictd.Deps{
+		TypeStore:  func() *store.Store[authmodel.DictType] { return src.Store().DictType },
+		EntryStore: func() *store.Store[authmodel.DictEntry] { return src.Store().DictEntry },
+		Cache:      func() cache.Cache { return src.Cache() },
+		Authn:      func() authn.Authenticator { return src.Authn() },
+		Authz:      func() authz.Authorizer { return src.Authz() },
+	})
+	filed.Setup(filed.Deps{
+		Store:         func() *store.Store[authmodel.File] { return src.Store().File },
+		ObjectStorage: func() filestore.ObjectStorage { return src.ObjectStorage() },
+		S3Storage:     func() *s3oss.Storage { return src.S3Storage() },
+		Bucket:        func() string { return src.Bucket() },
+		Authn:         func() authn.Authenticator { return src.Authn() },
+		Authz:         func() authz.Authorizer { return src.Authz() },
+	})
+	auditlogd.Setup(auditlogd.Deps{
+		Store: func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	orgd.Setup(orgd.Deps{
+		OrgUnitStore:  func() *store.Store[authmodel.OrgUnit] { return src.Store().OrgUnit },
+		PositionStore: func() *store.Store[authmodel.Position] { return src.Store().Position },
+		UserStore:     func() *store.Store[authmodel.User] { return src.Store().User },
+		Authn:         func() authn.Authenticator { return src.Authn() },
+		Authz:         func() authz.Authorizer { return src.Authz() },
+	})
+	languaged.Setup(languaged.Deps{
+		Store: func() *store.Store[authmodel.Language] { return src.Store().Language },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	portald.Setup(portald.Deps{
+		UserStore:       func() *store.Store[authmodel.User] { return src.Store().User },
+		RoleStore:       func() *store.Store[authmodel.Role] { return src.Store().Role },
+		PermissionStore: func() *store.Store[authmodel.Permission] { return src.Store().Permission },
+		MenuStore:       func() *store.Store[authmodel.Menu] { return src.Store().Menu },
+		Authn:           func() authn.Authenticator { return src.Authn() },
+		Authz:           func() authz.Authorizer { return src.Authz() },
+	})
+	cachemonitord.Setup(cachemonitord.Deps{
+		RDB:   func() goredis.UniversalClient { return src.RedisClient() },
+		Authn: func() authn.Authenticator { return src.Authn() },
+		Authz: func() authz.Authorizer { return src.Authz() },
+	})
+	identityd.Setup(identityd.Deps{
+		CredentialStore:  func() *store.Store[authmodel.UserCredential] { return src.Store().Credential },
+		LoginPolicyStore: func() *store.Store[authmodel.LoginPolicy] { return src.Store().LoginPolicy },
+		Authn:            func() authn.Authenticator { return src.Authn() },
+		Authz:            func() authz.Authorizer { return src.Authz() },
+	})
+	dashboardd.Setup(dashboardd.Deps{
+		AuditStore: func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit },
+		RoleStore:  func() *store.Store[authmodel.Role] { return src.Store().Role },
+		UserStore:  func() *store.Store[authmodel.User] { return src.Store().User },
+		Authn:      func() authn.Authenticator { return src.Authn() },
+		Authz:      func() authz.Authorizer { return src.Authz() },
+	})
+	messaged.Setup(messaged.Deps{
+		MessageStore:   func() *store.Store[authmodel.InternalMessage] { return src.Store().Message },
+		CategoryStore:  func() *store.Store[authmodel.InternalMessageCategory] { return src.Store().MessageCategory },
+		RecipientStore: func() *store.Store[authmodel.InternalMessageRecipient] { return src.Store().Recipient },
+		UserStore:      func() *store.Store[authmodel.User] { return src.Store().User },
+		Authn:          func() authn.Authenticator { return src.Authn() },
+		Authz:          func() authz.Authorizer { return src.Authz() },
+	})
+	mfad.Setup(mfad.Deps{
+		FactorStore: func() *store.Store[authmodel.UserMFAFactor] { return src.Store().MFAFactor },
+		Challenges:  func() mfa.ChallengeStore { return src.MFAChallenges() },
+		Authn:       func() authn.Authenticator { return src.Authn() },
+		Authz:       func() authz.Authorizer { return src.Authz() },
+	})
+	permgroupd.Setup(permgroupd.Deps{
+		GroupStore:   func() *store.Store[authmodel.PermissionGroup] { return src.Store().PermGroup },
+		EvalLogStore: func() *store.Store[authmodel.PolicyEvaluationLog] { return src.Store().PolicyEvalLog },
+		Authn:        func() authn.Authenticator { return src.Authn() },
+		Authz:        func() authz.Authorizer { return src.Authz() },
+	})
+	pland.Setup(pland.Deps{
+		PlanStore:   func() *store.Store[authmodel.Plan] { return src.Store().Plan },
+		ModuleStore: func() *store.Store[authmodel.PlanModule] { return src.Store().PlanModule },
+		QuotaStore:  func() *store.Store[authmodel.PlanQuota] { return src.Store().PlanQuota },
+		Authn:       func() authn.Authenticator { return src.Authn() },
+		Authz:       func() authz.Authorizer { return src.Authz() },
+	})
+	taskd.Setup(taskd.Deps{
+		TaskStore: func() *store.Store[authmodel.Task] { return src.Store().Task },
+		Authn:     func() authn.Authenticator { return src.Authn() },
+		Authz:     func() authz.Authorizer { return src.Authz() },
+	})
+	authd.Setup(authd.Deps{
+		Signer:           func() authnjwt.Signer { return src.Signer() },
+		UserStore:        func() *store.Store[authmodel.User] { return src.Store().User },
+		TenantStore:      func() *store.Store[authmodel.Tenant] { return src.Store().Tenant },
+		ReloadPolicies:   func() func() error { return src.ReloadPolicies() },
+		Authn:            func() authn.Authenticator { return src.Authn() },
+		TokenStore:       func() token.Store { return src.TokenStore() },
+		CaptchaStore:     func() captcha.Store { return src.CaptchaStore() },
+		PlatformResolver: func() func(*authmodel.User) bool { return src.PlatformResolver() },
+		TokenTTL:         func() (time.Duration, time.Duration) { return src.TokenTTL() },
+		Authz:            func() authz.Authorizer { return src.Authz() },
+	})
 }

@@ -45,7 +45,9 @@ func (s *secretService) GetSecret(ctx context.Context, req *adminv1.GetSecretReq
 	if err != nil {
 		return nil, err
 	}
-	return &adminv1.GetSecretResponse{Id: item.ID, Content: item.Content, Viewer: viewer}, nil
+	// name/tenant_id：REST 面迁移（proto 为唯一真相源）后补填的字段——与
+	// 手写时代 REST 面（model JSON）字段对齐，前端拿超集形状。
+	return &adminv1.GetSecretResponse{Id: item.ID, Name: item.Name, Content: item.Content, TenantId: item.TenantID, Viewer: viewer}, nil
 }
 
 func (s *secretService) DeleteSecret(ctx context.Context, req *adminv1.DeleteSecretRequest) (*adminv1.DeleteSecretResponse, error) {

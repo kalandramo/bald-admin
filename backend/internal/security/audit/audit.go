@@ -77,6 +77,20 @@ func WithClientInfo(ctx context.Context, ip, userAgent string) context.Context {
 	return context.WithValue(ctx, ctxKeyClientInfo{}, [2]string{ip, userAgent})
 }
 
+// ClientInfoFromContext 读取 gin 侧中间件注入的客户端信息（ip, userAgent）。
+//
+// 用途：auth 公开 login 路由不挂 auditMiddleware，但 biz.Login 需要
+// ClientIP/UserAgent 做登录风控与审计（迁移前由 handler 用 c.ClientIP() /
+// c.Request.UserAgent() 强制覆盖 body，不信客户端传值）。公开路由改走注解
+// 派生后 service 拿不到 gin.Context，故由轻量 clientInfo 中间件注入本 ctx，
+// service 经本函数读取，保持「服务端强制覆盖」语义不变。无注入时返回空串。
+func ClientInfoFromContext(ctx context.Context) (string, string) {
+	if v, ok := ctx.Value(ctxKeyClientInfo{}).([2]string); ok {
+		return v[0], v[1]
+	}
+	return "", ""
+}
+
 func enrichClientInfo(ctx context.Context, ev audit.AuditEvent) audit.AuditEvent {
 	if ev.Meta == nil {
 		ev.Meta = map[string]any{}

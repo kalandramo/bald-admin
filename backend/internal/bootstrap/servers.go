@@ -18,8 +18,8 @@ import (
 	userv1 "github.com/kalandramo/bald-admin/api/gen/go/user/v1"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	validation "github.com/kalandramo/bald-admin/internal/security/validation"
 	obmetrics "github.com/kalandramo/bald/contrib/observability-otlp/metrics"
+	validation "github.com/kalandramo/bald/contrib/validation-protovalidate"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/middleware"

@@ -1,0 +1,307 @@
+syntax = "proto3";
+
+package go.bald.admin.identity.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/identity/v1;identityv1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// identity 扩展域 REST API（B 类批次 3）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+// 按 D1 把公开路由（credentials/verify）拆到独立 service 挂裸 e；其余挂 AuthedGroup。
+// response 形状与迁移前逐字一致：create 顶层平铺 DTO（201）、list 用 items、
+// count 用 total、其余 gin.H key 显式定义同名字段。
+// created_at 是 Unix 秒，改 Timestamp（D5 唯一形状差异）。
+// credential 的 tenant_id 由服务端 ctx 注入，不进任何 request。
+
+// IdentityPublicService 公开凭证校验（登录流程用，无会话）。
+service IdentityPublicService {
+  rpc VerifyCredential(VerifyCredentialRequest) returns (VerifyCredentialResponse) {
+    option (google.api.http) = {
+      post: "/v1/credentials/verify"
+      body: "*"
+    };
+  }
+}
+
+// CredentialService 凭证管理（7 rpc，安全敏感，全经 authz）。
+service CredentialService {
+  rpc CreateCredential(CreateCredentialRequest) returns (CreateCredentialResponse) {
+    option (google.api.http) = {
+      post: "/v1/credentials"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListCredentials(ListCredentialsRequest) returns (ListCredentialsResponse) {
+    option (google.api.http) = {
+      get: "/v1/credentials"
+    };
+  }
+  rpc GetCredential(GetCredentialRequest) returns (GetCredentialResponse) {
+    option (google.api.http) = {
+      get: "/v1/credentials/{id}"
+    };
+  }
+  rpc GetCredentialByIdentifier(GetCredentialByIdentifierRequest) returns (GetCredentialByIdentifierResponse) {
+    option (google.api.http) = {
+      get: "/v1/credentials/by-identifier"
+    };
+  }
+  rpc DeleteCredential(DeleteCredentialRequest) returns (DeleteCredentialResponse) {
+    option (google.api.http) = {
+      delete: "/v1/credentials/{id}"
+    };
+  }
+  rpc ChangeCredential(ChangeCredentialRequest) returns (ChangeCredentialResponse) {
+    option (google.api.http) = {
+      post: "/v1/credentials/change"
+      body: "*"
+    };
+  }
+  rpc ResetCredential(ResetCredentialRequest) returns (ResetCredentialResponse) {
+    option (google.api.http) = {
+      post: "/v1/credentials/reset"
+      body: "*"
+    };
+  }
+}
+
+// LoginPolicyService 登录策略管理（5 rpc）。
+service LoginPolicyService {
+  rpc CreatePolicy(CreatePolicyRequest) returns (CreatePolicyResponse) {
+    option (google.api.http) = {
+      post: "/v1/login-policies"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse) {
+    option (google.api.http) = {
+      get: "/v1/login-policies"
+    };
+  }
+  rpc CountPolicies(CountPoliciesRequest) returns (CountPoliciesResponse) {
+    option (google.api.http) = {
+      get: "/v1/login-policies/count"
+    };
+  }
+  rpc GetPolicy(GetPolicyRequest) returns (GetPolicyResponse) {
+    option (google.api.http) = {
+      get: "/v1/login-policies/{id}"
+    };
+  }
+  rpc DeletePolicy(DeletePolicyRequest) returns (DeletePolicyResponse) {
+    option (google.api.http) = {
+      delete: "/v1/login-policies/{id}"
+    };
+  }
+}
+
+// ProfileService 用户资料（2 rpc，源项目未实现 → 501，按 D2 保留 RPC 声明）。
+service ProfileService {
+  rpc BindContact(BindContactRequest) returns (BindContactResponse) {
+    option (google.api.http) = {
+      post: "/v1/profile/bind-contact"
+      body: "*"
+    };
+  }
+  rpc VerifyContact(VerifyContactRequest) returns (VerifyContactResponse) {
+    option (google.api.http) = {
+      post: "/v1/profile/verify-contact"
+      body: "*"
+    };
+  }
+}
+
+// 字段与迁移前 identitybiz.Credential/Policy 的 json tag 逐字一致。
+message Credential {
+  string id = 1;
+  string user_id = 2;
+  string tenant_id = 3;
+  string identity_type = 4;
+  string identifier = 5;
+  string credential_type = 6;
+  string status = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message Policy {
+  string id = 1;
+  string tenant_id = 2;
+  string target_id = 3;
+  string type = 4;
+  string method = 5;
+  string value = 6;
+  string reason = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message VerifyCredentialRequest {
+  string identity_type = 1;
+  string identifier = 2;
+  string password = 3;
+}
+
+message VerifyCredentialResponse {
+  // optional 保 presence：迁移前 gin.H{"valid": bool} 恒显式输出（错误密码
+  // valid=false 也带该 key）。proto3 普通 bool 的 false 会被 protojson 省略，
+  // 故用 optional（A 类 dict.proto 的 numeric 同款先例）。
+  optional bool valid = 1;
+  string user_id = 2;
+}
+
+message CreateCredentialRequest {
+  string user_id = 1;
+  string identity_type = 2;
+  string identifier = 3;
+  string credential_type = 4;
+  string password = 5; // 明文（biz 层强制哈希）
+}
+
+message CreateCredentialResponse {
+  string id = 1;
+  string user_id = 2;
+  string tenant_id = 3;
+  string identity_type = 4;
+  string identifier = 5;
+  string credential_type = 6;
+  string status = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ListCredentialsRequest {
+  string user_id = 1; // query
+}
+
+message ListCredentialsResponse {
+  repeated Credential items = 1;
+}
+
+message GetCredentialRequest {
+  string id = 1;
+}
+
+message GetCredentialResponse {
+  string id = 1;
+  string user_id = 2;
+  string tenant_id = 3;
+  string identity_type = 4;
+  string identifier = 5;
+  string credential_type = 6;
+  string status = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message GetCredentialByIdentifierRequest {
+  string identity_type = 1; // query
+  string identifier = 2;    // query
+}
+
+message GetCredentialByIdentifierResponse {
+  string id = 1;
+  string user_id = 2;
+  string tenant_id = 3;
+  string identity_type = 4;
+  string identifier = 5;
+  string credential_type = 6;
+  string status = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message DeleteCredentialRequest {
+  string id = 1;
+}
+
+message DeleteCredentialResponse {
+  string message = 1;
+}
+
+message ChangeCredentialRequest {
+  string identity_type = 1;
+  string identifier = 2;
+  string old_password = 3;
+  string new_password = 4;
+}
+
+message ChangeCredentialResponse {
+  string message = 1;
+}
+
+message ResetCredentialRequest {
+  string identity_type = 1;
+  string identifier = 2;
+  string new_password = 3;
+}
+
+message ResetCredentialResponse {
+  string message = 1;
+}
+
+message CreatePolicyRequest {
+  string target_id = 1;
+  string type = 2;
+  string method = 3;
+  string value = 4;
+  string reason = 5;
+}
+
+message CreatePolicyResponse {
+  string id = 1;
+  string tenant_id = 2;
+  string target_id = 3;
+  string type = 4;
+  string method = 5;
+  string value = 6;
+  string reason = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ListPoliciesRequest {}
+
+message ListPoliciesResponse {
+  repeated Policy items = 1;
+}
+
+message CountPoliciesRequest {}
+
+message CountPoliciesResponse {
+  uint32 total = 1;
+}
+
+message GetPolicyRequest {
+  string id = 1;
+}
+
+message GetPolicyResponse {
+  string id = 1;
+  string tenant_id = 2;
+  string target_id = 3;
+  string type = 4;
+  string method = 5;
+  string value = 6;
+  string reason = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message DeletePolicyRequest {
+  string id = 1;
+}
+
+message DeletePolicyResponse {
+  string message = 1;
+}
+
+message BindContactRequest {
+  string contact = 1;
+}
+
+message BindContactResponse {}
+
+message VerifyContactRequest {
+  string code = 1;
+}
+
+message VerifyContactResponse {}

@@ -1,5 +1,5 @@
-// 套餐配额域类型（手写 gin 面，无 proto 契约）。
-// 字段名逐字对齐后端 biz json tag（internal/apiserver/biz/v1/plan/plan.go）。
+// 套餐配额域 REST 类型（contract 由 api/protos/plan/v1/plan.proto 派生）。
+// 字段名对齐 proto json_name；quota_value 按 protojson uint64 规范为字符串。
 
 /** 套餐 */
 export interface Plan {
@@ -24,7 +24,7 @@ export interface PlanQuota {
   id: string
   plan_id: string
   quota_type: string
-  quota_value: number
+  quota_value: string
 }
 
 /** 创建套餐请求：code 与 Plan 字段同层平铺（handler 内嵌 struct） */

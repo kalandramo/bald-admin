@@ -46,7 +46,10 @@ func startOrgREST(t *testing.T) string {
 	// 域路径形态——共面挂载 + 逐域 Register*，
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, authBiz, nil, nil)
-	hgin.RegisterOrg(e, bootstrappkg.Authenticator, bootstrappkg.Authorizer, orgbiz.New(repos.OrgUnit, repos.Position, repos.User))
+	orgG := hgin.AuthedGroup(e, "", bootstrappkg.Authenticator, bootstrappkg.Authorizer)
+	orgSvc := hgin.NewOrgService(orgbiz.New(repos.OrgUnit, repos.Position, repos.User))
+	hgin.BindOrgUnit(orgG, orgSvc, hgin.PBJSONOpts()...)
+	hgin.BindPosition(orgG, orgSvc, hgin.PBJSONOpts()...)
 	srv := httptest.NewServer(e)
 	t.Cleanup(srv.Close)
 	return srv.URL

@@ -1,0 +1,409 @@
+syntax = "proto3";
+
+package go.bald.admin.message.v1;
+
+option go_package = "github.com/kalandramo/bald-admin/api/gen/go/message/v1;messagev1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+import "bald/rest/v1/annotations.proto";
+
+// 站内消息 REST API（B 类批次 4）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+// 4 service：Message(7)/MessageCategory(6)/Inbox(5)/Recipient(2)。全部挂
+// AuthedGroup（收件箱虽「任何登录用户可操作自己的」，但认证门槛仍在）。
+// response 形状与迁移前逐字一致：create 顶层平铺 DTO（201）、list 用 items、
+// count 用 total、send 顶层平铺 SendResult、其余 gin.H key 显式定义同名字段。
+// 时间戳（created_at/read_at）是 Unix 秒，改 Timestamp（D5）；omitempty 的时间
+// 字段仅在非零时设置。Category.enabled / SendResult.broadcast 迁移前无
+// omitempty（恒输出），用 optional bool 保 presence。
+// tenant_id/user_id/name 由服务端 ctx 注入，不进任何 request。
+
+service MessageService {
+  rpc CreateMessage(CreateMessageRequest) returns (CreateMessageResponse) {
+    option (google.api.http) = {
+      post: "/v1/messages"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/messages"
+    };
+  }
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse) {
+    option (google.api.http) = {
+      post: "/v1/messages/send"
+      body: "*"
+    };
+  }
+  rpc RevokeMessage(RevokeMessageRequest) returns (RevokeMessageResponse) {
+    option (google.api.http) = {
+      post: "/v1/messages/{id}/revoke"
+      body: "*"
+    };
+  }
+  rpc GetMessage(GetMessageRequest) returns (GetMessageResponse) {
+    option (google.api.http) = {
+      get: "/v1/messages/{id}"
+    };
+  }
+  rpc UpdateMessage(UpdateMessageRequest) returns (UpdateMessageResponse) {
+    option (google.api.http) = {
+      put: "/v1/messages/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse) {
+    option (google.api.http) = {
+      delete: "/v1/messages/{id}"
+    };
+  }
+}
+
+service MessageCategoryService {
+  rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse) {
+    option (google.api.http) = {
+      post: "/v1/message-categories"
+      body: "*"
+    };
+    option (.bald.rest.v1.response_status) = 201;
+  }
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse) {
+    option (google.api.http) = {
+      get: "/v1/message-categories"
+    };
+  }
+  rpc CountCategories(CountCategoriesRequest) returns (CountCategoriesResponse) {
+    option (google.api.http) = {
+      get: "/v1/message-categories/count"
+    };
+  }
+  rpc GetCategory(GetCategoryRequest) returns (GetCategoryResponse) {
+    option (google.api.http) = {
+      get: "/v1/message-categories/{id}"
+    };
+  }
+  rpc UpdateCategory(UpdateCategoryRequest) returns (UpdateCategoryResponse) {
+    option (google.api.http) = {
+      put: "/v1/message-categories/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse) {
+    option (google.api.http) = {
+      delete: "/v1/message-categories/{id}"
+    };
+  }
+}
+
+service InboxService {
+  rpc ListUserInbox(ListUserInboxRequest) returns (ListUserInboxResponse) {
+    option (google.api.http) = {
+      get: "/v1/inbox"
+    };
+  }
+  rpc GetRecipient(GetRecipientRequest) returns (GetRecipientResponse) {
+    option (google.api.http) = {
+      get: "/v1/inbox/{id}"
+    };
+  }
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse) {
+    option (google.api.http) = {
+      post: "/v1/inbox/{id}/read"
+    };
+  }
+  rpc MarkStatus(MarkStatusRequest) returns (MarkStatusResponse) {
+    option (google.api.http) = {
+      post: "/v1/inbox/mark-status"
+      body: "*"
+    };
+  }
+  rpc DeleteFromInbox(DeleteFromInboxRequest) returns (DeleteFromInboxResponse) {
+    option (google.api.http) = {
+      delete: "/v1/inbox/{id}"
+    };
+  }
+}
+
+service RecipientService {
+  rpc CountRecipients(CountRecipientsRequest) returns (CountRecipientsResponse) {
+    option (google.api.http) = {
+      get: "/v1/recipients/count"
+    };
+  }
+  rpc GetRecipientsByIDs(GetRecipientsByIDsRequest) returns (GetRecipientsByIDsResponse) {
+    option (google.api.http) = {
+      post: "/v1/recipients/by-ids"
+      body: "*"
+    };
+  }
+}
+
+// ---- DTO（字段与迁移前 msgbiz 的 json tag 逐字一致）----
+
+message Message {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string status = 4;
+  string type = 5;
+  string sender_id = 6;
+  string sender_name = 7;
+  string category_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message Category {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  int32 sort_order = 4;
+  optional bool enabled = 5;
+  string remark = 6;
+}
+
+message Recipient {
+  string id = 1;
+  string message_id = 2;
+  string recipient_user_id = 3;
+  string sender_user_id = 4;
+  string title = 5;
+  string content = 6;
+  string status = 7;
+  google.protobuf.Timestamp read_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message SendResult {
+  string message_id = 1;
+  int32 delivered = 2;
+  int32 failed = 3;
+  optional bool broadcast = 4;
+}
+
+// ---- MessageService 请求/响应 ----
+
+message CreateMessageRequest {
+  string title = 1;
+  string content = 2;
+  string status = 3;
+  string type = 4;
+  string sender_id = 5;
+  string sender_name = 6;
+  string category_id = 7;
+}
+
+message CreateMessageResponse {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string status = 4;
+  string type = 5;
+  string sender_id = 6;
+  string sender_name = 7;
+  string category_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message ListMessagesRequest {}
+
+message ListMessagesResponse {
+  repeated Message items = 1;
+}
+
+message SendMessageRequest {
+  string title = 1;
+  string content = 2;
+  string type = 3;
+  string category_id = 4;
+  optional bool target_all = 5;
+  string recipient_user_id = 6;
+  repeated string target_user_ids = 7;
+}
+
+message SendMessageResponse {
+  string message_id = 1;
+  int32 delivered = 2;
+  int32 failed = 3;
+  optional bool broadcast = 4;
+}
+
+message RevokeMessageRequest {
+  string id = 1;     // path
+  string user_id = 2; // body（可选，空 body 合法）
+}
+
+message RevokeMessageResponse {
+  string message = 1;
+}
+
+message GetMessageRequest {
+  string id = 1;
+}
+
+message GetMessageResponse {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string status = 4;
+  string type = 5;
+  string sender_id = 6;
+  string sender_name = 7;
+  string category_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message UpdateMessageRequest {
+  string id = 1;
+  string title = 2;
+  string content = 3;
+  string status = 4;
+  string type = 5;
+  string sender_id = 6;
+  string sender_name = 7;
+  string category_id = 8;
+}
+
+message UpdateMessageResponse {
+  string message = 1;
+}
+
+message DeleteMessageRequest {
+  string id = 1;
+}
+
+message DeleteMessageResponse {
+  string message = 1;
+}
+
+// ---- CategoryService 请求/响应 ----
+
+message CreateCategoryRequest {
+  string name = 1;
+  string code = 2;
+  int32 sort_order = 3;
+  optional bool enabled = 4;
+  string remark = 5;
+}
+
+message CreateCategoryResponse {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  int32 sort_order = 4;
+  optional bool enabled = 5;
+  string remark = 6;
+}
+
+message ListCategoriesRequest {}
+
+message ListCategoriesResponse {
+  repeated Category items = 1;
+}
+
+message CountCategoriesRequest {}
+
+message CountCategoriesResponse {
+  uint32 total = 1;
+}
+
+message GetCategoryRequest {
+  string id = 1;
+}
+
+message GetCategoryResponse {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  int32 sort_order = 4;
+  optional bool enabled = 5;
+  string remark = 6;
+}
+
+message UpdateCategoryRequest {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  int32 sort_order = 4;
+  optional bool enabled = 5;
+  string remark = 6;
+}
+
+message UpdateCategoryResponse {
+  string message = 1;
+}
+
+message DeleteCategoryRequest {
+  string id = 1;
+}
+
+message DeleteCategoryResponse {
+  string message = 1;
+}
+
+// ---- InboxService 请求/响应 ----
+
+message ListUserInboxRequest {}
+
+message ListUserInboxResponse {
+  repeated Recipient items = 1;
+}
+
+message GetRecipientRequest {
+  string id = 1;
+}
+
+message GetRecipientResponse {
+  string id = 1;
+  string message_id = 2;
+  string recipient_user_id = 3;
+  string sender_user_id = 4;
+  string title = 5;
+  string content = 6;
+  string status = 7;
+  google.protobuf.Timestamp read_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message MarkAsReadRequest {
+  string id = 1;
+}
+
+message MarkAsReadResponse {
+  string message = 1;
+}
+
+message MarkStatusRequest {
+  repeated string ids = 1;
+  string status = 2;
+}
+
+message MarkStatusResponse {
+  string message = 1;
+}
+
+message DeleteFromInboxRequest {
+  string id = 1;
+}
+
+message DeleteFromInboxResponse {
+  string message = 1;
+}
+
+// ---- RecipientService 请求/响应 ----
+
+message CountRecipientsRequest {}
+
+message CountRecipientsResponse {
+  uint32 total = 1;
+}
+
+message GetRecipientsByIDsRequest {
+  repeated string ids = 1;
+}
+
+message GetRecipientsByIDsResponse {
+  repeated Recipient items = 1;
+}
