@@ -2,8 +2,11 @@
 import type { Language } from "@/api/generated/model"
 import { useConfirmAction } from "@@/composables/useConfirmAction"
 import {
+  languageServiceBatchCreateLanguages,
+  languageServiceCountLanguages,
   languageServiceCreateLanguage,
   languageServiceDeleteLanguage,
+  languageServiceGetLanguage,
   languageServiceListLanguages,
   languageServiceUpdateLanguage
 } from "@/api/generated/language-service"
@@ -18,6 +21,12 @@ const dialogVisible = ref(false)
 const dialogTitle = ref("")
 const submitting = ref(false)
 const formRef = useTemplateRef("formRef")
+const languageCount = ref(0)
+const drawerVisible = ref(false)
+const currentLanguage = ref<Language | null>(null)
+const batchDialogVisible = ref(false)
+const batchText = ref("")
+const batchSubmitting = ref(false)
 
 function defaultForm(): Language {
   return {
@@ -45,6 +54,11 @@ async function fetchList() {
   } finally {
     loading.value = false
   }
+}
+
+async function fetchCount() {
+  const res = await languageServiceCountLanguages()
+  languageCount.value = res.count ?? 0
 }
 
 function handleCreate() {
@@ -89,6 +103,7 @@ function handleSubmit() {
       ElMessage.success("保存成功")
       dialogVisible.value = false
       fetchList()
+      fetchCount()
     } finally {
       submitting.value = false
     }
@@ -96,10 +111,69 @@ function handleSubmit() {
 }
 
 function handleDeleteAction(row: Language) {
-  handleDelete(() => languageServiceDeleteLanguage(row.id!), fetchList)
+  handleDelete(() => languageServiceDeleteLanguage(row.id!), () => {
+    fetchList()
+    fetchCount()
+  })
 }
 
-onMounted(fetchList)
+async function handleViewDetail(row: Language) {
+  try {
+    const res = await languageServiceGetLanguage(row.id!)
+    currentLanguage.value = res.language ?? row
+    drawerVisible.value = true
+  } catch {
+    currentLanguage.value = row
+    drawerVisible.value = true
+  }
+}
+
+function handleBatchCreate() {
+  batchText.value = ""
+  batchDialogVisible.value = true
+}
+
+// 每行一条：代码,语言名称,本地名称
+function parseBatchLines(text: string): Language[] {
+  return text
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [id, languageName, nativeName] = line.split(",").map(part => part.trim())
+      return {
+        id,
+        language_name: languageName || id,
+        native_name: nativeName || "",
+        is_default: false,
+        is_enabled: true,
+        sort_order: 0
+      }
+    })
+}
+
+async function handleBatchSubmit() {
+  const items = parseBatchLines(batchText.value)
+  if (items.length === 0) {
+    ElMessage.warning("请按「代码,语言名称,本地名称」每行填写一条")
+    return
+  }
+  batchSubmitting.value = true
+  try {
+    const res = await languageServiceBatchCreateLanguages({ items })
+    ElMessage.success(`批量创建成功 ${res.created_ids?.length ?? items.length} 条`)
+    batchDialogVisible.value = false
+    fetchList()
+    fetchCount()
+  } finally {
+    batchSubmitting.value = false
+  }
+}
+
+onMounted(() => {
+  fetchList()
+  fetchCount()
+})
 </script>
 
 <template>
@@ -108,6 +182,10 @@ onMounted(fetchList)
       <el-button type="primary" @click="handleCreate">
         新增语言
       </el-button>
+      <el-button @click="handleBatchCreate">
+        批量创建
+      </el-button>
+      <span class="count-hint">已配置 {{ languageCount }} 种语言</span>
     </el-card>
     <el-card shadow="never">
       <el-table v-loading="loading" :data="list" border stripe>
@@ -130,8 +208,11 @@ onMounted(fetchList)
           </template>
         </el-table-column>
         <el-table-column prop="sort_order" label="排序" align="center" width="70" />
-        <el-table-column label="操作" align="center" width="180">
+        <el-table-column label="操作" align="center" width="240">
           <template #default="{ row }">
+            <el-button type="primary" link @click="handleViewDetail(row as Language)">
+              详情
+            </el-button>
             <el-button type="primary" link @click="handleEdit(row as Language)">
               编辑
             </el-button>
@@ -173,6 +254,50 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 详情抽屉 -->
+    <el-drawer v-model="drawerVisible" title="语言详情" size="500px">
+      <el-descriptions v-if="currentLanguage" :column="1" border>
+        <el-descriptions-item label="语言代码">
+          {{ currentLanguage.id }}
+        </el-descriptions-item>
+        <el-descriptions-item label="语言名称">
+          {{ currentLanguage.language_name }}
+        </el-descriptions-item>
+        <el-descriptions-item label="本地名称">
+          {{ currentLanguage.native_name || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="默认语言">
+          {{ currentLanguage.is_default ? "是" : "否" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="启用">
+          <el-tag :type="currentLanguage.is_enabled ? 'success' : 'info'" size="small">
+            {{ currentLanguage.is_enabled ? "启用" : "禁用" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="排序">
+          {{ currentLanguage.sort_order }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
+
+    <!-- 批量创建弹窗 -->
+    <el-dialog v-model="batchDialogVisible" title="批量创建语言" width="560px" :close-on-click-modal="false">
+      <el-input
+        v-model="batchText"
+        type="textarea"
+        :rows="8"
+        placeholder="每行一条：代码,语言名称,本地名称&#10;例：&#10;zh-CN,简体中文,简体中文&#10;en-US,English,English"
+      />
+      <template #footer>
+        <el-button @click="batchDialogVisible = false">
+          取消
+        </el-button>
+        <el-button type="primary" :loading="batchSubmitting" @click="handleBatchSubmit">
+          确定
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -182,5 +307,10 @@ onMounted(fetchList)
 }
 .search-wrapper {
   margin-bottom: 20px;
+}
+.count-hint {
+  margin-left: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 </style>
