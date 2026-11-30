@@ -18,10 +18,9 @@ package e2e
 //
 // ## 测试数据策略（关键）
 //
-// seed 的 admin 角色 Perms 只有 3 个权限码（secret:get/secret:delete/auth:get），
-// 其中唯 secret:delete 关联菜单且是 BUTTON 类型（会被路由过滤掉）——故用 seed
-// 数据断言 GetNavigation 会得到接近空的树。本测试**自造可控数据**（新角色 +
-// 关联菜单的非按钮权限码）来验证聚合链真正工作，不依赖 seed 巧合。
+// seed 的 admin 角色 Perms 已含完整导航可见性码（见 seeddata 菜单导航回填），
+// GetNavigation 对 admin 会得到完整菜单树。本测试仍**自造可控数据**（新角色 +
+// 关联菜单的非按钮权限码）来隔离验证聚合链真正工作，不依赖种子数据巧合。
 
 import (
 	"context"
@@ -93,13 +92,14 @@ func TestWave6_2_GetNavigation(t *testing.T) {
 	base := startPortalREST(t)
 	ctx := contextx.WithTenantID(context.Background(), "t-default")
 
-	// 造数据：角色 r-nav 的 Perms 含 nav:list；权限点 nav:list 关联 menu-system + menu-tenant。
-	// （直接写 store 保证测试隔离；store 是包级桥接，InitBridges 后可用。）
+	// 造数据：角色 r-nav 的 Perms 含 nav:list；权限点 nav:list 关联 menu-system + menu-menu。
+	// （menu-menu 是 menu-system 的子节点——断言树形嵌套；直接写 store 保证测试隔离，
+	// store 是包级桥接，InitBridges 后可用。）
 	if err := repos.Role.Create(ctx, &authmodel.Role{ID: "r-nav", Perms: "nav:list"}); err != nil {
 		t.Fatalf("create role: %v", err)
 	}
 	if err := repos.Permission.Create(ctx, &authmodel.Permission{
-		ID: "nav:list", Name: "导航测试权限", MenuIDs: "menu-system,menu-tenant",
+		ID: "nav:list", Name: "导航测试权限", MenuIDs: "menu-system,menu-menu",
 	}); err != nil {
 		t.Fatalf("create permission: %v", err)
 	}
@@ -133,15 +133,15 @@ func TestWave6_2_GetNavigation(t *testing.T) {
 	out := new(adminv1.ListRouteResponse)
 	decodePB(raw, out)
 	if len(out.GetItems()) == 0 {
-		t.Fatalf("导航为空——聚合链未生效（role r-nav → perm nav:list → menu-system/menu-tenant）")
+		t.Fatalf("导航为空——聚合链未生效（role r-nav → perm nav:list → menu-system/menu-menu）")
 	}
-	// 断言返回的是菜单树（含子节点 menu-tenant 挂在 menu-system 下）。
+	// 断言返回的是菜单树（含子节点 menu-menu 挂在 menu-system 下）。
 	found := false
 	for _, it := range out.GetItems() {
 		if it.GetPath() == "/system" {
 			found = true
 			if len(it.GetChildren()) == 0 {
-				t.Fatalf("menu-system 应有子菜单（menu-tenant）")
+				t.Fatalf("menu-system 应有子菜单（menu-menu）")
 			}
 		}
 		// BUTTON 类型不得出现在路由里。

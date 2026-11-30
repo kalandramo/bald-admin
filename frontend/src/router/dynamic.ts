@@ -84,7 +84,9 @@ export function buildRoutesFromMenus(menus: MenuRouteItem[]): { routes: RouteRec
         name: item.name,
         component: Layouts,
         redirect: item.redirect || built.children[0]?.path || DASHBOARD_PATH,
-        meta: { ...routeMeta(item), alwaysShow: true },
+        // alwaysShow 仅多子级需要；单子级缺省时侧边栏把唯一子项折叠为一项，
+        // 与静态路由（/tenants 等）的观感一致
+        meta: { ...routeMeta(item), alwaysShow: built.children.length > 1 },
         children: built.children
       })
     } else {

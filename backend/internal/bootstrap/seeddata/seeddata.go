@@ -29,7 +29,17 @@ func Bootstrap(ctx context.Context, repos *repo.Repositories) error {
 		}
 	}
 	roles := []*authmodel.Role{
-		{ID: "admin", Perms: "secret:get,secret:delete,auth:get,SecretService.GetSecret:call,SecretService.DeleteSecret:call,UserService.ListUsers:call,AuthService.WhoAmI:call"},
+		// admin Perms 含两类码：call 授权码（grpc-gw 面调用）+ 导航可见性码
+		// （permission 注册表的 MenuIDs 关联，见下方 perms 种子与菜单导航回填）。
+		{ID: "admin", Perms: "secret:get,secret:delete,auth:get," +
+			"SecretService.GetSecret:call,SecretService.DeleteSecret:call,UserService.ListUsers:call,AuthService.WhoAmI:call," +
+			// 导航可见性码：与菜单种子的页面一一对应（见 menus 种子）。
+			"secret:list,tenant:list,user:list,menu:list,permission:list," +
+			"dict_type:list,dict_entry:list,file:list,audit:list," +
+			"org_unit:list,position:list,language:list,cache_monitor:list," +
+			"credential:list,login_policy:list," +
+			"plan:list,plan_module:list,plan_quota:list," +
+			"mfa:manage,message:list,inbox:list,task:list"},
 		{ID: "viewer", Perms: "secret:get,auth:get,SecretService.GetSecret:call,UserService.ListUsers:call"},
 		// superadmin 是**平台级身份标记**，刻意不给 Perms——它只回答「是否按
 		// 租户切分数据」（见 authmodel.RoleSuperAdmin 的语义边界），
@@ -76,21 +86,58 @@ func Bootstrap(ctx context.Context, repos *repo.Repositories) error {
 			return err
 		}
 	}
-	// 菜单种子（2 目录 + 6 页面 + 1 按钮）：树形 ParentID 显式编死，
-	// Order 控制展示顺序。
+	// 菜单种子（12 目录 + 21 页面 + 1 按钮）：与前端静态路由（frontend/src/router
+	// /index.ts dynamicRoutes）一一对应——path/component/icon 是前端动态导航
+	// （AdminPortalService.GetInitialContext → buildRoutesFromMenus）的解析依据：
+	// component 必须是 frontend/src/pages 下的真实页面路径，icon 用 Element Plus
+	// 图标名（PascalCase）。树形 ParentID 显式编死，Order 控制展示顺序。
+	// 仪表盘不再种子化：/dashboard 是前端常驻路由（constantRoutes），种子目录会
+	// 让侧边栏出现两份首页。
 	menus := []*authmodel.Menu{
-		{ID: "menu-dashboard", Type: "CATALOG", Name: "Dashboard", Path: "/dashboard", Title: "仪表盘", Icon: "lucide:layout-dashboard", Order: -1},
-		{ID: "menu-dashboard-overview", ParentID: "menu-dashboard", Type: "MENU", Name: "Overview", Path: "/dashboard/overview", Title: "总览", Order: 1},
-		{ID: "menu-system", Type: "CATALOG", Name: "System", Path: "/system", Title: "系统管理", Icon: "lucide:settings", Order: 2000},
-		{ID: "menu-tenant", ParentID: "menu-system", Type: "MENU", Name: "Tenant", Path: "/tenant", Title: "租户管理", Order: 1},
-		{ID: "menu-user", ParentID: "menu-system", Type: "MENU", Name: "User", Path: "/user", Title: "用户管理", Order: 2},
-		{ID: "menu-menu", ParentID: "menu-system", Type: "MENU", Name: "Menu", Path: "/menu", Title: "菜单管理", Order: 3},
-		{ID: "menu-permission", ParentID: "menu-system", Type: "MENU", Name: "Permission", Path: "/permission", Title: "权限管理", Order: 4},
-		{ID: "menu-secret", ParentID: "menu-system", Type: "MENU", Name: "Secret", Path: "/secret", Title: "机密管理", Order: 5},
-		{ID: "menu-dict", ParentID: "menu-system", Type: "MENU", Name: "Dict", Path: "/dict", Title: "字典管理", Order: 6},
-		{ID: "menu-file", ParentID: "menu-system", Type: "MENU", Name: "File", Path: "/file", Title: "文件管理", Order: 7},
-		{ID: "menu-audit", ParentID: "menu-system", Type: "MENU", Name: "Audit", Path: "/audit", Title: "审计日志", Order: 8},
-		{ID: "menu-secret-delete", ParentID: "menu-secret", Type: "BUTTON", Name: "DeleteSecret", Path: "secret:delete", Title: "删除机密", Order: 1},
+		// 租户 / 用户 / 字典 / 文件 / 审计：顶层单页目录
+		{ID: "menu-tenant", Type: "CATALOG", Name: "Tenants", Path: "/tenants", Title: "租户管理", Icon: "OfficeBuilding", Order: 10, Status: "ON"},
+		{ID: "menu-user", Type: "CATALOG", Name: "Users", Path: "/users", Title: "用户管理", Icon: "User", Order: 20, Status: "ON"},
+		{ID: "menu-system", Type: "CATALOG", Name: "System", Path: "/system", Title: "系统管理", Icon: "Setting", Order: 30, Status: "ON"},
+		{ID: "menu-dict", Type: "CATALOG", Name: "Dicts", Path: "/dicts", Title: "字典管理", Icon: "Collection", Order: 40, Status: "ON"},
+		{ID: "menu-file", Type: "CATALOG", Name: "Files", Path: "/files", Title: "文件管理", Icon: "Folder", Order: 50, Status: "ON"},
+		{ID: "menu-audit", Type: "CATALOG", Name: "Audits", Path: "/audits", Title: "审计日志", Icon: "Document", Order: 60, Status: "ON"},
+		// 组织架构
+		{ID: "menu-org", Type: "CATALOG", Name: "Org", Path: "/org", Title: "组织架构", Icon: "OfficeBuilding", Order: 70, Status: "ON"},
+		{ID: "menu-org-index", ParentID: "menu-org", Type: "MENU", Name: "OrgUnits", Path: "/org/index", Component: "org/index.vue", Title: "组织单元", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-org-positions", ParentID: "menu-org", Type: "MENU", Name: "OrgPositions", Path: "/org/positions", Component: "org/positions/index.vue", Title: "岗位管理", Icon: "Postcard", Order: 2, Status: "ON"},
+		// 套餐配额（gin 面 /v1/plans 系列）
+		{ID: "menu-plans", Type: "CATALOG", Name: "Plans", Path: "/plans", Title: "套餐配额", Icon: "Goods", Order: 80, Status: "ON"},
+		{ID: "menu-plans-index", ParentID: "menu-plans", Type: "MENU", Name: "PlansIndex", Path: "/plans/index", Component: "plans/index.vue", Title: "套餐管理", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-plans-modules", ParentID: "menu-plans", Type: "MENU", Name: "PlanModules", Path: "/plans/modules", Component: "plans/modules/index.vue", Title: "套餐模块", Icon: "Grid", Order: 2, Status: "ON"},
+		{ID: "menu-plans-quotas", ParentID: "menu-plans", Type: "MENU", Name: "PlanQuotas", Path: "/plans/quotas", Component: "plans/quotas/index.vue", Title: "套餐配额", Icon: "Histogram", Order: 3, Status: "ON"},
+		// 身份凭证（gin 面 /v1/credentials、/v1/login-policies）
+		{ID: "menu-identity", Type: "CATALOG", Name: "Identity", Path: "/identity", Title: "身份凭证", Icon: "Key", Order: 90, Status: "ON"},
+		{ID: "menu-identity-credentials", ParentID: "menu-identity", Type: "MENU", Name: "IdentityCredentials", Path: "/identity/credentials", Component: "identity/credentials/index.vue", Title: "用户凭证", Icon: "Postcard", Order: 1, Status: "ON"},
+		{ID: "menu-identity-policies", ParentID: "menu-identity", Type: "MENU", Name: "IdentityPolicies", Path: "/identity/policies", Component: "identity/policies/index.vue", Title: "登录策略", Icon: "Lock", Order: 2, Status: "ON"},
+		// 多因素认证（gin 面 /v1/mfa 系列）
+		{ID: "menu-mfa", Type: "CATALOG", Name: "MFA", Path: "/mfa", Title: "多因素认证", Icon: "Lock", Order: 100, Status: "ON"},
+		{ID: "menu-mfa-index", ParentID: "menu-mfa", Type: "MENU", Name: "MFAIndex", Path: "/mfa/index", Component: "mfa/index.vue", Title: "MFA 设置", Icon: "List", Order: 1, Status: "ON"},
+		// 站内消息（gin 面 /v1/messages、/v1/inbox）
+		{ID: "menu-messages", Type: "CATALOG", Name: "Messages", Path: "/messages", Title: "站内消息", Icon: "ChatDotRound", Order: 110, Status: "ON"},
+		{ID: "menu-messages-index", ParentID: "menu-messages", Type: "MENU", Name: "MessagesIndex", Path: "/messages/index", Component: "messages/index.vue", Title: "消息管理", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-messages-inbox", ParentID: "menu-messages", Type: "MENU", Name: "MessagesInbox", Path: "/messages/inbox", Component: "messages/inbox.vue", Title: "我的收件箱", Icon: "Message", Order: 2, Status: "ON"},
+		// 任务调度（gin 面 /v1/tasks）
+		{ID: "menu-tasks", Type: "CATALOG", Name: "Tasks", Path: "/tasks", Title: "任务调度", Icon: "Timer", Order: 120, Status: "ON"},
+		{ID: "menu-tasks-index", ParentID: "menu-tasks", Type: "MENU", Name: "TasksIndex", Path: "/tasks/index", Component: "tasks/index.vue", Title: "任务列表", Icon: "List", Order: 1, Status: "ON"},
+		// 各目录的列表子页
+		{ID: "menu-tenants-index", ParentID: "menu-tenant", Type: "MENU", Name: "TenantsIndex", Path: "/tenants/index", Component: "tenants/index.vue", Title: "租户列表", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-users-index", ParentID: "menu-user", Type: "MENU", Name: "UsersIndex", Path: "/users/index", Component: "users/index.vue", Title: "用户列表", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-dicts-index", ParentID: "menu-dict", Type: "MENU", Name: "DictsIndex", Path: "/dicts/index", Component: "dicts/index.vue", Title: "字典列表", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-files-index", ParentID: "menu-file", Type: "MENU", Name: "FilesIndex", Path: "/files/index", Component: "files/index.vue", Title: "文件列表", Icon: "List", Order: 1, Status: "ON"},
+		{ID: "menu-audits-index", ParentID: "menu-audit", Type: "MENU", Name: "AuditsIndex", Path: "/audits/index", Component: "audits/index.vue", Title: "日志查询", Icon: "Search", Order: 1, Status: "ON"},
+		// 系统管理子页（5 个）
+		{ID: "menu-menu", ParentID: "menu-system", Type: "MENU", Name: "SystemMenus", Path: "/system/menus", Component: "system/menus/index.vue", Title: "菜单管理", Icon: "Menu", Order: 1, Status: "ON"},
+		{ID: "menu-permission", ParentID: "menu-system", Type: "MENU", Name: "SystemPermissions", Path: "/system/permissions", Component: "system/permissions/index.vue", Title: "权限管理", Icon: "Lock", Order: 2, Status: "ON"},
+		{ID: "menu-secret", ParentID: "menu-system", Type: "MENU", Name: "SystemSecrets", Path: "/system/secrets", Component: "system/secrets/index.vue", Title: "机密管理", Icon: "Key", Order: 3, Status: "ON"},
+		{ID: "menu-system-languages", ParentID: "menu-system", Type: "MENU", Name: "SystemLanguages", Path: "/system/languages", Component: "system/languages/index.vue", Title: "语言管理", Icon: "Notification", Order: 4, Status: "ON"},
+		{ID: "menu-system-cache-monitor", ParentID: "menu-system", Type: "MENU", Name: "SystemCacheMonitor", Path: "/system/cache-monitor", Component: "system/cache-monitor/index.vue", Title: "缓存监控", Icon: "Odometer", Order: 5, Status: "ON"},
+		// 按钮级数据操作权限（导航过滤 BUTTON，secret:delete 权限码仍引用它）
+		{ID: "menu-secret-delete", ParentID: "menu-secret", Type: "BUTTON", Name: "DeleteSecret", Path: "secret:delete", Title: "删除机密", Order: 1, Status: "ON"},
 	}
 	for _, m := range menus {
 		if err := repos.Menu.Create(ctx, m); err != nil && err != store.ErrConflict {
@@ -98,19 +145,34 @@ func Bootstrap(ctx context.Context, repos *repo.Repositories) error {
 		}
 	}
 	// 权限点种子（注册表 + 菜单可见性关联；未注册的权限码仍可被 Role.Perms
-	// 引用——本表是元数据，非授权判定依据）。
+	// 引用——本表是元数据，非授权判定依据）。menu_ids 与菜单种子的目录/页面
+	// 对应：目录与其子页一并关联，保证动态导航的父链可见。
 	perms := []*authmodel.Permission{
 		{ID: "auth:get", Name: "访问认证接口"},
 		{ID: "secret:list", Name: "列出机密", MenuIDs: "menu-secret"},
 		{ID: "secret:delete", Name: "删除机密", MenuIDs: "menu-secret-delete"},
-		{ID: "tenant:list", Name: "列出租户", MenuIDs: "menu-tenant"},
-		{ID: "user:list", Name: "列出用户", MenuIDs: "menu-user"},
-		{ID: "menu:list", Name: "列出菜单", MenuIDs: "menu-menu"},
+		{ID: "tenant:list", Name: "列出租户", MenuIDs: "menu-tenant,menu-tenants-index"},
+		{ID: "user:list", Name: "列出用户", MenuIDs: "menu-user,menu-users-index"},
+		{ID: "menu:list", Name: "列出菜单", MenuIDs: "menu-system,menu-menu"},
 		{ID: "permission:list", Name: "列出权限", MenuIDs: "menu-permission"},
-		{ID: "dict_type:list", Name: "列出字典类型", MenuIDs: "menu-dict"},
-		{ID: "dict_entry:list", Name: "列出字典项", MenuIDs: "menu-dict"},
-		{ID: "file:list", Name: "列出文件", MenuIDs: "menu-file"},
-		{ID: "audit:list", Name: "查询审计日志", MenuIDs: "menu-audit"},
+		{ID: "dict_type:list", Name: "列出字典类型", MenuIDs: "menu-dict,menu-dicts-index"},
+		{ID: "dict_entry:list", Name: "列出字典项", MenuIDs: "menu-dict,menu-dicts-index"},
+		{ID: "file:list", Name: "列出文件", MenuIDs: "menu-file,menu-files-index"},
+		{ID: "audit:list", Name: "查询审计日志", MenuIDs: "menu-audit,menu-audits-index"},
+		// 新增页面（组织架构/系统子页/套餐/身份凭证/MFA/消息/任务）的可见性关联
+		{ID: "org_unit:list", Name: "列出组织单元", MenuIDs: "menu-org,menu-org-index"},
+		{ID: "position:list", Name: "列出岗位", MenuIDs: "menu-org-positions"},
+		{ID: "language:list", Name: "列出语言", MenuIDs: "menu-system-languages"},
+		{ID: "cache_monitor:list", Name: "缓存监控", MenuIDs: "menu-system-cache-monitor"},
+		{ID: "credential:list", Name: "列出用户凭证", MenuIDs: "menu-identity,menu-identity-credentials"},
+		{ID: "login_policy:list", Name: "列出登录策略", MenuIDs: "menu-identity-policies"},
+		{ID: "plan:list", Name: "列出套餐", MenuIDs: "menu-plans,menu-plans-index"},
+		{ID: "plan_module:list", Name: "列出套餐模块", MenuIDs: "menu-plans-modules"},
+		{ID: "plan_quota:list", Name: "列出套餐配额", MenuIDs: "menu-plans-quotas"},
+		{ID: "mfa:manage", Name: "MFA 自助管理", MenuIDs: "menu-mfa,menu-mfa-index"},
+		{ID: "message:list", Name: "列出站内消息", MenuIDs: "menu-messages,menu-messages-index"},
+		{ID: "inbox:list", Name: "我的收件箱", MenuIDs: "menu-messages-inbox"},
+		{ID: "task:list", Name: "列出任务", MenuIDs: "menu-tasks,menu-tasks-index"},
 	}
 	for _, p := range perms {
 		if err := repos.Permission.Create(ctx, p); err != nil && err != store.ErrConflict {

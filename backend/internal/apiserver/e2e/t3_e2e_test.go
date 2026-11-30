@@ -93,15 +93,15 @@ func TestMenuREST_TreeAndLifecycle(t *testing.T) {
 	base := startTenantREST(t)
 	tok := tenantToken(t, "admin", "u-admin", "admin", "t-default")
 
-	// 1. 树：2 个种子根（menu-dashboard / menu-system），order 排序（dashboard -1 在前）。
+	// 1. 树：12 个种子根（tenant 10 → tasks 120，order 升序）。
 	code, tree := callMenu(t, base, tok, http.MethodGet, "/v1/menu", nil)
 	if code != http.StatusOK {
 		t.Fatalf("list tree status=%d", code)
 	}
-	if len(tree.GetItems()) != 2 {
-		t.Fatalf("expect 2 roots, got %d", len(tree.GetItems()))
+	if len(tree.GetItems()) != 12 {
+		t.Fatalf("expect 12 roots, got %d", len(tree.GetItems()))
 	}
-	if tree.GetItems()[0].GetId() != "menu-dashboard" || tree.GetItems()[1].GetId() != "menu-system" {
+	if tree.GetItems()[0].GetId() != "menu-tenant" || tree.GetItems()[1].GetId() != "menu-user" {
 		t.Fatalf("roots not sorted by order: %v, %v", tree.GetItems()[0].GetId(), tree.GetItems()[1].GetId())
 	}
 	var sys *menuv1.Menu
@@ -110,11 +110,11 @@ func TestMenuREST_TreeAndLifecycle(t *testing.T) {
 			sys = r
 		}
 	}
-	if sys == nil || len(sys.GetChildren()) != 8 {
-		t.Fatalf("menu-system should have 8 children, got %+v", sys)
+	if sys == nil || len(sys.GetChildren()) != 5 {
+		t.Fatalf("menu-system should have 5 children, got %+v", sys)
 	}
-	// children 按 order 排序：tenant/user/menu/permission/secret/dict/file/audit。
-	wantOrder := []string{"menu-tenant", "menu-user", "menu-menu", "menu-permission", "menu-secret", "menu-dict", "menu-file", "menu-audit"}
+	// children 按 order 排序：menu/permission/secret/languages/cache-monitor。
+	wantOrder := []string{"menu-menu", "menu-permission", "menu-secret", "menu-system-languages", "menu-system-cache-monitor"}
 	for i, id := range wantOrder {
 		if sys.GetChildren()[i].GetId() != id {
 			t.Fatalf("child[%d]=%s, want %s", i, sys.GetChildren()[i].GetId(), id)
