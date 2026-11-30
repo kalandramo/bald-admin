@@ -64,15 +64,115 @@
    · unit <code>ops</code>
 </div>
 <div class="cards">
-  <div class="card"><div class="n">0</div>experiments</div>
-  <div class="card"><div class="n">0</div>kept</div>
-  <div class="card"><div class="n">0</div>reverted</div>
-  <div class="card"><div class="n">—</div>baseline</div>
-  <div class="card"><div class="n">—</div>best</div>
-  
+  <div class="card"><div class="n">11</div>experiments</div>
+  <div class="card"><div class="n">10</div>kept</div>
+  <div class="card"><div class="n">1</div>reverted</div>
+  <div class="card"><div class="n">21</div>baseline</div>
+  <div class="card"><div class="n">0</div>best</div>
+  <div class="card"><div class="n" style="color:var(--keep)">green</div>confidence 3.50</div>
 </div>
+<div class="trend"><svg viewBox="0 0 860 120" role="img" aria-label="metric trend">
+<line class="gline" x1="44" y1="110.0" x2="816" y2="110.0"/><text x="38" y="113.0" text-anchor="end">0</text><line class="gline" x1="44" y1="62.4" x2="816" y2="62.4"/><text x="38" y="65.4" text-anchor="end">10</text><line class="gline" x1="44" y1="14.8" x2="816" y2="14.8"/><text x="38" y="17.8" text-anchor="end">20</text>
+<polyline class="line" points="44.0,10.0 121.2,19.5 198.4,29.0 275.6,43.3 352.8,52.9 430.0,57.6 507.2,71.9 584.4,86.2 661.6,95.7 738.8,100.5 816.0,110.0"/>
+<line class="base" x1="44" y1="10.0" x2="816" y2="10.0"/><text x="816" y="6.0" text-anchor="end">baseline 21</text>
+<circle class="c-noop" cx="44.0" cy="10.0" r="3.5"/><circle class="c-keep" cx="121.2" cy="19.5" r="3.5"/><circle class="c-keep" cx="198.4" cy="29.0" r="3.5"/><circle class="c-keep" cx="275.6" cy="43.3" r="3.5"/><circle class="c-keep" cx="352.8" cy="52.9" r="3.5"/><circle class="c-keep" cx="430.0" cy="57.6" r="3.5"/><circle class="c-keep" cx="507.2" cy="71.9" r="3.5"/><circle class="c-keep" cx="584.4" cy="86.2" r="3.5"/><circle class="c-keep" cx="661.6" cy="95.7" r="3.5"/><circle class="c-keep" cx="738.8" cy="100.5" r="3.5"/><circle class="c-keep" cx="816.0" cy="110.0" r="3.5"/>
+</svg></div>
 
-<p>暂无实验记录。</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>#</th><th>status</th><th>metric</th><th>Δ vs baseline</th><th>commit</th><th>description</th></tr></thead>
+<tbody>
+<tr>
+  <td>11</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>0</td>
+  <td class="keep">▲ +21</td>
+  <td><code>0c490b1</code></td>
+  <td class="desc">I10: 用户菜单加「刷新权限/刷新导航」,对齐 AdminPortalService_GetMyPermissionCode/GetNavigation——unused_api_ops 达成 0/68</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>2</td>
+  <td class="keep">▲ +19</td>
+  <td><code>fcf7ff7</code></td>
+  <td class="desc">I9: guard 接 AdminPortal 初始上下文(菜单树+权限码),新增 buildRoutesFromMenus 装配器(不可解析整体回退静态),vite proxy 补 /admin/v1,对齐 AdminPortalService_GetInitialContext</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>3</td>
+  <td class="keep">▲ +18</td>
+  <td><code>011406e</code></td>
+  <td class="desc">I8: 新增机密管理页(按 ID 检索 GetSecret + 遮罩显示 + DeleteSecret),路由注册 /system/secrets,对齐 SecretService_GetSecret/DeleteSecret</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>5</td>
+  <td class="keep">▲ +16</td>
+  <td><code>a12482d</code></td>
+  <td class="desc">I7: positions 页加详情抽屉 + 总数计数 + 批量创建,对齐 PositionService_GetPosition/CountPositions/BatchCreatePositions;顺修存量 lint</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>8</td>
+  <td class="keep">▲ +13</td>
+  <td><code>81f87ca</code></td>
+  <td class="desc">I6: org 主页加详情抽屉 + 总数计数 + 批量创建(校验 TYPE_* 枚举、created/failed 分报),对齐 OrgUnitService_GetOrgUnit/CountOrgUnits/BatchCreateOrgUnits;顺修 2 个存量 lint</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>11</td>
+  <td class="keep">▲ +10</td>
+  <td><code>a065212</code></td>
+  <td class="desc">I5: files 页加详情抽屉(存储元数据 + SHA256 换行展示),对齐 FileService_GetFile</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>12</td>
+  <td class="keep">▲ +9</td>
+  <td><code>3b045f7</code></td>
+  <td class="desc">I4: menus/permissions 页加详情抽屉,对齐 MenuService_GetMenu 与 PermissionService_GetPermission</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>14</td>
+  <td class="keep">▲ +7</td>
+  <td><code>654a5e5</code></td>
+  <td class="desc">I3: languages 页加详情抽屉 + 工具栏计数 + 批量创建 dialog,对齐 LanguageService_GetLanguage/CountLanguages/BatchCreateLanguages</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>17</td>
+  <td class="keep">▲ +4</td>
+  <td><code>d5bbc3f</code></td>
+  <td class="desc">I2: dicts 页类型/条目两个 tab 加详情抽屉,对齐 DictTypeService_GetDictType 与 DictEntryService_GetDictEntry</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><span class="badge keep">keep</span></td>
+  <td>19</td>
+  <td class="keep">▲ +2</td>
+  <td><code>2f851b1</code></td>
+  <td class="desc">I1: users+tenants 页按 audits 范式加详情抽屉(getXxx(id) ?? row + el-drawer),对齐 UserService_GetUser 与 TenantService_GetTenant</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td><span class="badge noop">no-op</span></td>
+  <td>21</td>
+  <td class="noop">▼ +0</td>
+  <td>—</td>
+  <td class="desc">baseline:会话冻结时的真实基线——68 个契约操作中 21 个前端零消费(2 个 gin 面传输例外已冻结在 measure.sh)</td>
+</tr>
+</tbody>
+</table>
+</div>
 
 </body>
 </html>
