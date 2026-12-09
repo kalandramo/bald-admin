@@ -10,7 +10,7 @@ import (
 // NewStream 构造 Redis Stream 审计后端（转发 contrib/audit-stream）。
 // rdb 为 nil 返回 nil（调用方跳过；typed-nil 接口陷阱在此拦截）。
 // 生命周期收尾用 Close() error（停后台 goroutine + drain 尾批缓冲），
-// 签名适配 appkit.ComponentFunc。
+// 签名适配 mech.ComponentFunc。
 //
 // 入参类型为 redis.UniversalClient（与 cache/redis 适配器、contrib/audit-stream
 // 的 New 一致）。

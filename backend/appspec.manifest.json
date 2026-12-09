@@ -26,7 +26,7 @@
     {
       "path": "cmd/bald-admin/app/command.go",
       "ownership": "owned",
-      "hash": "4596507fea89abda262886ff34b1945de316d7ce1f1678cc13cf3481de22fa30"
+      "hash": "27b32ccdfd63c62b8c6fda4e958412af4532aad9a04b8cb963e9f410874e6f33"
     },
     {
       "path": "cmd/bald-admin/app/custom.go",
@@ -51,7 +51,7 @@
     {
       "path": "internal/bootstrap/assemble.gen.go",
       "ownership": "owned",
-      "hash": "b64c63351356139f92de17d4930ba095358a90e99adf5cb28e452d82356b9d2e"
+      "hash": "ca988c3889ae5cbf3a0e3516211d8042436fb020fde77f98516c2872aeafc2d4"
     },
     {
       "path": "internal/bootstrap/custom.go",
@@ -61,7 +61,7 @@
     {
       "path": "internal/bootstrap/domains.gen.go",
       "ownership": "owned",
-      "hash": "344d95d48c290bcb3bd813fc84d8ed7793af3b02feb9ae5a766bd4d4d8da8ad6"
+      "hash": "f3b1507ef5b83f7ede68b873834f2b538d0630d8e401a532f0bd0e783f86efa1"
     },
     {
       "path": "internal/bootstrap/seed/policies.go",

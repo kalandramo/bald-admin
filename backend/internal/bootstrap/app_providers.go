@@ -30,11 +30,12 @@ import (
 	"github.com/kalandramo/bald/cache"
 	"github.com/kalandramo/bald/log"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/appkit/segment"
 )
 
 // configNamespace 是本进程的配置命名空间常量——决定 `--config` 缺省路径
-// `configs/{configNamespace}.yaml`（经 appkit.ConfigFile 声明，Serve 内部的
+// `configs/{configNamespace}.yaml`（经 api.ConfigFile 声明，Serve 内部的
 // parseConfigFlag 以它为默认值）。
 //
 // env 前缀（`BALD_ADMIN_*`）与多环境文件名由**契约 app.name 派生**
@@ -74,25 +75,27 @@ const configFileDefault = "configs/" + configNamespace + ".yaml"
 // 节点形状取自段族表 cache 族（阶段 B / PriorityCache / ReloadRestart /
 // 停机效果 appkit:cache-clients 沿用旧 canonical 名；客户端地址变更需重启：
 // 连接池/底层 client 不原地重建）；Kind 是声明者身份位，显式给。
-func cacheRedisProvider() appkit.Provider {
-	return segment.New("cache.redis", func(ctx context.Context, s appkit.ApplyScope, _ appkit.Node) (any, appkit.Cleanup, error) {
+func cacheRedisProvider() api.Provider {
+	return segment.New("cache.redis", func(ctx context.Context, s api.ApplyScope, _ api.Node) (api.Products, api.Cleanup, error) {
 		rc := s.Config.GetCache().GetRedis()
 		if rc == nil || rc.GetAddr() == "" {
-			return map[string]any{}, nil, nil // 段存在但空 addr：禁用态（与 resolveRedis 空返回同构）
+			return api.Products{}, nil, nil // 段存在但空 addr：禁用态（与 resolveRedis 空返回同构）
 		}
 		c, err := BuildRedisCache(rc.GetAddr(), rc.GetPassword(), int(rc.GetDb()))
 		if err != nil {
 			log.Warn(ctx, "redis init skipped, audit stream disabled", "error", err.Error())
-			return map[string]any{}, nil, nil
+			return api.Products{}, nil, nil
 		}
-		return map[string]any{"redis": c}, nil, nil
+		// 产物键与消费侧句柄同源（v2 词汇：写侧字符串消失）——CacheRedis 即
+		// api.NewKey[cache.Cache]("cache.redis")，两处同键才能在装配期对账。
+		return api.NewProducts(api.Put(api.NewKey[cache.Cache]("cache.redis"), c)), nil, nil
 	}, segment.Kind("cache"))
 }
 
 // CacheRedis 是本业务 cache.redis Provider 的类型化句柄。产物是 cache.Cache
 // 适配器（与官方 contract 的 *rediscache.Cache 不同型——本业务消费方还依赖
 // BuildRedisCache 记录的 RedisClient，见上方取舍说明）。
-var CacheRedis = appkit.NewKey[cache.Cache]("cache.redis")
+var CacheRedis = api.NewKey[cache.Cache]("cache.redis")
 
 // ---------------------------------------------------------------------------
 // app 段：App 实例绑定（无条件触发的阶段 B Provider）
@@ -108,12 +111,20 @@ var CacheRedis = appkit.NewKey[cache.Cache]("cache.redis")
 // 之前，后续 Provider/BeforeStart 都拿得到 App）；两处例外显式给：Key 用
 // "app.binding" 避开框架合成的 app 元数据节点（同 Key 即冲突），
 // Kind 是声明者身份位。
-func appBindingProvider(bindApp func(*appkit.App)) appkit.Provider {
-	return segment.New("app", func(_ context.Context, s appkit.ApplyScope, _ appkit.Node) (any, appkit.Cleanup, error) {
+func appBindingProvider(bindApp func(*appkit.App)) api.Provider {
+	return segment.New("app", func(_ context.Context, s api.ApplyScope, _ api.Node) (api.Products, api.Cleanup, error) {
 		if bindApp == nil {
-			return nil, nil, fmt.Errorf("appBindingProvider: bindApp not wired (assembly bug)")
+			return api.Products{}, nil, fmt.Errorf("appBindingProvider: bindApp not wired (assembly bug)")
 		}
-		bindApp(s.App)
-		return nil, nil, nil
+		// 显式类型断言：声明侧收窄到 api.Runtime（编排面刻意不可达），而本业务
+		// 绑定句柄要交回 *appkit.App 供管理面 ListComponents 等编排调用——这是
+		// 业务侧自留的逃逸用法，必须显式表态并承认识别风险；引擎实现一旦换型
+		// 在装配期即报错，不静默。
+		app, ok := s.App.(*appkit.App)
+		if !ok {
+			return api.Products{}, nil, fmt.Errorf("appBindingProvider: ApplyScope.App is %T, want *appkit.App (engine implementation changed?)", s.App)
+		}
+		bindApp(app)
+		return api.Products{}, nil, nil
 	}, segment.Key("app.binding"), segment.Kind("app"))
 }

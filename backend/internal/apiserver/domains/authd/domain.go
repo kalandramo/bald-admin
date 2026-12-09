@@ -27,7 +27,7 @@ import (
 	"time"
 
 	authnjwt "github.com/kalandramo/bald/contrib/authn-jwt"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/store"
@@ -76,16 +76,16 @@ var deps Deps
 func Setup(d Deps) { deps = d }
 
 const (
-	bizKey    = appkit.ResourceKey("domain.auth.biz")
-	routesKey = appkit.ResourceKey("domain.auth.routes")
+	bizKey    = api.ResourceKey("domain.auth.biz")
+	routesKey = api.ResourceKey("domain.auth.routes")
 )
 
 // Domain 是 auth 域的装配声明值（biz+routes 声明节点；biz 节点读取
 // biz.login 段并以 ReloadReconcile 参与热更，routes 委托 hgin.RegisterAuth——
 // 传输适配不搬家）；auth 无 gRPC 面，Services 不声明。
-func buildDomain() appkit.Domain {
+func buildDomain() api.Domain {
 	var biz *authbiz.Biz
-	wire := func(ctx context.Context, app *appkit.App) error {
+	wire := func(ctx context.Context, app api.Runtime) error {
 		// 登录防护三件的本域配置（biz.login.*）：域自读 Settings 快照，
 		// 段内严格解码 + 校验，非法配置在此 fail-fast
 		// （启动期错误，不静默）。
@@ -133,33 +133,33 @@ func buildDomain() appkit.Domain {
 		return nil
 	}
 
-	dom := appkit.Domain{
+	dom := api.Domain{
 		Name: "auth",
-		Declare: func(_ context.Context, s appkit.PlanScope) ([]appkit.Node, error) {
-			nodes := []appkit.Node{{
+		Declare: func(_ context.Context, s api.PlanScope) ([]api.Node, error) {
+			nodes := []api.Node{{
 				Key:      bizKey,
 				Segments: []string{"biz." + ConfigSection},
-				Phase:    appkit.PhaseWire,
+				Phase:    api.PhaseWire,
 				Priority: 10,
-				Reload:   appkit.ReloadReconcile,
+				Reload:   api.ReloadReconcile,
 			}}
 			if s.Decl.HTTPHandler == nil {
 				return nodes, nil
 			}
-			return append(nodes, appkit.Node{
+			return append(nodes, api.Node{
 				Key:       routesKey,
 				Segments:  []string{"server.http"},
-				Phase:     appkit.PhaseServe,
+				Phase:     api.PhaseServe,
 				Priority:  10,
-				DependsOn: []appkit.ResourceKey{bizKey},
+				DependsOn: []api.ResourceKey{bizKey},
 			}), nil
 		},
-		ApplyNode: func(ctx context.Context, app *appkit.App, node appkit.Node) error {
+		ApplyNode: func(ctx context.Context, rt api.Runtime, node api.Node) error {
 			switch node.Key {
 			case bizKey:
-				return wire(ctx, app)
+				return wire(ctx, rt)
 			case routesKey:
-				h := app.HTTPHandler()
+				h := rt.HTTPHandler()
 				if h == nil {
 					return fmt.Errorf("authd: declared node %q has no HTTP face at execution time", node.Key)
 				}
@@ -167,7 +167,7 @@ func buildDomain() appkit.Domain {
 			}
 			return fmt.Errorf("authd: unknown declared node %q", node.Key)
 		},
-		Reconcile: func(_ context.Context, app *appkit.App, node appkit.Node) error {
+		Reconcile: func(_ context.Context, rt api.Runtime, node api.Node) error {
 			if node.Key != bizKey {
 				return nil // routes 节点是静态挂载，无需协调
 			}
@@ -176,7 +176,7 @@ func buildDomain() appkit.Domain {
 			}
 			// 与 Wire 同一解码/校验路径：热更配置非法时本次协调失败（框架记
 			// Drift/日志），旧三件保持生效，不做半切换。
-			cfg, err := decodeLogin(app.Settings())
+			cfg, err := decodeLogin(rt.Settings())
 			if err != nil {
 				return err
 			}

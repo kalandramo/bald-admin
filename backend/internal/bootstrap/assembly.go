@@ -40,6 +40,7 @@ import (
 	s3oss "github.com/kalandramo/bald/oss/s3"
 	s3contract "github.com/kalandramo/bald/oss/s3/contract"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/appkit/mech"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
@@ -69,7 +70,7 @@ import (
 //
 // 业务保留的声明（配置驱动不了）：路由、gRPC service、拦截器链序、
 // 探针依赖、日志脱敏、审计协调、各段业务语义 Provider——见下方各 Option。
-func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
+func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 	// 业务对象构造归各域声明包的 Wire，本函数
 	// 只声明域清单与依赖——运行期产物经下方函数作用域变量 + Deps getter
 	// 迟到取用。闭包内赋值用 `=`（`:=` 会新建同名变量，外层仍为 nil——getter
@@ -77,7 +78,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 	var (
 		// authenticator/authorizer 提升到函数作用域——它们在 BeforeStart 内构造
 		//（依赖 InitBridges 建立的 store/Redis），再供两个**运行期**消费者读取：
-		// appkit.WithGRPCOptions 的选项工厂与 sseServerProvider 的授权钩子。
+		// api.WithGRPCOptions 的选项工厂与 sseServerProvider 的授权钩子。
 		authenticator authn.Authenticator
 		authorizer    authz.Authorizer
 		// repos 同样提升到函数作用域：InitBridges 在 BeforeStart 闭包内构造，
@@ -101,11 +102,11 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 	// StreamAuditor 同构；admin 角色经 /admin/components 端点挂载/卸载。
 	appRef := &appRefT{}
 	componentFactories := map[string]hgin.ComponentFactory{
-		"demo.heartbeat": func() appkit.Component { return newHeartbeatComponent(appRef.get) },
+		"demo.heartbeat": func() api.Component { return newHeartbeatComponent(appRef.get) },
 	}
 
 	// 健康检查聚合器：HTTP /healthz /readyz 与 gRPC 标准健康服务状态同源，由
-	// appkit.WithHealth 默认装配（探针路由归装配层，协议实现不注册任何路由）。
+	// api.WithHealth 默认装配（探针路由归装配层，协议实现不注册任何路由）。
 	// 本范例尚无依赖项要检查，空聚合器=恒就绪。
 	healthChecker := health.New()
 
@@ -171,7 +172,14 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		},
 	})
 
-	opts := []appkit.Option{
+	opts := []api.Option{
+		// --- 显式覆盖授权（ADR-0001：同段多声明自 v0.64.0 起默认报错） ---
+		// 业务接线在 logger 与 audit 两段接管 std.Standard() 的内置默认后端：
+		// logger 带 Attr 脱敏与服务标识、audit 按 backends 列表组装多后端。
+		// v0.64.0 之前是静默末者胜（靠顺序），现在必须显式写理由。
+		api.OverrideSegment(api.SegmentLogger, "业务 logger Provider：Attr 层脱敏 + 服务标识，接管 std 默认后端"),
+		api.OverrideSegment("audit", "业务 audit Provider：按 audit.backends 列表组装多后端（log/store/stream），接管 std 的 log 后端"),
+
 		// --- 第三方 Provider ---
 		// std.Standard() / ConfigFile / WatchConfigFile / StrictContract /
 		// WithPlanCache / domainOptions 由生成物 assemble.gen.go 声明；本函数
@@ -241,7 +249,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		// 这里只追加本应用的 biz 白名单（StrictContract 可多次调用追加）。
 		// 严格契约校验：业务段（biz）整棵放行，其余顶层段内的未知键 fail-fast。
 		// 白名单由本应用给出（options.BusinessSection）——框架不认识 biz。
-		appkit.StrictContract(options.BusinessSection),
+		api.StrictContract(options.BusinessSection),
 		// 业务配置 flag 通道。缺此注册时业务 flag 进不了装载 FlagSet，
 		// 「flag > env > 文件」对业务配置项整条失效。
 		appkit.Bind("", svrOpts),
@@ -250,16 +258,16 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		appkit.Bind("", &authd.FlagOptions{}),
 
 		// --- 能力声明（代码提供）---
-		appkit.WithHTTP(router),
+		api.WithHTTP(router),
 		// 拦截器链改**运行期求值**——工厂在 Run 期 server 构造点调用（业务
 		// BeforeStart 之后），可读上方运行期赋值的 authenticator/authorizer。
 		// （业务侧不传 gRPC 登记回调——见上方「gRPC service 注册」注释；
 		// gRPC 面的存在性与 service 登记均由域声明包的 Services 承载。）
-		appkit.WithGRPCOptions(func() []grpc.ServerOption {
+		api.WithGRPCOptions(func() []grpc.ServerOption {
 			return newGRPCServerOptions(authenticator, authorizer)
 		}),
 		// 健康检查默认装配：HTTP 双探针 + gRPC health 状态联动。
-		appkit.WithHealth(healthChecker),
+		api.WithHealth(healthChecker),
 
 		// 日志装饰（装饰钩子由框架内置 Provider 的构造器承接，后声明覆盖
 		// std.Standard() 的同段默认——段路径末者胜）。两套脱敏机制
@@ -295,7 +303,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 
 		// --- 业务 BeforeStart（装载链之后执行——契约终值可读、阶段 B Provider
 		// 产物已入资源面）---
-		appkit.BeforeStart(func(ctx context.Context) error {
+		api.BeforeStart(func(ctx context.Context) error {
 			// App 实例由自定义 Provider 在阶段 B 绑定（见 providers.go bindApp）——
 			// 此刻必已就绪；nil 属装配缺陷，显式失败不静默。
 			app := appRef.get()
@@ -449,7 +457,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		// 快照再次触发，实现运行期热切换而无需重启。
 		mech.Reconcile("audit.backends", reconcileAudit),
 
-		appkit.AfterStart(func(ctx context.Context) error {
+		api.AfterStart(func(ctx context.Context) error {
 			// 地址为契约终值（BeforeStart 解码自合并快照；:0 动态端口场景见注册
 			// 中心聚合结果）。
 			ctx = baldlog.ContextWithAttrs(ctx,
@@ -459,7 +467,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 				"http", loadedContract.GetServer().GetHttp().GetAddr())
 			return nil
 		}),
-		appkit.BeforeStop(func(ctx context.Context) error {
+		api.BeforeStop(func(ctx context.Context) error {
 			baldlog.Info(ctx, "bald-admin stopping")
 			return nil
 		}),
@@ -468,7 +476,7 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 		// 预算=当前值：不产生告警，但任何新增逃逸舱（新 legacy Provider / 新
 		// Opaque 槽位）会让 --plan/doctor 出现 opaque-budget 告警——确定性只能
 		// 靠预算守住，不靠人记。
-		appkit.WithOpaqueBudget(1),
+		api.WithOpaqueBudget(1),
 	}
 
 	// AppSpec 声明的 19 个域由生成物 domains.gen.go 的 domainOptions 提供，
@@ -482,13 +490,13 @@ func appOptionsCore(svrOpts *options.ServerOptions) []appkit.Option {
 // + 生成物 Options() 里的配置文件声明（测试绕过生成物直调本函数，须自带
 // 同值声明——Serve 的预装载以 ConfigFile 定位 app.name 派生配置命名空间）。
 // 生产路径由 assemble.gen.go 的 Options() 追加同一份 domainOptions，二者同源。
-func appOptions(svrOpts *options.ServerOptions) []appkit.Option {
+func appOptions(svrOpts *options.ServerOptions) []api.Option {
 	// 与生成物 Options() 同序：std.Standard() 在前（内置默认面），
 	// appOptionsCore 的第三方 Provider 在后（同段末者胜，覆盖内置），
 	// 配置文件声明与域清单殿后。
-	opts := append([]appkit.Option{std.Standard()}, appOptionsCore(svrOpts)...)
+	opts := append([]api.Option{std.Standard()}, appOptionsCore(svrOpts)...)
 	opts = append(opts,
-		appkit.ConfigFile(configFileDefault),
-		appkit.WatchConfigFile(true))
+		api.ConfigFile(configFileDefault),
+		api.WatchConfigFile(true))
 	return append(opts, domainOptions...)
 }

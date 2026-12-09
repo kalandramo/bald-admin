@@ -15,7 +15,7 @@ import (
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/store"
@@ -53,11 +53,11 @@ func Setup(d Deps) { deps = d }
 // 无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
-func buildDomain() appkit.Domain {
+func buildDomain() api.Domain {
 	d := &deps
 	var biz *taskbiz.Biz
 	dom := domains.StandardDomain("task", "taskd",
-		func(context.Context, *appkit.App) error {
+		func(context.Context, api.Runtime) error {
 			st, err := domains.RequireStore("taskd", "store", d.TaskStore())
 			if err != nil {
 				return err

@@ -14,6 +14,7 @@ import (
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
 // tinyServer 是 e2e 用最小 Server（让 App.Run 走完整生命周期，使 running=true
@@ -68,10 +69,10 @@ func setupAdmin(t *testing.T) (*gingonic.Engine, *stubComp) {
 	// biz 仍由本测试当场直构（隔离价值不变）。
 	registerCoreFaces(t, e, nil, nil, nil, nil)
 	hgin.RegisterAdmin(e, func() *appkit.App { return app }, bootstrappkg.Authenticator, bootstrappkg.Authorizer, map[string]hgin.ComponentFactory{
-		"e2e.comp": func() appkit.Component { return comp },
+		"e2e.comp": func() api.Component { return comp },
 	})
 
-	app = appkit.NewApp(appkit.Name("admin-e2e"), appkit.Servers(tinyServer{}))
+	app = appkit.NewApp(api.Name("admin-e2e"), api.Servers(tinyServer{}))
 
 	// Cleanup 顺序关键：必须先 cancel 触发 Run 停机，再等 Done——分开注册会因
 	// t.Cleanup 的 LIFO 语义变成「先等 Done、后 cancel」互等死锁（曾卡满 timeout）。

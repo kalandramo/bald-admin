@@ -76,7 +76,7 @@ func startFileREST(t *testing.T) (string, *filebiz.Biz, *s3oss.Storage) {
 		t.Fatalf("InitBridges: %v", err)
 	}
 	repos = bootstrappkg.LastRepositories()
-	sc := s3oss.NewStorage(&s3oss.Config{
+	sc, err := s3oss.NewStorage(&s3oss.Config{
 		Endpoint:       endpoint,
 		Region:         "us-east-1",
 		AccessKey:      accessKey,
@@ -85,6 +85,9 @@ func startFileREST(t *testing.T) (string, *filebiz.Biz, *s3oss.Storage) {
 		ForcePathStyle: true,
 		Bucket:         bucket,
 	})
+	if err != nil {
+		t.Fatalf("s3oss.NewStorage: %v", err)
+	}
 	// 连通性预检：ListBuckets 只验端点可达，不针对具体桶（桶由 file biz 的
 	// ensureBucket 兜底创建，首跑时并不存在——HeadBucket 会 404 误判为不可达）
 	if _, err := sc.SDK().ListBuckets(context.Background(), &awss3.ListBucketsInput{}); err != nil {

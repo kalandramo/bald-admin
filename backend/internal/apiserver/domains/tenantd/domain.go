@@ -34,7 +34,7 @@ import (
 	secretgrpc "github.com/kalandramo/bald-admin/internal/apiserver/handler/grpc"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/store"
@@ -66,11 +66,11 @@ func Setup(d Deps) { deps = d }
 // 不搬家，路由面/gRPC 面/中间件链不变（策略归一化 "tenant" 仍双协议单写））。
 var Domain = buildDomain()
 
-func buildDomain() appkit.Domain {
+func buildDomain() api.Domain {
 	d := &deps // 指针：闭包在 Setup 之后读到注入值（getter 迟到取用）
 	var biz *tenantbiz.Biz
 	dom := domains.StandardDomain("tenant", "tenantd",
-		func(context.Context, *appkit.App) error {
+		func(context.Context, api.Runtime) error {
 			st, err := domains.RequireStore("tenantd", "tenant store", d.Store())
 			if err != nil {
 				return err

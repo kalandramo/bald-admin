@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
 )
@@ -30,11 +31,11 @@ func TestPlan_DeclaredDomains(t *testing.T) {
 		[]byte(sqliteTestConfigFor("127.0.0.1:0", "127.0.0.1:0")), 0o644))
 	t.Chdir(dir)
 
-	opts := append(appOptions(options.NewServerOptions()), appkit.ConfigFile("configs/bald-admin.yaml"))
+	opts := append(appOptions(options.NewServerOptions()), api.ConfigFile("configs/bald-admin.yaml"))
 	p, err := appkit.Compile(context.Background(), opts...)
 	require.NoError(t, err)
 
-	byKey := make(map[appkit.ResourceKey]*appkit.Node, len(p.Nodes))
+	byKey := make(map[api.ResourceKey]*api.Node, len(p.Nodes))
 	for i := range p.Nodes {
 		byKey[p.Nodes[i].Key] = &p.Nodes[i]
 	}
@@ -47,21 +48,21 @@ func TestPlan_DeclaredDomains(t *testing.T) {
 		"permission", "plan", "portal", "secret", "task", "tenant", "user",
 	}
 	for _, dom := range domains {
-		bizKey := appkit.ResourceKey("domain." + dom + ".biz")
+		bizKey := api.ResourceKey("domain." + dom + ".biz")
 		biz := byKey[bizKey]
 		require.NotNil(t, biz, "%s 域应声明 biz 节点", dom)
 		assert.False(t, biz.Opaque, "%s 的 biz 节点应是声明节点（非逃逸舱）", dom)
 
-		routes := byKey[appkit.ResourceKey("domain."+dom+".routes")]
+		routes := byKey[api.ResourceKey("domain."+dom+".routes")]
 		require.NotNil(t, routes, "%s 域应声明 routes 节点", dom)
 		assert.False(t, routes.Opaque, "%s 的 routes 节点应是声明节点（非逃逸舱）", dom)
 		assert.Equal(t, []string{"server.http"}, routes.Segments, "%s routes 的段", dom)
 		assert.Contains(t, routes.DependsOn, bizKey, "%s 的 routes 应依赖 biz 节点", dom)
 
 		// 迁移期形态已收口：没有整块兼容接线节点，服务注册不经计划。
-		assert.Nil(t, byKey[appkit.ResourceKey("domain."+dom+".wire")],
+		assert.Nil(t, byKey[api.ResourceKey("domain."+dom+".wire")],
 			"%s 已迁 ApplyNode，不应再有兼容接线节点", dom)
-		assert.Nil(t, byKey[appkit.ResourceKey("domain."+dom+".services")],
+		assert.Nil(t, byKey[api.ResourceKey("domain."+dom+".services")],
 			"%s 的服务注册走 Domain.Services，不应在计划里声明节点", dom)
 	}
 
@@ -70,7 +71,7 @@ func TestPlan_DeclaredDomains(t *testing.T) {
 		if !n.Opaque {
 			continue
 		}
-		assert.NotEqual(t, appkit.OriginDomain, n.Origin,
+		assert.NotEqual(t, api.OriginDomain, n.Origin,
 			"域不应留下逃逸舱：%s", n.Key)
 		assert.False(t, strings.HasPrefix(string(n.Key), "domain."),
 			"域不应留下逃逸舱：%s", n.Key)

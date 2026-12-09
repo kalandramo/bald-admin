@@ -11,7 +11,7 @@ import (
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 	auditstream "github.com/kalandramo/bald/contrib/audit-stream"
 	baldlog "github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/appkit/mech"
 	"github.com/kalandramo/bald/pkg/audit"
 )
@@ -130,7 +130,7 @@ func buildAuditBackend(name, streamName string, streamBuf int) audit.Auditor {
 // 触发时机由框架负责：首次在 loadConfig 基线后、AfterStart 前的启动收敛期；其后
 // 每次 OnConfigChange 携带新快照再次调用，实现运行期热切换（如 [store]→[store,stream]）。
 
-func reconcileAudit(ctx context.Context, rctx *appkit.ReconcileCtx) error {
+func reconcileAudit(ctx context.Context, rctx api.Reconciler) error {
 	want := parseAuditBackends(rctx.String("audit.backends"))
 	have := rctx.Mounted() // 实际态：本协调器名下已挂载的后端（Mount/Unmount 维护）
 

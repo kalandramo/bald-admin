@@ -8,7 +8,7 @@ package bootstrap
 
 import (
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
 // customOptions 返回应用自定义接线，生成物在 Options() 末尾展开它：追加
@@ -18,22 +18,22 @@ import (
 // 生命周期、biz 白名单等）住在 appOptions（assembly.go）；生成物只负责
 // std.Standard / ConfigFile / StrictContract / 域清单 / 计划缓存这些声明化的
 // 底座，二者合流即生产装配的单一入口 Options()。
-func customOptions(_ string) []appkit.Option {
+func customOptions(_ string) []api.Option {
 	return appOptionsCore(options.NewServerOptions())
 }
 
 // variantOpts 是构建期变体的应用级接线表（键 = AppSpec.variants.name）。
 // 变体实现随 //go:build 文件编入时，在带 tag 的文件里登记：
 //
-//	func init() { variantOpts["grpcgw"] = []appkit.Option{...} }
+//	func init() { variantOpts["grpcgw"] = []api.Option{...} }
 //
 // 生成物 variant_<name>.gen.go 的 init 经 customVariantOpts 取出——变体
 // 声明/实现对账仍由生成物负责，业务只在命中时提供接线。
 //
 //nolint:unused // AppSpec 当前未声明 variants，生成物尚未调用此钩子；规范 appspec-r06 要求保留三钩子。
-var variantOpts = map[string][]appkit.Option{}
+var variantOpts = map[string][]api.Option{}
 
 // customVariantOpts 返回变体 name 的自定义接线（未登记返回 nil）。
 //
 //nolint:unused // 同上：变体未声明时生成物不引用，但钩子必须保留供变体实现登记。
-func customVariantOpts(name string) []appkit.Option { return variantOpts[name] }
+func customVariantOpts(name string) []api.Option { return variantOpts[name] }

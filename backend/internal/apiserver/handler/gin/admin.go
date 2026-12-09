@@ -7,6 +7,7 @@ import (
 
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	mw "github.com/kalandramo/bald/pkg/middleware"
@@ -16,7 +17,7 @@ import (
 // ComponentFactory 按名构造组件实例（管理面挂载请求经工厂创建，再交 appkit 挂载）。
 // 工厂目录由业务定义——核心框架无法知道「如何构造业务组件」，这正是 bald 依赖倒置
 // 的边界：管理面端点只做转发，组件构造知识留在业务侧。
-type ComponentFactory = func() appkit.Component
+type ComponentFactory = func() api.Component
 
 // RegisterAdmin 挂载管理面路由：运行期组件观测与热插拔。
 //   - GET    /admin/components           观测：当前停机序列中的组件名

@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/kalandramo/bald/app"
 	"github.com/kalandramo/bald/pkg/appkit"
 	"github.com/kalandramo/bald/pkg/appkit/appcli"
 
@@ -18,8 +19,8 @@ import (
 func Execute() error {
 	return appcli.Main("bald-admin", "后台管理服务（用户/租户/权限/审计/字典/组织）", func(*cobra.Command, []string) error {
 		// 唯一装配入口：Options() 是 AppSpec 的装配投影（assemble.gen.go）。
-		// 失败在 MustServe 内记日志并以非零码退出。
-		appkit.MustServe(context.Background(), bootstrap.Options()...)
+		// 失败在 MustRun 内记日志并以非零码退出。
+		app.MustRun(context.Background(), bootstrap.Options()...)
 		return nil
 	},
 		appcli.WithPlugins(),

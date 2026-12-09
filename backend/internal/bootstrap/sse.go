@@ -45,7 +45,7 @@ import (
 	"github.com/kalandramo/bald/encoding"
 	baldjson "github.com/kalandramo/bald/encoding/json"
 	"github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/transport"
 	baldsse "github.com/kalandramo/bald/transport/sse"
@@ -79,7 +79,7 @@ func ensureJSONCodec() {
 // message biz 接线：AfterBuild 回调（SSE server
 // 构建时点，迟后阶段）经 messaged.Biz() 迟到读取域 Wire 产物；nil（未 Wire）
 // 即跳过接线（SSE 无订阅推送不影响落库收件，降级语义不变）。
-func sseServerProvider(authnGetter func() authn.Authenticator) appkit.Provider {
+func sseServerProvider(authnGetter func() authn.Authenticator) api.Provider {
 	return ssecontract.AppProvider(
 		ssecontract.WithServerOptions(sseServerOptionsDeferred(authnGetter)...),
 		ssecontract.WithAfterBuild(func(_ context.Context, srv *baldsse.Server) error {

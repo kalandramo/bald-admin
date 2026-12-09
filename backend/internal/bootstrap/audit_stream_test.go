@@ -8,6 +8,7 @@ import (
 	miniredis "github.com/alicebob/miniredis/v2"
 	bootstrapv1 "github.com/kalandramo/bald/bconf/gen/go/bootstrap/v1"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/audit"
 	goredis "github.com/redis/go-redis/v9"
 )
@@ -54,20 +55,28 @@ func TestAuditProvider_StreamBackendAssembled(t *testing.T) {
 	// App 传 nil：store 后端在无 DB 时 fail-open（NewStore(nil)），
 	// stream 后端从包级 RedisClient 取连接——两者都不依赖资源面。
 	p := newAuditProvider()
-	prod, cleanup, err := p.Build(context.Background(), appkit.ApplyScope{Config: cfg}, appkit.Node{})
+	prod, cleanup, err := p.Build(context.Background(), api.ApplyScope{Config: cfg}, api.Node{})
 	if err != nil {
 		t.Fatalf("Build with stream backend failed: %v\n"+
 			"（契约轨未接管 stream 后端？错误应直指缺失后端）", err)
 	}
-	if prod == nil {
-		t.Fatal("Build returned nil auditor")
+	if prod.Entries() == 0 {
+		t.Fatal("Build returned no auditor product")
 	}
 	if cleanup != nil {
 		t.Cleanup(func() { _ = cleanup(context.Background()) })
 	}
 
 	// 行为断言：事件真的进 Redis Stream（不只是「不报错」）。
-	prod.(audit.Auditor).Record(context.Background(), streamProbeEvent())
+	entries := prod.List()
+	if len(entries) == 0 {
+		t.Fatal("Build returned empty products")
+	}
+	auditor, ok := api.ProductValue(entries[0]).(audit.Auditor)
+	if !ok {
+		t.Fatalf("product is %T, want audit.Auditor", api.ProductValue(entries[0]))
+	}
+	auditor.Record(context.Background(), streamProbeEvent())
 	waitStreamLen(t, rdb, "audit.test", 1)
 }
 

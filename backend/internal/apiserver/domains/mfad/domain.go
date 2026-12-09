@@ -17,7 +17,7 @@ import (
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 	"github.com/kalandramo/bald-admin/internal/security/mfa"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 	"github.com/kalandramo/bald/pkg/store"
@@ -50,11 +50,11 @@ func Setup(d Deps) { deps = d }
 // 派生 Bind* + 组级中间件；无 gRPC 面，Services 不声明。
 var Domain = buildDomain()
 
-func buildDomain() appkit.Domain {
+func buildDomain() api.Domain {
 	d := &deps
 	var biz *mfabiz.Biz
 	dom := domains.StandardDomain("mfa", "mfad",
-		func(context.Context, *appkit.App) error {
+		func(context.Context, api.Runtime) error {
 			st, err := domains.RequireStore("mfad", "store", d.FactorStore())
 			if err != nil {
 				return err

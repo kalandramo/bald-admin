@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
 )
@@ -86,7 +87,7 @@ biz:
 // setupAssemblyWithConfig 把配置写入临时工作目录并切到该目录（与 e2e 同款：
 // Serve 以 ConfigFile 声明的相对路径装载配置）。返回驱动装配的 Option 清单——
 // 由调用方经 appkit.Serve 启动（生产路径：声明与运行同源）。
-func setupAssemblyWithConfig(t *testing.T, cfgYAML string) []appkit.Option {
+func setupAssemblyWithConfig(t *testing.T, cfgYAML string) []api.Option {
 	t.Helper()
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "configs"), 0o755))
@@ -98,7 +99,7 @@ func setupAssemblyWithConfig(t *testing.T, cfgYAML string) []appkit.Option {
 
 // serveUntilReady 启动 Serve 并等待**每个**已声明的 server 端口可连（判据为何
 // 不能只连 HTTP 见 assembly_e2e_test.go 文件头）；返回停机函数与错误通道。
-func serveUntilReady(t *testing.T, opts []appkit.Option, addrs ...string) (func(), <-chan error) {
+func serveUntilReady(t *testing.T, opts []api.Option, addrs ...string) (func(), <-chan error) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	opts, booted := withBootSignal(opts)

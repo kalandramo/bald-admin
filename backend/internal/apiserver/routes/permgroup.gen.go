@@ -6,7 +6,7 @@
 //
 //	import routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 //
-//	var Domain = appkit.Domain{
+//	var Domain = api.Domain{
 //		Name:       "permgroup",
 //		RouteTable: routes.Permgroup,
 //	}
@@ -15,11 +15,11 @@
 // 会得到「同一域重复声明同一路由」的计划期错误——二选一。
 package routes
 
-import "github.com/kalandramo/bald/pkg/appkit"
+import "github.com/kalandramo/bald/pkg/appkit/api"
 
 // Permgroup 是 permgroup 域的路由清单：Path 是实际注册的 gin 形态
 // （路径变量写作 :name），Method 已归一化为大写。
-var Permgroup = []appkit.Route{
+var Permgroup = []api.Route{
 	{Method: "POST", Path: "/v1/permission-groups", RPC: "CreatePermissionGroup"},
 	{Method: "GET", Path: "/v1/permission-groups", RPC: "ListPermissionGroups"},
 	{Method: "GET", Path: "/v1/permission-groups/:id", RPC: "GetPermissionGroup"},

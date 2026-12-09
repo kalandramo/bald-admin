@@ -70,14 +70,14 @@ func TestWave5_4_S3AdapterRoundTrip(t *testing.T) {
 
 	// **关键**：构造期用一个**占位 bucket**（"placeholder"），证明适配器不依赖
 	// 它——真实上传走逐调用的 bucket 参数。
-	st := s3oss.NewStorage(&s3oss.Config{
+	st, err := s3oss.NewStorage(&s3oss.Config{
 		Endpoint: endpoint, Region: region,
 		AccessKey: ak, SecretKey: sk,
 		UseSsl: useSSL, ForcePathStyle: true,
 		Bucket: "placeholder-not-used",
 	})
-	if st == nil || st.SDK() == nil {
-		t.Fatalf("s3 NewStorage failed for endpoint %s", endpoint)
+	if err != nil || st == nil || st.SDK() == nil {
+		t.Fatalf("s3 NewStorage failed for endpoint %s: %v", endpoint, err)
 	}
 	adapter := filestore.NewS3Adapter(st)
 	if adapter == nil {

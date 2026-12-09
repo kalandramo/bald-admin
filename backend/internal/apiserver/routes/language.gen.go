@@ -6,7 +6,7 @@
 //
 //	import routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
 //
-//	var Domain = appkit.Domain{
+//	var Domain = api.Domain{
 //		Name:       "language",
 //		RouteTable: routes.Language,
 //	}
@@ -15,11 +15,11 @@
 // 会得到「同一域重复声明同一路由」的计划期错误——二选一。
 package routes
 
-import "github.com/kalandramo/bald/pkg/appkit"
+import "github.com/kalandramo/bald/pkg/appkit/api"
 
 // Language 是 language 域的路由清单：Path 是实际注册的 gin 形态
 // （路径变量写作 :name），Method 已归一化为大写。
-var Language = []appkit.Route{
+var Language = []api.Route{
 	{Method: "GET", Path: "/v1/language", RPC: "ListLanguages"},
 	{Method: "GET", Path: "/v1/language/:id", RPC: "GetLanguage"},
 	{Method: "POST", Path: "/v1/language", RPC: "CreateLanguage"},

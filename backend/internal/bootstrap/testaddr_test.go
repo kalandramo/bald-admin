@@ -42,7 +42,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/testkit"
 	"github.com/stretchr/testify/require"
 )
@@ -53,9 +53,9 @@ import (
 // 「还没监听」误读成「还没就绪」——那正是 bald 风险登记册 §4.4 撞过的形状。
 //
 // 钩子只加在测试里，不进 appOptions（生产装配声明不含测试信令）。
-func withBootSignal(opts []appkit.Option) ([]appkit.Option, <-chan struct{}) {
+func withBootSignal(opts []api.Option) ([]api.Option, <-chan struct{}) {
 	booted := make(chan struct{})
-	return append(opts, appkit.AfterStart(func(context.Context) error {
+	return append(opts, api.AfterStart(func(context.Context) error {
 		close(booted)
 		return nil
 	})), booted

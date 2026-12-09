@@ -36,7 +36,7 @@ func newGRPCServerOptions(authenticator authn.Authenticator, authorizer authz.Au
 	// bundle 显式接 Nop，请求审计与认证失败审计（bundle 会把 auditor 注入
 	// AuthnInterceptor）均静默失效。
 	grpcBundle := bundle.New(
-		// （建议一）：本函数经 appkit.WithGRPCOptions 在**运行期**（Run 期
+		// （建议一）：本函数经 api.WithGRPCOptions 在**运行期**（Run 期
 		// server 构造点、业务 beforeStart 之后）调用——彼时 InitBridges 已建好
 		// 真实 Authenticator/Authorizer，故直接持有真实实例，不再需要请求期解析
 		// 的 lateAuthn/lateAuthz 间接层。

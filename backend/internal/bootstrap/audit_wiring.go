@@ -27,7 +27,7 @@ import (
 	auditgorm "github.com/kalandramo/bald/contrib/audit-gorm"
 	auditstreamcontract "github.com/kalandramo/bald/contrib/audit-stream/contract"
 	storegorm "github.com/kalandramo/bald/contrib/store-gorm"
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/appkit/segment"
 	"github.com/kalandramo/bald/pkg/audit"
 	goredis "github.com/redis/go-redis/v9"
@@ -46,37 +46,37 @@ import (
 // backends 期望态变化可原地重建后端链，新链就绪后旧链在替换槽位时被兑现，
 // 不泄漏；停机 TeardownAfter ["*"] 排最后——stream 尾批审计事件在指标/span
 // flush 之后收集；EffectName appkit:audit-restore）；Kind 是声明者身份位。
-func newAuditProvider() appkit.Provider {
-	return segment.New("audit", func(ctx context.Context, s appkit.ApplyScope, _ appkit.Node) (any, appkit.Cleanup, error) {
+func newAuditProvider() api.Provider {
+	return segment.New("audit", func(ctx context.Context, s api.ApplyScope, _ api.Node) (api.Products, api.Cleanup, error) {
 		acfg := s.Config.GetAudit()
 		if acfg == nil {
-			return nil, nil, nil // 段缺省：不装配（引擎仅在段存在时调用，防御性）
+			return api.Products{}, nil, nil // 段缺省：不装配（引擎仅在段存在时调用，防御性）
 		}
 		backends := acfg.GetBackends()
 		if len(backends) == 0 {
-			return nil, nil, fmt.Errorf("audit: audit.backends is required when audit section is present (expect %q, %q or %q)",
-				appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
+			return api.Products{}, nil, fmt.Errorf("audit: audit.backends is required when audit section is present (expect %q, %q or %q)",
+				api.AuditTypeLog, api.AuditTypeStore, api.AuditTypeStream)
 		}
 		// store 后端的连接在循环外解析一次（多后端共用同一实例）。
 		db := resolveAuditDB(s.App)
 		backs := make([]audit.NamedBackend, 0, len(backends))
 		for _, typ := range backends {
 			switch typ {
-			case appkit.AuditTypeLog:
+			case api.AuditTypeLog:
 				backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
 					return securityaudit.New(), nil, nil
 				}})
-			case appkit.AuditTypeStore:
+			case api.AuditTypeStore:
 				backs = append(backs, audit.NamedBackend{Name: typ, New: func(context.Context) (audit.Auditor, func(context.Context) error, error) {
 					return buildStoreAuditor(db, acfg)
 				}})
-			case appkit.AuditTypeStream:
+			case api.AuditTypeStream:
 				// Redis 客户端取自包级 RedisClient（cacheRedisProvider 在 cache 槽位
 				// 填充，audit 槽位排在其后）。配置声明了 stream 却无 Redis 可用属
 				// 配置意图无法兑现——fail-fast 比静默降级可操作。
 				rdb := resolveAuditRedis()
 				if rdb == nil {
-					return nil, nil, errors.New(
+					return api.Products{}, nil, errors.New(
 						"audit-stream: no redis client (configure cache.redis, or drop \"stream\" from audit.backends)")
 				}
 				p := auditstreamcontract.NewStreamProvider(rdb)
@@ -84,15 +84,16 @@ func newAuditProvider() appkit.Provider {
 					return p(ctx, acfg, s.App)
 				}})
 			default:
-				return nil, nil, fmt.Errorf("audit: unknown backend %q (expect %q, %q or %q)",
-					typ, appkit.AuditTypeLog, appkit.AuditTypeStore, appkit.AuditTypeStream)
+				return api.Products{}, nil, fmt.Errorf("audit: unknown backend %q (expect %q, %q or %q)",
+					typ, api.AuditTypeLog, api.AuditTypeStore, api.AuditTypeStream)
 			}
 		}
 		a2, cleanup, err := audit.Compose(ctx, backs...)
 		if err != nil {
-			return nil, nil, fmt.Errorf("audit: compose backends: %w", err)
+			return api.Products{}, nil, fmt.Errorf("audit: compose backends: %w", err)
 		}
-		return a2, cleanup, nil
+		// 产物键与官方 audit 段一致（同键才能在装配期与消费侧对账）。
+		return api.NewProducts(api.Put(api.NewKey[audit.Auditor]("audit"), a2)), cleanup, nil
 	}, segment.Kind("audit"))
 }
 
@@ -129,8 +130,8 @@ func resolveAuditRedis() goredis.UniversalClient {
 // 优先契约装配的 sql 客户端（storegorm.SQL.Resource(res)），
 // 取不到返回 nil（buildStoreAuditor 走 fail-open
 // 分支）。res 可为 nil（直测 Provider 时无 App）。
-func resolveAuditDB(res *appkit.App) *gormpkg.DB {
-	if db, ok := storegorm.SQL.Resource(res); ok && db != nil {
+func resolveAuditDB(rt api.Runtime) *gormpkg.DB {
+	if db, ok := storegorm.SQL.Resource(rt); ok && db != nil {
 		return db
 	}
 	return nil

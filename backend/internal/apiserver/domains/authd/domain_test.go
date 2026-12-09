@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
 // TestDomain_DeclaresReconcileBizNode 钉住 auth 域的热更声明面：
@@ -15,21 +15,21 @@ func TestDomain_DeclaresReconcileBizNode(t *testing.T) {
 	Setup(Deps{})
 	dom := Domain
 
-	nodes, err := dom.Declare(context.Background(), appkit.PlanScope{Decl: &appkit.Decl{}})
+	nodes, err := dom.Declare(context.Background(), api.PlanScope{Decl: &api.Decl{}})
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}
 	if len(nodes) != 1 || nodes[0].Key != bizKey {
 		t.Fatalf("nodes without HTTP face = %+v, want only %q", nodes, bizKey)
 	}
-	if nodes[0].Reload != appkit.ReloadReconcile {
+	if nodes[0].Reload != api.ReloadReconcile {
 		t.Fatalf("biz node reload = %v, want ReloadReconcile", nodes[0].Reload)
 	}
 	if len(nodes[0].Segments) != 1 || nodes[0].Segments[0] != "biz.login" {
 		t.Fatalf("biz node segments = %v, want [biz.login]", nodes[0].Segments)
 	}
 
-	nodes, err = dom.Declare(context.Background(), appkit.PlanScope{Decl: &appkit.Decl{HTTPHandler: http.NewServeMux()}})
+	nodes, err = dom.Declare(context.Background(), api.PlanScope{Decl: &api.Decl{HTTPHandler: http.NewServeMux()}})
 	if err != nil {
 		t.Fatalf("Declare: %v", err)
 	}

@@ -11,6 +11,7 @@ import (
 
 	baldlog "github.com/kalandramo/bald/log"
 	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 	"github.com/kalandramo/bald/pkg/authn"
 	"github.com/kalandramo/bald/pkg/authz"
 )
@@ -45,7 +46,7 @@ type heartbeatComp struct {
 	appFn func() *appkit.App
 }
 
-func newHeartbeatComponent(appFn func() *appkit.App) appkit.Component {
+func newHeartbeatComponent(appFn func() *appkit.App) api.Component {
 	return &heartbeatComp{
 		name:  "demo.heartbeat",
 		stop:  make(chan struct{}),

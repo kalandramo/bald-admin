@@ -12,7 +12,7 @@
 package bootstrap
 
 import (
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 
 	tenantd "github.com/kalandramo/bald-admin/internal/apiserver/domains/tenantd"
 
@@ -83,7 +83,7 @@ import (
 
 // domainOptions 是本应用全部业务域的声明值（变参直传 appkit.MustServe；
 // 清单序 = 域装配次序 = AppSpec.domains 声明序）。
-var domainOptions = []appkit.Option{
+var domainOptions = []api.Option{
 	tenantd.Domain,
 	userd.Domain,
 	secretd.Domain,

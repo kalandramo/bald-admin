@@ -7,22 +7,22 @@
 package bootstrap
 
 import (
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/std"
+	"github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
-// Options 返回本应用的全部装配声明（main 路径上唯一 MustServe 的实参）。
-func Options() []appkit.Option {
-	opts := []appkit.Option{
+// Options 返回本应用的全部装配声明（main 路径上唯一 MustRun 的实参）。
+func Options() []app.Option {
+	opts := []app.Option{
 		// 框架自有后端的段驱动 Provider 集合：server.http/grpc 服务器构造
 		// （按下方能力声明）、audit 的 log 后端与 logger（契约段驱动）。
-		std.Standard(),
+		app.Standard(),
 		// 配置文件由 AppSpec.bootstrap 派生（显式路径缺失启动即报错）。
-		appkit.ConfigFile("configs/bald-admin.yaml"),
-		appkit.WatchConfigFile(true),
+		app.ConfigFile("configs/bald-admin.yaml"),
+		app.WatchConfigFile(true),
 		// Gate3（运行期契约门）：未知契约键启动即报——配置键笔误（含 env/flag
 		// 来源）在启动期失败，不在运行期静默回退到默认值。
-		appkit.StrictContract(),
+		app.StrictContract(),
 	}
 	// 业务域清单（AppSpec.domains 驱动，见 domains.gen.go）变参直传——
 	// 域自我接线（读自己的配置段/构造能力/持有端口）并自持路由与 gRPC
@@ -30,7 +30,7 @@ func Options() []appkit.Option {
 	opts = append(opts, domainOptions...)
 	// 计划缓存：启动期把计划按 (role, input) 记为基线，doctor 据此报告装配
 	// 变更（本地文件，非执行依据；读写失败只告警）。
-	opts = append(opts, appkit.WithPlanCache(".bald/plan-cache.json"))
+	opts = append(opts, api.WithPlanCache(".bald/plan-cache.json"))
 	// 自定义接线扩展：生成器不认识的声明（第三方 Provider、Registrar、
 	// 拦截器链、探针数据源、Opaque 预算等）经 customOptions 追加。追加在
 	// 末尾 = 同名单值字段末者胜（可覆盖上面的面/健康/拦截器默认值）；

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/kalandramo/bald/pkg/appkit"
+	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
 // StandardDomain 收敛「biz 节点 + routes 节点」这一通用域拓扑：20 个域在
@@ -20,30 +20,30 @@ import (
 // 域窗口里不存在），调用方在自己的 Domain.Services 上挂接。
 //
 // pkg 只作错误文案前缀（与各域既有的「未就绪/断言」错误同款，定位到域包）。
-func StandardDomain(name, pkg string, build func(context.Context, *appkit.App) error, mount func(http.Handler) error) appkit.Domain {
-	bizKey := appkit.ResourceKey("domain." + name + ".biz")
-	routesKey := appkit.ResourceKey("domain." + name + ".routes")
-	return appkit.Domain{
+func StandardDomain(name, pkg string, build func(context.Context, api.Runtime) error, mount func(http.Handler) error) api.Domain {
+	bizKey := api.ResourceKey("domain." + name + ".biz")
+	routesKey := api.ResourceKey("domain." + name + ".routes")
+	return api.Domain{
 		Name: name,
-		Declare: func(_ context.Context, s appkit.PlanScope) ([]appkit.Node, error) {
-			nodes := []appkit.Node{{Key: bizKey, Phase: appkit.PhaseWire, Priority: 10}}
+		Declare: func(_ context.Context, s api.PlanScope) ([]api.Node, error) {
+			nodes := []api.Node{{Key: bizKey, Phase: api.PhaseWire, Priority: 10}}
 			if mount == nil || s.Decl.HTTPHandler == nil {
 				return nodes, nil
 			}
-			return append(nodes, appkit.Node{
+			return append(nodes, api.Node{
 				Key:       routesKey,
 				Segments:  []string{"server.http"},
-				Phase:     appkit.PhaseServe,
+				Phase:     api.PhaseServe,
 				Priority:  10,
-				DependsOn: []appkit.ResourceKey{bizKey},
+				DependsOn: []api.ResourceKey{bizKey},
 			}), nil
 		},
-		ApplyNode: func(ctx context.Context, app *appkit.App, node appkit.Node) error {
+		ApplyNode: func(ctx context.Context, rt api.Runtime, node api.Node) error {
 			if node.Key == bizKey {
-				return build(ctx, app)
+				return build(ctx, rt)
 			}
 			if node.Key == routesKey && mount != nil {
-				h := app.HTTPHandler()
+				h := rt.HTTPHandler()
 				if h == nil {
 					return fmt.Errorf("%s: declared node %q has no HTTP face at execution time", pkg, node.Key)
 				}

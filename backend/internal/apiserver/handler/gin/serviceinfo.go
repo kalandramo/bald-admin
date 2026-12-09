@@ -10,7 +10,7 @@ import (
 // 真实校验/错误映射由 web 与 berrors 统一处理；本文件仅做最简演示。
 //
 // 命名说明：本文件原名 health.go、函数原名 RegisterHealth，与框架的
-// `bald/health`（探针聚合，经 appkit.WithHealth 装配为 /healthz /readyz）
+// `bald/health`（探针聚合，经 api.WithHealth 装配为 /healthz /readyz）
 // 同名——但二者无关：这里挂的是服务自述端点 /v1/ping、/v1/info。
 // 改名以消除 grep「health」时的歧义。
 //
