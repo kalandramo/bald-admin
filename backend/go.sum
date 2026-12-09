@@ -385,12 +385,12 @@ github.com/json-iterator/go v1.1.12/go.mod h1:e30LSqwooZae/UwlEbR2852Gd8hjQvJoHm
 github.com/jtolds/gls v4.20.0+incompatible/go.mod h1:QJZ7F/aHp+rZTRtaJ1ow/lLfFfVYBRgL+9YlvaHOwJU=
 github.com/julienschmidt/httprouter v1.2.0/go.mod h1:SYymIcj16QtmaHHD7aYtjjsJG7VTCxuUUipMqKk8s4w=
 github.com/julienschmidt/httprouter v1.3.0/go.mod h1:JR6WtHb+2LUe8TCKY3cZOxFyyO8IZAc4RVcycCCAKdM=
-github.com/kalandramo/bald v0.68.2 h1:oQUuMMgaDHo9g/jxNC99YYXYNf0z7yUD+JBZPG0K3to=
-github.com/kalandramo/bald v0.68.2/go.mod h1:SK28HdTzez+DjQlqAgTt+RVqwhIJc2OPhK8nvaW+Le4=
+github.com/kalandramo/bald v0.69.0 h1:+RDdmYb/vnzRF2f+75B9xcRvRR7oE2C57xrHmfDshgg=
+github.com/kalandramo/bald v0.69.0/go.mod h1:X0twEFNC7AYkxjPNBe1bWdn83zvnfW0T7A2dZ1BivDE=
 github.com/kalandramo/bald-crud/viewer v0.3.0 h1:qzFgCqZxxYks6qmtpTnTNYZ0+yM+AvQsnMVdZB+j55g=
 github.com/kalandramo/bald-crud/viewer v0.3.0/go.mod h1:GOiEuYYRKRgOr4bp4Oww+1d6A9n4McTq9ObPTNjBe5g=
-github.com/kalandramo/bald/bconf v0.34.0 h1:fVF40WTHzXIpIE59pOqlKHpk7C5I9IeiS2ETBPfkSB4=
-github.com/kalandramo/bald/bconf v0.34.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
+github.com/kalandramo/bald/bconf v0.35.0 h1:gr91nGEe+nuurjfqm3uxEkpnL2BRV20oX/t9Nk6WQSU=
+github.com/kalandramo/bald/bconf v0.35.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
 github.com/kalandramo/bald/cli v0.25.0 h1:oq0aRhm/N6CUIVQVgmF6zPYsYICSWIfJ9m7NOwE6+bs=
 github.com/kalandramo/bald/cli v0.25.0/go.mod h1:VhtPXEeMUQw6iTBkCcwgV/sSeLoRtpA2vIK8StI8VXA=
 github.com/kalandramo/bald/cobramcp v0.5.0 h1:mPruzPgY2bLl0cIvvdSacDT4VF3dMvB3MqmdL0TuWUI=
