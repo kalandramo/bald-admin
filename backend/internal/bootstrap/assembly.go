@@ -343,6 +343,12 @@ func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 			// 承载（认证后、授权前）；认证失败审计仍走 AuthnWithAuditor。
 			ginBundle := bundle.New(append([]bundle.Option{
 				bundle.Metrics(obmetrics.Recorder("bald/gin")),
+				// 认证姿态：gin 面的认证挂在**域注册的路由组**上（handler/gin 各
+				// Register* 的 AuthedGroup → authn），不在 bundle 这条装配层横切链
+				// 里。显式声明它，否则 bundle 只看到「链中无认证层」，产出链时告警
+				// 「服务等同公开」——字面正确、语义误导（业务路由实测 401）。
+				// 用 AuthnExternal 而不是 Public：语义相反，后者意味着本服务有意公开。
+				bundle.AuthnExternal("gin 面认证由域路由组的 AuthedGroup 自持，不在装配层横切链上"),
 				// 传输中立归一化自 v0.16.0 起为 bundle 默认姿态（New 内置
 				// normalized=true；需原始口径显式传 bundle.Raw()），无需再声明。
 				// 统一中间件段（server.unified_middleware）：协议无关规则经
