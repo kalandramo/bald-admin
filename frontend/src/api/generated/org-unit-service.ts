@@ -126,11 +126,11 @@ export const orgUnitServiceDeleteOrgUnit = (
  *    REST: GET /v1/org-units/{parent_id}/children
  */
 export const orgUnitServiceListOrgUnitChildren = (
-    parentId: string,
+    code: string,
     params?: OrgUnitServiceListOrgUnitChildrenParams,
  ) => {
       return request<ListOrgUnitChildrenResponse>(
-      {url: `/v1/org-units/${parentId}/children`, method: 'GET',
+      {url: `/v1/org-units/${code}/children`, method: 'GET',
         params
     },
       );

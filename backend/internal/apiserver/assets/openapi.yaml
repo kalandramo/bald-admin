@@ -178,6 +178,398 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/GetAuditRecordResponse'
+    /v1/auth/captcha:
+        get:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_GenerateCaptcha
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GenerateCaptchaResponse'
+    /v1/auth/captcha/verify:
+        post:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_VerifyCaptcha
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyCaptchaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/VerifyCaptchaResponse'
+    /v1/auth/logout:
+        post:
+            tags:
+                - AuthLogoutService
+            operationId: AuthLogoutService_Logout
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LogoutResponse'
+    /v1/auth/refresh:
+        post:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_RefreshToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RefreshTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RefreshTokenResponse'
+    /v1/auth/register:
+        post:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegisterResponse'
+    /v1/auth/tokens:
+        post:
+            tags:
+                - AuthTokenService
+            operationId: AuthTokenService_ListAccessTokens
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ListAccessTokensRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListAccessTokensResponse'
+    /v1/auth/tokens/block:
+        post:
+            tags:
+                - AuthTokenService
+            operationId: AuthTokenService_BlockToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BlockTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BlockTokenResponse'
+    /v1/auth/tokens/revoke:
+        post:
+            tags:
+                - AuthTokenService
+            operationId: AuthTokenService_RevokeTokenById
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeTokenByIdRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeTokenByIdResponse'
+    /v1/auth/tokens/unblock:
+        post:
+            tags:
+                - AuthTokenService
+            operationId: AuthTokenService_UnblockToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UnblockTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnblockTokenResponse'
+    /v1/auth/validate:
+        post:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_ValidateToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ValidateTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ValidateTokenResponse'
+    /v1/auth/whoami:
+        get:
+            tags:
+                - AuthTokenService
+            operationId: AuthTokenService_WhoAmI
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/WhoAmIResponse'
+    /v1/credentials:
+        get:
+            tags:
+                - CredentialService
+            operationId: CredentialService_ListCredentials
+            parameters:
+                - name: user_id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListCredentialsResponse'
+        post:
+            tags:
+                - CredentialService
+            operationId: CredentialService_CreateCredential
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateCredentialRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateCredentialResponse'
+    /v1/credentials/by-identifier:
+        get:
+            tags:
+                - CredentialService
+            operationId: CredentialService_GetCredentialByIdentifier
+            parameters:
+                - name: identity_type
+                  in: query
+                  schema:
+                    type: string
+                - name: identifier
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetCredentialByIdentifierResponse'
+    /v1/credentials/change:
+        post:
+            tags:
+                - CredentialService
+            operationId: CredentialService_ChangeCredential
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ChangeCredentialRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ChangeCredentialResponse'
+    /v1/credentials/reset:
+        post:
+            tags:
+                - CredentialService
+            operationId: CredentialService_ResetCredential
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ResetCredentialRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ResetCredentialResponse'
+    /v1/credentials/verify:
+        post:
+            tags:
+                - IdentityPublicService
+            operationId: IdentityPublicService_VerifyCredential
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyCredentialRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/VerifyCredentialResponse'
+    /v1/credentials/{id}:
+        get:
+            tags:
+                - CredentialService
+            operationId: CredentialService_GetCredential
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetCredentialResponse'
+        delete:
+            tags:
+                - CredentialService
+            operationId: CredentialService_DeleteCredential
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteCredentialResponse'
+    /v1/dashboard/login-status:
+        get:
+            tags:
+                - DashboardService
+            description: |-
+                GetLoginStatus 登录审计按 result 分布。
+                   REST: GET /v1/dashboard/login-status
+            operationId: DashboardService_GetLoginStatus
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetLoginStatusResponse'
+    /v1/dashboard/login-trend:
+        get:
+            tags:
+                - DashboardService
+            description: |-
+                GetLoginTrend 近 days 天每日登录次数（升序、缺日补零）。
+                   REST: GET /v1/dashboard/login-trend?days=7
+                 days 是 query 参数（不进 path 注解）：缺字段/0/负数一律回落 7（与迁移前
+                 Atoi 容错语义一致，见 service 实现）。
+            operationId: DashboardService_GetLoginTrend
+            parameters:
+                - name: days
+                  in: query
+                  schema:
+                    type: integer
+                    format: uint32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetLoginTrendResponse'
+    /v1/dashboard/operation-actions:
+        get:
+            tags:
+                - DashboardService
+            description: |-
+                GetOperationActions 操作审计按 action 分布。
+                   REST: GET /v1/dashboard/operation-actions
+            operationId: DashboardService_GetOperationActions
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetOperationActionsResponse'
+    /v1/dashboard/overview:
+        get:
+            tags:
+                - DashboardService
+            description: |-
+                GetOverview 概览四卡（用户/角色/今日登录/今日操作）。
+                   REST: GET /v1/dashboard/overview
+            operationId: DashboardService_GetOverview
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetOverviewResponse'
     /v1/dict_entry:
         get:
             tags:
@@ -414,28 +806,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListFilesResponse'
-    /v1/file/upload:
-        post:
-            tags:
-                - FileService
-            description: |-
-                UploadFile 上传文件：校验后写入 MinIO 并登记元数据。
-                   REST(gateway): POST /v1/file/upload（JSON body，content 为 base64）
-                   REST(gin):     POST /v1/file/upload（multipart form：file + directory）
-            operationId: FileService_UploadFile
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/UploadFileRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/UploadFileResponse'
     /v1/file/{id}:
         get:
             tags:
@@ -477,15 +847,41 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeleteFileResponse'
-    /v1/file/{id}/download:
+    /v1/inbox:
         get:
             tags:
-                - FileService
-            description: |-
-                DownloadFile 下载文件内容（bytes）。
-                   REST(gateway): GET /v1/file/{id}/download（JSON）
-                   REST(gin):     GET /v1/file/{id}/download（流式，Content-Disposition）
-            operationId: FileService_DownloadFile
+                - InboxService
+            operationId: InboxService_ListUserInbox
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUserInboxResponse'
+    /v1/inbox/mark-status:
+        post:
+            tags:
+                - InboxService
+            operationId: InboxService_MarkStatus
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/MarkStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MarkStatusResponse'
+    /v1/inbox/{id}:
+        get:
+            tags:
+                - InboxService
+            operationId: InboxService_GetRecipient
             parameters:
                 - name: id
                   in: path
@@ -498,7 +894,42 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/DownloadFileResponse'
+                                $ref: '#/components/schemas/GetRecipientResponse'
+        delete:
+            tags:
+                - InboxService
+            operationId: InboxService_DeleteFromInbox
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteFromInboxResponse'
+    /v1/inbox/{id}/read:
+        post:
+            tags:
+                - InboxService
+            operationId: InboxService_MarkAsRead
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MarkAsReadResponse'
     /v1/language:
         get:
             tags:
@@ -642,6 +1073,100 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeleteLanguageResponse'
+    /v1/login:
+        post:
+            tags:
+                - AuthPublicService
+            operationId: AuthPublicService_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+    /v1/login-policies:
+        get:
+            tags:
+                - LoginPolicyService
+            operationId: LoginPolicyService_ListPolicies
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPoliciesResponse'
+        post:
+            tags:
+                - LoginPolicyService
+            operationId: LoginPolicyService_CreatePolicy
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreatePolicyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreatePolicyResponse'
+    /v1/login-policies/count:
+        get:
+            tags:
+                - LoginPolicyService
+            operationId: LoginPolicyService_CountPolicies
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CountPoliciesResponse'
+    /v1/login-policies/{id}:
+        get:
+            tags:
+                - LoginPolicyService
+            operationId: LoginPolicyService_GetPolicy
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPolicyResponse'
+        delete:
+            tags:
+                - LoginPolicyService
+            operationId: LoginPolicyService_DeletePolicy
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeletePolicyResponse'
     /v1/menu:
         get:
             tags:
@@ -745,6 +1270,393 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeleteMenuResponse'
+    /v1/message-categories:
+        get:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_ListCategories
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListCategoriesResponse'
+        post:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_CreateCategory
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateCategoryRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateCategoryResponse'
+    /v1/message-categories/count:
+        get:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_CountCategories
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CountCategoriesResponse'
+    /v1/message-categories/{id}:
+        get:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_GetCategory
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetCategoryResponse'
+        put:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_UpdateCategory
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateCategoryRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateCategoryResponse'
+        delete:
+            tags:
+                - MessageCategoryService
+            operationId: MessageCategoryService_DeleteCategory
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteCategoryResponse'
+    /v1/messages:
+        get:
+            tags:
+                - MessageService
+            operationId: MessageService_ListMessages
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListMessagesResponse'
+        post:
+            tags:
+                - MessageService
+            operationId: MessageService_CreateMessage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateMessageResponse'
+    /v1/messages/send:
+        post:
+            tags:
+                - MessageService
+            operationId: MessageService_SendMessage
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SendMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SendMessageResponse'
+    /v1/messages/{id}:
+        get:
+            tags:
+                - MessageService
+            operationId: MessageService_GetMessage
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetMessageResponse'
+        put:
+            tags:
+                - MessageService
+            operationId: MessageService_UpdateMessage
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateMessageResponse'
+        delete:
+            tags:
+                - MessageService
+            operationId: MessageService_DeleteMessage
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteMessageResponse'
+    /v1/messages/{id}/revoke:
+        post:
+            tags:
+                - MessageService
+            operationId: MessageService_RevokeMessage
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeMessageRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeMessageResponse'
+    /v1/mfa/backup-codes:
+        get:
+            tags:
+                - MFAService
+            description: |-
+                迁移前 GET/POST /backup-codes 共用 ListBackupCodes 名；proto 一 RPC 一注解，
+                 拆为 ListBackupCodes(GET) + CreateBackupCodes(POST)，均返回 501（D2 建议）。
+            operationId: MFAService_ListBackupCodes
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListBackupCodesResponse'
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_CreateBackupCodes
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateBackupCodesResponse'
+    /v1/mfa/backup-codes/generate:
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_GenerateBackupCodes
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GenerateBackupCodesResponse'
+    /v1/mfa/challenge/start:
+        post:
+            tags:
+                - MFAService
+            description: 以下 4 条未实现，保留 RPC 与 http 注解，service 返回 501（D2）。
+            operationId: MFAService_StartChallenge
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartChallengeResponse'
+    /v1/mfa/challenge/verify:
+        post:
+            tags:
+                - MFAPublicService
+            operationId: MFAPublicService_VerifyChallenge
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyChallengeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/VerifyChallengeResponse'
+    /v1/mfa/device/revoke:
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_RevokeDevice
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeDeviceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeDeviceResponse'
+    /v1/mfa/disable:
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_Disable
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DisableRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DisableResponse'
+    /v1/mfa/enroll/confirm:
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_ConfirmEnroll
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ConfirmEnrollRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConfirmEnrollResponse'
+    /v1/mfa/enroll/start:
+        post:
+            tags:
+                - MFAService
+            operationId: MFAService_StartEnroll
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartEnrollResponse'
+    /v1/mfa/methods:
+        get:
+            tags:
+                - MFAService
+            operationId: MFAService_ListEnrolled
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListEnrolledResponse'
+    /v1/mfa/status:
+        get:
+            tags:
+                - MFAService
+            operationId: MFAService_GetStatus
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetStatusResponse'
     /v1/org-units:
         get:
             tags:
@@ -954,7 +1866,7 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeleteOrgUnitResponse'
-    /v1/org-units/{parent_id}/children:
+    /v1/org-units/{code}/children:
         get:
             tags:
                 - OrgUnitService
@@ -964,8 +1876,12 @@ paths:
                    REST: GET /v1/org-units/{parent_id}/children
             operationId: OrgUnitService_ListOrgUnitChildren
             parameters:
-                - name: parent_id
+                - name: code
                   in: path
+                  description: |-
+                    字段名用 code 而非 parent_id：gin 路由树要求同一位置的通配名唯一
+                     （/v1/org-units/{code} 与 /v1/org-units/{parent_id}/children 会 panic
+                     「conflicts with existing wildcard」）——且该字段语义就是父节点 code。
                   required: true
                   schema:
                     type: string
@@ -1077,6 +1993,108 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/CreatePermissionResponse'
+    /v1/permission-groups:
+        get:
+            tags:
+                - PermissionGroupService
+            description: |-
+                ListPermissionGroups 树形列表（按物化路径组装父子）。
+                   REST: GET /v1/permission-groups
+            operationId: PermissionGroupService_ListPermissionGroups
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPermissionGroupsResponse'
+        post:
+            tags:
+                - PermissionGroupService
+            description: |-
+                CreatePermissionGroup 创建权限组（重复 code → 409 conflict）。
+                   REST: POST /v1/permission-groups
+            operationId: PermissionGroupService_CreatePermissionGroup
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreatePermissionGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreatePermissionGroupResponse'
+    /v1/permission-groups/{id}:
+        get:
+            tags:
+                - PermissionGroupService
+            description: |-
+                GetPermissionGroup 按 id 查询。
+                   REST: GET /v1/permission-groups/{id}
+            operationId: PermissionGroupService_GetPermissionGroup
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPermissionGroupResponse'
+        put:
+            tags:
+                - PermissionGroupService
+            description: |-
+                UpdatePermissionGroup 更新（非空字段即更新，path 不受影响）。
+                   REST: PUT /v1/permission-groups/{id}
+            operationId: PermissionGroupService_UpdatePermissionGroup
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdatePermissionGroupRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdatePermissionGroupResponse'
+        delete:
+            tags:
+                - PermissionGroupService
+            description: |-
+                DeletePermissionGroup 删除（有子节点 → 400 validation）。
+                   REST: DELETE /v1/permission-groups/{id}
+            operationId: PermissionGroupService_DeletePermissionGroup
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeletePermissionGroupResponse'
     /v1/permission/policy:
         get:
             tags:
@@ -1207,6 +2225,298 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeletePermissionResponse'
+    /v1/plan-modules:
+        get:
+            tags:
+                - PlanModuleService
+            description: plan_id 是 query 参数（不进 path 注解），由 BindProtoRequest 从 query 取。
+            operationId: PlanModuleService_ListModules
+            parameters:
+                - name: plan_id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListModulesResponse'
+        post:
+            tags:
+                - PlanModuleService
+            operationId: PlanModuleService_CreateModule
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateModuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateModuleResponse'
+    /v1/plan-modules/{id}:
+        get:
+            tags:
+                - PlanModuleService
+            operationId: PlanModuleService_GetModule
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetModuleResponse'
+        put:
+            tags:
+                - PlanModuleService
+            operationId: PlanModuleService_UpdateModule
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateModuleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateModuleResponse'
+        delete:
+            tags:
+                - PlanModuleService
+            operationId: PlanModuleService_DeleteModule
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteModuleResponse'
+    /v1/plan-quotas:
+        get:
+            tags:
+                - PlanQuotaService
+            description: plan_id 是 query 参数。
+            operationId: PlanQuotaService_ListQuotas
+            parameters:
+                - name: plan_id
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListQuotasResponse'
+        post:
+            tags:
+                - PlanQuotaService
+            operationId: PlanQuotaService_CreateQuota
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateQuotaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateQuotaResponse'
+    /v1/plan-quotas/{id}:
+        put:
+            tags:
+                - PlanQuotaService
+            operationId: PlanQuotaService_UpdateQuota
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateQuotaRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateQuotaResponse'
+        delete:
+            tags:
+                - PlanQuotaService
+            operationId: PlanQuotaService_DeleteQuota
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteQuotaResponse'
+    /v1/plans:
+        get:
+            tags:
+                - PlanService
+            operationId: PlanService_ListPlans
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPlansResponse'
+        post:
+            tags:
+                - PlanService
+            operationId: PlanService_CreatePlan
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreatePlanRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreatePlanResponse'
+    /v1/plans/{id}:
+        get:
+            tags:
+                - PlanService
+            operationId: PlanService_GetPlan
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPlanResponse'
+        put:
+            tags:
+                - PlanService
+            operationId: PlanService_UpdatePlan
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdatePlanRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdatePlanResponse'
+        delete:
+            tags:
+                - PlanService
+            operationId: PlanService_DeletePlan
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeletePlanResponse'
+    /v1/policy-evaluation-logs:
+        get:
+            tags:
+                - PolicyEvaluationLogService
+            description: |-
+                ListPolicyEvaluationLogs 列出评估日志。
+                   REST: GET /v1/policy-evaluation-logs
+            operationId: PolicyEvaluationLogService_ListPolicyEvaluationLogs
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListPolicyEvaluationLogsResponse'
+    /v1/policy-evaluation-logs/{id}:
+        get:
+            tags:
+                - PolicyEvaluationLogService
+            description: |-
+                GetPolicyEvaluationLog 按 id 查询。
+                   REST: GET /v1/policy-evaluation-logs/{id}
+            operationId: PolicyEvaluationLogService_GetPolicyEvaluationLog
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetPolicyEvaluationLogResponse'
     /v1/positions:
         get:
             tags:
@@ -1345,6 +2655,72 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeletePositionResponse'
+    /v1/profile/bind-contact:
+        post:
+            tags:
+                - ProfileService
+            operationId: ProfileService_BindContact
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BindContactRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BindContactResponse'
+    /v1/profile/verify-contact:
+        post:
+            tags:
+                - ProfileService
+            operationId: ProfileService_VerifyContact
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyContactRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/VerifyContactResponse'
+    /v1/recipients/by-ids:
+        post:
+            tags:
+                - RecipientService
+            operationId: RecipientService_GetRecipientsByIDs
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetRecipientsByIDsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetRecipientsByIDsResponse'
+    /v1/recipients/count:
+        get:
+            tags:
+                - RecipientService
+            operationId: RecipientService_CountRecipients
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CountRecipientsResponse'
     /v1/redis-cache-monitor:
         get:
             tags:
@@ -1360,13 +2736,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/RedisCacheMonitorInfo'
-    /v1/secrets/{id}:
+    /v1/secret/{id}:
         get:
             tags:
                 - SecretService
             description: |-
                 GetSecret 取机密。
-                   REST: GET /v1/secrets/{id}
+                   REST: GET /v1/secret/{id}（单数段——与手写时代现网 API 对齐，前端契约不变）
             operationId: SecretService_GetSecret
             parameters:
                 - name: id
@@ -1386,7 +2762,7 @@ paths:
                 - SecretService
             description: |-
                 DeleteSecret 删机密。
-                   REST: DELETE /v1/secrets/{id}
+                   REST: DELETE /v1/secret/{id}
             operationId: SecretService_DeleteSecret
             parameters:
                 - name: id
@@ -1401,6 +2777,177 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/DeleteSecretResponse'
+    /v1/tasks:
+        get:
+            tags:
+                - TaskService
+            operationId: TaskService_ListTasks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTasksResponse'
+        post:
+            tags:
+                - TaskService
+            operationId: TaskService_CreateTask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateTaskRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateTaskResponse'
+    /v1/tasks/count:
+        get:
+            tags:
+                - TaskService
+            operationId: TaskService_CountTasks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CountTasksResponse'
+    /v1/tasks/restart-all:
+        post:
+            tags:
+                - TaskService
+            operationId: TaskService_RestartAllTasks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RestartAllTasksResponse'
+    /v1/tasks/start-all:
+        post:
+            tags:
+                - TaskService
+            operationId: TaskService_StartAllTasks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartAllTasksResponse'
+    /v1/tasks/stop-all:
+        post:
+            tags:
+                - TaskService
+            operationId: TaskService_StopAllTasks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StopAllTasksResponse'
+    /v1/tasks/types:
+        get:
+            tags:
+                - TaskService
+            operationId: TaskService_ListTaskTypeNames
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTaskTypeNamesResponse'
+    /v1/tasks/{type_name}:
+        get:
+            tags:
+                - TaskService
+            operationId: TaskService_GetTask
+            parameters:
+                - name: type_name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetTaskResponse'
+        put:
+            tags:
+                - TaskService
+            operationId: TaskService_UpdateTask
+            parameters:
+                - name: type_name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateTaskRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateTaskResponse'
+        delete:
+            tags:
+                - TaskService
+            operationId: TaskService_DeleteTask
+            parameters:
+                - name: type_name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteTaskResponse'
+    /v1/tasks/{type_name}/control:
+        post:
+            tags:
+                - TaskService
+            operationId: TaskService_ControlTask
+            parameters:
+                - name: type_name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ControlTaskRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ControlTaskResponse'
     /v1/tenant:
         get:
             tags:
@@ -1735,6 +3282,100 @@ components:
                     type: array
                     items:
                         type: string
+        BindContactRequest:
+            type: object
+            properties:
+                contact:
+                    type: string
+        BindContactResponse:
+            type: object
+            properties: {}
+        BlockTokenRequest:
+            type: object
+            properties:
+                user_id:
+                    type: string
+                token:
+                    type: string
+                jti:
+                    type: string
+                reason:
+                    type: string
+        BlockTokenResponse:
+            type: object
+            properties:
+                blocked_until:
+                    type: integer
+                    description: |-
+                        blocked_until 是截止点量级小，按 D5 保 uint32（不缩窄为 Timestamp）；
+                         迁移前零值不输出（gin.H 条件写入），用 optional 保 presence。
+                    format: uint32
+        Category:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                enabled:
+                    type: boolean
+                remark:
+                    type: string
+        ChangeCredentialRequest:
+            type: object
+            properties:
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                old_password:
+                    type: string
+                new_password:
+                    type: string
+        ChangeCredentialResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        ConfirmEnrollRequest:
+            type: object
+            properties:
+                operation_id:
+                    type: string
+                totp_code:
+                    type: string
+                display:
+                    type: string
+        ConfirmEnrollResponse:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                credential_id:
+                    type: string
+        ControlTaskRequest:
+            type: object
+            properties:
+                type_name:
+                    type: string
+                start:
+                    type: boolean
+        ControlTaskResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        CountCategoriesResponse:
+            type: object
+            properties:
+                total:
+                    type: integer
+                    format: uint32
         CountLanguagesResponse:
             type: object
             properties:
@@ -1747,12 +3388,96 @@ components:
                 total:
                     type: integer
                     format: uint32
+        CountPoliciesResponse:
+            type: object
+            properties:
+                total:
+                    type: integer
+                    format: uint32
         CountPositionsResponse:
             type: object
             properties:
                 total:
                     type: integer
                     format: uint32
+        CountRecipientsResponse:
+            type: object
+            properties:
+                total:
+                    type: integer
+                    format: uint32
+        CountTasksResponse:
+            type: object
+            properties:
+                total:
+                    type: integer
+                    format: uint32
+        CreateBackupCodesResponse:
+            type: object
+            properties: {}
+        CreateCategoryRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                code:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                enabled:
+                    type: boolean
+                remark:
+                    type: string
+        CreateCategoryResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                enabled:
+                    type: boolean
+                remark:
+                    type: string
+        CreateCredentialRequest:
+            type: object
+            properties:
+                user_id:
+                    type: string
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                credential_type:
+                    type: string
+                password:
+                    type: string
+        CreateCredentialResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                tenant_id:
+                    type: string
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                credential_type:
+                    type: string
+                status:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
         CreateDictEntryRequest:
             type: object
             properties:
@@ -1848,6 +3573,61 @@ components:
             properties:
                 menu:
                     $ref: '#/components/schemas/Menu'
+        CreateMessageRequest:
+            type: object
+            properties:
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                type:
+                    type: string
+                sender_id:
+                    type: string
+                sender_name:
+                    type: string
+                category_id:
+                    type: string
+        CreateMessageResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                type:
+                    type: string
+                sender_id:
+                    type: string
+                sender_name:
+                    type: string
+                category_id:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+        CreateModuleRequest:
+            type: object
+            properties:
+                plan_id:
+                    type: string
+                module:
+                    type: string
+        CreateModuleResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                plan_id:
+                    type: string
+                module:
+                    type: string
         CreateOrgUnitRequest:
             type: object
             properties:
@@ -1903,6 +3683,58 @@ components:
             properties:
                 org_unit:
                     $ref: '#/components/schemas/OrgUnit'
+        CreatePermissionGroupRequest:
+            type: object
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+                path:
+                    type: string
+                module:
+                    type: string
+                parent_id:
+                    type: string
+                status:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+            description: |-
+                请求平铺 Group 各字段（等价迁移前 `struct { Code string; pgbiz.Group }`
+                 的匿名内嵌；protobuf 无内嵌语法，故逐字段展开），保持 body 顶层形状。
+        CreatePermissionGroupResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                path:
+                    type: string
+                module:
+                    type: string
+                parent_id:
+                    type: string
+                status:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+            description: response 平铺 Group 字段——迁移前 `c.JSON(201, res)` 顶层直接输出 Group。
         CreatePermissionRequest:
             type: object
             properties:
@@ -1921,6 +3753,76 @@ components:
             properties:
                 permission:
                     $ref: '#/components/schemas/Permission'
+        CreatePlanRequest:
+            type: object
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+                version:
+                    type: string
+                expiry_policy:
+                    type: string
+                data_retention_days:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                remark:
+                    type: string
+            description: CreatePlan request 平铺 code + Plan 各字段（迁移前 struct { Code string; planbiz.Plan } 匿名内嵌）。
+        CreatePlanResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                version:
+                    type: string
+                expiry_policy:
+                    type: string
+                data_retention_days:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                remark:
+                    type: string
+        CreatePolicyRequest:
+            type: object
+            properties:
+                target_id:
+                    type: string
+                type:
+                    type: string
+                method:
+                    type: string
+                value:
+                    type: string
+                reason:
+                    type: string
+        CreatePolicyResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenant_id:
+                    type: string
+                target_id:
+                    type: string
+                type:
+                    type: string
+                method:
+                    type: string
+                value:
+                    type: string
+                reason:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
         CreatePositionRequest:
             type: object
             properties:
@@ -1982,6 +3884,26 @@ components:
             properties:
                 position:
                     $ref: '#/components/schemas/Position'
+        CreateQuotaRequest:
+            type: object
+            properties:
+                plan_id:
+                    type: string
+                quota_type:
+                    type: string
+                quota_value:
+                    type: string
+        CreateQuotaResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                plan_id:
+                    type: string
+                quota_type:
+                    type: string
+                quota_value:
+                    type: string
         CreateRolePolicyRequest:
             type: object
             properties:
@@ -1996,6 +3918,51 @@ components:
             properties:
                 policy:
                     $ref: '#/components/schemas/RolePolicy'
+        CreateTaskRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                type_name:
+                    type: string
+                type:
+                    type: string
+                cron_spec:
+                    type: string
+                task_payload:
+                    type: string
+                enable:
+                    type: boolean
+                task_options:
+                    type: string
+                remark:
+                    type: string
+                running:
+                    type: boolean
+        CreateTaskResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                type_name:
+                    type: string
+                type:
+                    type: string
+                cron_spec:
+                    type: string
+                task_payload:
+                    type: string
+                enable:
+                    type: boolean
+                task_options:
+                    type: string
+                remark:
+                    type: string
+                running:
+                    type: boolean
+                created_at:
+                    type: string
+                    format: date-time
         CreateTenantRequest:
             type: object
             properties:
@@ -2028,6 +3995,37 @@ components:
             properties:
                 user:
                     $ref: '#/components/schemas/User'
+        Credential:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                tenant_id:
+                    type: string
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                credential_type:
+                    type: string
+                status:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+            description: 字段与迁移前 identitybiz.Credential/Policy 的 json tag 逐字一致。
+        DeleteCategoryResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        DeleteCredentialResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         DeleteDictEntryResponse:
             type: object
             properties:
@@ -2043,6 +4041,11 @@ components:
             properties:
                 deleted:
                     type: string
+        DeleteFromInboxResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         DeleteLanguageResponse:
             type: object
             properties:
@@ -2053,20 +4056,50 @@ components:
             properties:
                 deleted:
                     type: string
+        DeleteMessageResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        DeleteModuleResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         DeleteOrgUnitResponse:
             type: object
             properties:
                 deleted:
+                    type: string
+        DeletePermissionGroupResponse:
+            type: object
+            properties:
+                message:
                     type: string
         DeletePermissionResponse:
             type: object
             properties:
                 deleted:
                     type: string
+        DeletePlanResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        DeletePolicyResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         DeletePositionResponse:
             type: object
             properties:
                 deleted:
+                    type: string
+        DeleteQuotaResponse:
+            type: object
+            properties:
+                message:
                     type: string
         DeleteRolePolicyResponse:
             type: object
@@ -2077,6 +4110,11 @@ components:
             type: object
             properties:
                 deleted:
+                    type: string
+        DeleteTaskResponse:
+            type: object
+            properties:
+                message:
                     type: string
         DeleteTenantResponse:
             type: object
@@ -2137,16 +4175,69 @@ components:
                     type: string
                     format: date-time
             description: DictType 字典类型。ID 即类型编码（如 "gender"）。
-        DownloadFileResponse:
+        DisableRequest:
             type: object
             properties:
-                content:
+                credential_id:
                     type: string
-                    format: bytes
-                file_name:
+                user_id:
                     type: string
-                mime_type:
+        DisableResponse:
+            type: object
+            properties:
+                message:
                     type: string
+        DistributionItem:
+            type: object
+            properties:
+                label:
+                    type: string
+                count:
+                    type: integer
+                    format: uint32
+        EnrolledMethod:
+            type: object
+            properties:
+                id:
+                    type: string
+                method:
+                    type: string
+                display:
+                    type: string
+                enabled:
+                    type: boolean
+                created_at:
+                    type: string
+                    format: date-time
+                last_used_at:
+                    type: string
+                    format: date-time
+            description: 字段与迁移前 mfabiz 的 json tag 逐字一致。
+        EvalLog:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                permission_id:
+                    type: string
+                policy_id:
+                    type: string
+                request_path:
+                    type: string
+                request_method:
+                    type: string
+                result:
+                    type: boolean
+                effect_details:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+            description: |-
+                EvalLog 策略评估日志。created_at 由 UnixNano 改 Timestamp（D5），
+                 输出 RFC3339 字符串（迁移前是纳秒数字，属 D5 唯一允许的 JSON 形状差异）。
         File:
             type: object
             properties:
@@ -2182,11 +4273,77 @@ components:
                     type: string
                     format: date-time
             description: File 文件元数据。
+        GenerateBackupCodesResponse:
+            type: object
+            properties: {}
+        GenerateCaptchaResponse:
+            type: object
+            properties:
+                captcha_id:
+                    type: string
+                image_base64:
+                    type: string
         GetAuditRecordResponse:
             type: object
             properties:
                 record:
                     $ref: '#/components/schemas/AuditRecord'
+        GetCategoryResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                enabled:
+                    type: boolean
+                remark:
+                    type: string
+        GetCredentialByIdentifierResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                tenant_id:
+                    type: string
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                credential_type:
+                    type: string
+                status:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+        GetCredentialResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                tenant_id:
+                    type: string
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                credential_type:
+                    type: string
+                status:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
         GetDictEntryResponse:
             type: object
             properties:
@@ -2207,26 +4364,219 @@ components:
             properties:
                 language:
                     $ref: '#/components/schemas/Language'
+        GetLoginStatusResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DistributionItem'
+        GetLoginTrendResponse:
+            type: object
+            properties:
+                points:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TrendPoint'
         GetMenuResponse:
             type: object
             properties:
                 menu:
                     $ref: '#/components/schemas/Menu'
+        GetMessageResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                type:
+                    type: string
+                sender_id:
+                    type: string
+                sender_name:
+                    type: string
+                category_id:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+        GetModuleResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                plan_id:
+                    type: string
+                module:
+                    type: string
+        GetOperationActionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DistributionItem'
         GetOrgUnitResponse:
             type: object
             properties:
                 org_unit:
                     $ref: '#/components/schemas/OrgUnit'
+        GetOverviewResponse:
+            type: object
+            properties:
+                user_count:
+                    type: integer
+                    format: uint32
+                role_count:
+                    type: integer
+                    format: uint32
+                today_login_count:
+                    type: integer
+                    format: uint32
+                today_operation_count:
+                    type: integer
+                    format: uint32
+            description: |-
+                GetOverviewResponse 逐字保留迁移前的顶层平铺 JSON 形状（user_count 等
+                 原先由 c.JSON(200, *Overview) 直接输出，无包裹字段）。
+        GetPermissionGroupResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                path:
+                    type: string
+                module:
+                    type: string
+                parent_id:
+                    type: string
+                status:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+            description: 平铺 Group 字段（迁移前 `c.JSON(200, res)` 顶层直接输出 Group）。
         GetPermissionResponse:
             type: object
             properties:
                 permission:
                     $ref: '#/components/schemas/Permission'
+        GetPlanResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                version:
+                    type: string
+                expiry_policy:
+                    type: string
+                data_retention_days:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                remark:
+                    type: string
+        GetPolicyEvaluationLogResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+                permission_id:
+                    type: string
+                policy_id:
+                    type: string
+                request_path:
+                    type: string
+                request_method:
+                    type: string
+                result:
+                    type: boolean
+                effect_details:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+            description: 平铺 EvalLog 字段（迁移前 `c.JSON(200, res)` 顶层直接输出 EvalLog）。
+        GetPolicyResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenant_id:
+                    type: string
+                target_id:
+                    type: string
+                type:
+                    type: string
+                method:
+                    type: string
+                value:
+                    type: string
+                reason:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
         GetPositionResponse:
             type: object
             properties:
                 position:
                     $ref: '#/components/schemas/Position'
+        GetRecipientResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                message_id:
+                    type: string
+                recipient_user_id:
+                    type: string
+                sender_user_id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                read_at:
+                    type: string
+                    format: date-time
+                created_at:
+                    type: string
+                    format: date-time
+        GetRecipientsByIDsRequest:
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+        GetRecipientsByIDsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Recipient'
         GetSecretResponse:
             type: object
             properties:
@@ -2236,6 +4586,50 @@ components:
                     type: string
                 viewer:
                     type: string
+                name:
+                    type: string
+                tenant_id:
+                    type: string
+            description: |-
+                GetSecretResponse 的 name/tenant_id（v2 新增）来自手写时代 REST 面（model
+                 JSON）的既有字段——加性演化：线兼容（原字段号不动），REST 迁移到注解驱动
+                 绑定后前端拿到超集形状（多 viewer 一键，审计语义）；gRPC 面同步补填。
+        GetStatusResponse:
+            type: object
+            properties:
+                enabled:
+                    type: boolean
+                enforcement:
+                    type: string
+                enrolled:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/EnrolledMethod'
+            description: GetStatusResponse 平铺 Status 字段（迁移前 c.JSON(200, st) 顶层直出）。
+        GetTaskResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+                type_name:
+                    type: string
+                type:
+                    type: string
+                cron_spec:
+                    type: string
+                task_payload:
+                    type: string
+                enable:
+                    type: boolean
+                task_options:
+                    type: string
+                remark:
+                    type: string
+                running:
+                    type: boolean
+                created_at:
+                    type: string
+                    format: date-time
         GetTenantResponse:
             type: object
             properties:
@@ -2246,6 +4640,31 @@ components:
             properties:
                 user:
                     $ref: '#/components/schemas/User'
+        Group:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                path:
+                    type: string
+                module:
+                    type: string
+                parent_id:
+                    type: string
+                status:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+            description: Group 权限组（字段与迁移前 pgbiz.Group 的 json tag 逐字一致）。
         InfoEntry:
             type: object
             properties:
@@ -2298,6 +4717,18 @@ components:
                     type: string
                     format: date-time
             description: Language 语言条目。ID 即标准语言代码（如 "zh-CN"）。
+        ListAccessTokensRequest:
+            type: object
+            properties:
+                user_id:
+                    type: string
+        ListAccessTokensResponse:
+            type: object
+            properties:
+                access_tokens:
+                    type: array
+                    items:
+                        type: string
         ListAuditRecordsResponse:
             type: object
             properties:
@@ -2311,6 +4742,23 @@ components:
                     description: |-
                         分页元数据：total（当前过滤条件下总数）/ total_pages / next_token 等。
                          原扁平字段 total/next_page_token 已并入此结构。
+        ListBackupCodesResponse:
+            type: object
+            properties: {}
+        ListCategoriesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Category'
+        ListCredentialsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Credential'
         ListDictEntriesResponse:
             type: object
             properties:
@@ -2331,6 +4779,13 @@ components:
                 total:
                     type: integer
                     format: uint32
+        ListEnrolledResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/EnrolledMethod'
         ListFilesResponse:
             type: object
             properties:
@@ -2362,6 +4817,20 @@ components:
                     type: integer
                     description: 全部节点数（含子孙，非根数）；uint32 避免 proto3 JSON int64 字符串化。
                     format: uint32
+        ListMessagesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Message'
+        ListModulesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Module'
         ListOrgUnitChildrenResponse:
             type: object
             properties:
@@ -2389,6 +4858,13 @@ components:
                     type: array
                     items:
                         type: string
+        ListPermissionGroupsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
         ListPermissionsResponse:
             type: object
             properties:
@@ -2399,6 +4875,27 @@ components:
                 total:
                     type: integer
                     format: uint32
+        ListPlansResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Plan'
+        ListPoliciesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Policy'
+        ListPolicyEvaluationLogsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/EvalLog'
         ListPositionsResponse:
             type: object
             properties:
@@ -2409,6 +4906,13 @@ components:
                 total:
                     type: integer
                     format: uint32
+        ListQuotasResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Quota'
         ListRolePoliciesResponse:
             type: object
             properties:
@@ -2426,6 +4930,20 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/MenuRouteItem'
+        ListTaskTypeNamesResponse:
+            type: object
+            properties:
+                type_names:
+                    type: array
+                    items:
+                        type: string
+        ListTasksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Task'
         ListTenantsResponse:
             type: object
             properties:
@@ -2437,6 +4955,13 @@ components:
                     type: integer
                     description: 注意用 uint32：proto3 JSON 把 int64/uint64 编码为字符串，会破坏常规 JSON 客户端。
                     format: uint32
+        ListUserInboxResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Recipient'
         ListUsersResponse:
             type: object
             properties:
@@ -2448,6 +4973,50 @@ components:
                     type: integer
                     description: 注意用 uint32：proto3 JSON 把 int64/uint64 编码为字符串，会破坏常规 JSON 客户端。
                     format: uint32
+        LoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        LoginResponse:
+            type: object
+            properties:
+                access_token:
+                    type: string
+                expires_at:
+                    type: string
+                    format: date-time
+                refresh_token:
+                    type: string
+                token_type:
+                    type: string
+            description: TokenPair 顶层平铺（迁移前 c.JSON(200, pair)）。expires_at 由 Unix 秒改 Timestamp。
+        LogoutResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        MarkAsReadResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        MarkStatusRequest:
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+                status:
+                    type: string
+        MarkStatusResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         Menu:
             type: object
             properties:
@@ -2519,6 +5088,37 @@ components:
                     items:
                         $ref: '#/components/schemas/MenuRouteItem'
             description: MenuRouteItem 前端路由项（扁平结构，见 service 头注的设计说明）。
+        Message:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                type:
+                    type: string
+                sender_id:
+                    type: string
+                sender_name:
+                    type: string
+                category_id:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
+        Module:
+            type: object
+            properties:
+                id:
+                    type: string
+                plan_id:
+                    type: string
+                module:
+                    type: string
         OrgUnit:
             type: object
             properties:
@@ -2628,6 +5228,45 @@ components:
                 Permission 权限点（注册表）。ID 即权限码（归一化的 "object:action"，如
                  "tenant:list"），与 Role.Perms（CSV 角色权限绑定）同命名空间；MenuIDs 是该
                  权限点对应的可见菜单（关联关系内联）。
+        Plan:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                version:
+                    type: string
+                expiry_policy:
+                    type: string
+                data_retention_days:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                remark:
+                    type: string
+            description: 字段与迁移前 planbiz.Plan/Module/Quota 的 json tag 逐字一致。
+        Policy:
+            type: object
+            properties:
+                id:
+                    type: string
+                tenant_id:
+                    type: string
+                target_id:
+                    type: string
+                type:
+                    type: string
+                method:
+                    type: string
+                value:
+                    type: string
+                reason:
+                    type: string
+                created_at:
+                    type: string
+                    format: date-time
         Position:
             type: object
             properties:
@@ -2692,6 +5331,40 @@ components:
                     type: string
                     format: date-time
             description: Position 职位。
+        Quota:
+            type: object
+            properties:
+                id:
+                    type: string
+                plan_id:
+                    type: string
+                quota_type:
+                    type: string
+                quota_value:
+                    type: string
+        Recipient:
+            type: object
+            properties:
+                id:
+                    type: string
+                message_id:
+                    type: string
+                recipient_user_id:
+                    type: string
+                sender_user_id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                read_at:
+                    type: string
+                    format: date-time
+                created_at:
+                    type: string
+                    format: date-time
         RedisCacheMonitorInfo:
             type: object
             properties:
@@ -2706,6 +5379,101 @@ components:
                     items:
                         $ref: '#/components/schemas/SlowLogEntry'
             description: RedisCacheMonitorInfo 监控信息（INFO 分节 + DBSIZE + SLOWLOG）。
+        RefreshTokenRequest:
+            type: object
+            properties:
+                refresh_token:
+                    type: string
+        RefreshTokenResponse:
+            type: object
+            properties:
+                access_token:
+                    type: string
+                expires_at:
+                    type: string
+                    format: date-time
+                refresh_token:
+                    type: string
+                token_type:
+                    type: string
+        RegisterRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                tenant_code:
+                    type: string
+                email:
+                    type: string
+        RegisterResponse:
+            type: object
+            properties:
+                user_id:
+                    type: string
+                id:
+                    type: string
+        ResetCredentialRequest:
+            type: object
+            properties:
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                new_password:
+                    type: string
+        ResetCredentialResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        RestartAllTasksResponse:
+            type: object
+            properties:
+                restarted:
+                    type: integer
+                    format: uint32
+        RevokeDeviceRequest:
+            type: object
+            properties:
+                credential_id:
+                    type: string
+                user_id:
+                    type: string
+        RevokeDeviceResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        RevokeMessageRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                user_id:
+                    type: string
+        RevokeMessageResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        RevokeTokenByIdRequest:
+            type: object
+            properties:
+                user_id:
+                    type: string
+                jti:
+                    type: string
+                token:
+                    type: string
+                reason:
+                    type: string
+        RevokeTokenByIdResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         RolePolicy:
             type: object
             properties:
@@ -2720,6 +5488,38 @@ components:
             description: |-
                 RolePolicy 角色策略行（casbin p 行的数据化形态——
                  用归一化 object:action 而非 path/method/domain）。
+        SendMessageRequest:
+            type: object
+            properties:
+                title:
+                    type: string
+                content:
+                    type: string
+                type:
+                    type: string
+                category_id:
+                    type: string
+                target_all:
+                    type: boolean
+                recipient_user_id:
+                    type: string
+                target_user_ids:
+                    type: array
+                    items:
+                        type: string
+        SendMessageResponse:
+            type: object
+            properties:
+                message_id:
+                    type: string
+                delivered:
+                    type: integer
+                    format: int32
+                failed:
+                    type: integer
+                    format: int32
+                broadcast:
+                    type: boolean
         SlowLogEntry:
             type: object
             properties:
@@ -2739,6 +5539,57 @@ components:
                 client_name:
                     type: string
             description: SlowLogEntry SLOWLOG GET 返回的单条慢日志。
+        StartAllTasksResponse:
+            type: object
+            properties:
+                started:
+                    type: integer
+                    format: uint32
+        StartChallengeResponse:
+            type: object
+            properties: {}
+        StartEnrollResponse:
+            type: object
+            properties:
+                operation_id:
+                    type: string
+                secret:
+                    type: string
+                otp_auth_url:
+                    type: string
+                expires_at:
+                    type: string
+                    format: date-time
+            description: StartEnrollResponse 平铺 StartEnrollResult 字段（迁移前顶层直出）。
+        StopAllTasksResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        Task:
+            type: object
+            properties:
+                id:
+                    type: string
+                type_name:
+                    type: string
+                type:
+                    type: string
+                cron_spec:
+                    type: string
+                task_payload:
+                    type: string
+                enable:
+                    type: boolean
+                task_options:
+                    type: string
+                remark:
+                    type: string
+                running:
+                    type: boolean
+                created_at:
+                    type: string
+                    format: date-time
         Tenant:
             type: object
             properties:
@@ -2765,6 +5616,49 @@ components:
             description: |-
                 Tenant 租户。ID 即租户编码（business code，如 "platform"、"t-acme"），
                  与 store 层的 tenant_id 同一命名空间——业务租户创建后即作为隔离维度使用。
+        TrendPoint:
+            type: object
+            properties:
+                date:
+                    type: string
+                count:
+                    type: integer
+                    format: uint32
+        UnblockTokenRequest:
+            type: object
+            properties:
+                user_id:
+                    type: string
+                token:
+                    type: string
+                jti:
+                    type: string
+        UnblockTokenResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        UpdateCategoryRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                code:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                enabled:
+                    type: boolean
+                remark:
+                    type: string
+        UpdateCategoryResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         UpdateDictEntryRequest:
             type: object
             properties:
@@ -2885,6 +5779,42 @@ components:
             properties:
                 menu:
                     $ref: '#/components/schemas/Menu'
+        UpdateMessageRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                title:
+                    type: string
+                content:
+                    type: string
+                status:
+                    type: string
+                type:
+                    type: string
+                sender_id:
+                    type: string
+                sender_name:
+                    type: string
+                category_id:
+                    type: string
+        UpdateMessageResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        UpdateModuleRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                module:
+                    type: string
+        UpdateModuleResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         UpdateOrgUnitRequest:
             type: object
             properties:
@@ -2939,6 +5869,36 @@ components:
             properties:
                 org_unit:
                     $ref: '#/components/schemas/OrgUnit'
+        UpdatePermissionGroupRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                path:
+                    type: string
+                module:
+                    type: string
+                parent_id:
+                    type: string
+                status:
+                    type: string
+                sort_order:
+                    type: integer
+                    format: int32
+                remark:
+                    type: string
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Group'
+            description: 请求平铺 Group 字段（迁移前 body 直接绑 pgbiz.Group）；id 走 path 注解。
+        UpdatePermissionGroupResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         UpdatePermissionRequest:
             type: object
             properties:
@@ -2959,6 +5919,29 @@ components:
             properties:
                 permission:
                     $ref: '#/components/schemas/Permission'
+        UpdatePlanRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                version:
+                    type: string
+                expiry_policy:
+                    type: string
+                data_retention_days:
+                    type: integer
+                    format: int32
+                status:
+                    type: string
+                remark:
+                    type: string
+        UpdatePlanResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         UpdatePositionRequest:
             type: object
             properties:
@@ -3023,6 +6006,44 @@ components:
             properties:
                 position:
                     $ref: '#/components/schemas/Position'
+        UpdateQuotaRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                quota_value:
+                    type: string
+        UpdateQuotaResponse:
+            type: object
+            properties:
+                message:
+                    type: string
+        UpdateTaskRequest:
+            type: object
+            properties:
+                type_name:
+                    type: string
+                id:
+                    type: string
+                type:
+                    type: string
+                cron_spec:
+                    type: string
+                task_payload:
+                    type: string
+                enable:
+                    type: boolean
+                task_options:
+                    type: string
+                remark:
+                    type: string
+                running:
+                    type: boolean
+        UpdateTaskResponse:
+            type: object
+            properties:
+                message:
+                    type: string
         UpdateTenantRequest:
             type: object
             properties:
@@ -3063,21 +6084,6 @@ components:
             properties:
                 user:
                     $ref: '#/components/schemas/User'
-        UploadFileRequest:
-            type: object
-            properties:
-                file_name:
-                    type: string
-                file_directory:
-                    type: string
-                content:
-                    type: string
-                    format: bytes
-        UploadFileResponse:
-            type: object
-            properties:
-                file:
-                    $ref: '#/components/schemas/File'
         User:
             type: object
             properties:
@@ -3098,6 +6104,94 @@ components:
             description: |-
                 User 用户。ID 为业务编码（如 "u-admin"）；tenant_id 不在此消息中——
                  由 store 层从上下文注入（写）与过滤（读），客户端不可指定。
+        ValidateTokenRequest:
+            type: object
+            properties:
+                token:
+                    type: string
+        ValidateTokenResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                subject:
+                    type: string
+                username:
+                    type: string
+                tenant_id:
+                    type: string
+                expires_at:
+                    type: string
+                    format: date-time
+                reason:
+                    type: string
+        VerifyCaptchaRequest:
+            type: object
+            properties:
+                captcha_id:
+                    type: string
+                user_input:
+                    type: string
+        VerifyCaptchaResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+        VerifyChallengeRequest:
+            type: object
+            properties:
+                operation_id:
+                    type: string
+                totp_code:
+                    type: string
+        VerifyChallengeResponse:
+            type: object
+            properties:
+                success:
+                    type: boolean
+        VerifyContactRequest:
+            type: object
+            properties:
+                code:
+                    type: string
+        VerifyContactResponse:
+            type: object
+            properties: {}
+        VerifyCredentialRequest:
+            type: object
+            properties:
+                identity_type:
+                    type: string
+                identifier:
+                    type: string
+                password:
+                    type: string
+        VerifyCredentialResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                    description: |-
+                        optional 保 presence：迁移前 gin.H{"valid": bool} 恒显式输出（错误密码
+                         valid=false 也带该 key）。proto3 普通 bool 的 false 会被 protojson 省略，
+                         故用 optional（A 类 dict.proto 的 numeric 同款先例）。
+                user_id:
+                    type: string
+        WhoAmIResponse:
+            type: object
+            properties:
+                username:
+                    type: string
+                user_id:
+                    type: string
+                tenant_id:
+                    type: string
+                roles:
+                    type: array
+                    items:
+                        type: string
+                token_type:
+                    type: string
 tags:
     - name: AdminPortalService
       description: |-
@@ -3132,6 +6226,25 @@ tags:
          **行为变更**：框架 `mergeTenant` 强制注入租户隔离（无跳过机制），故本域从
          「跨租户全量查询」改为「仅本租户可见」——多租户下消除潜在信息泄露面。
          见 biz/v1/auditlog/auditlog.go 的包注释。
+    - name: AuthLogoutService
+      description: AuthLogoutService 登出（1 rpc，需认证但跳 authz——对自己 token 的操作）。
+    - name: AuthPublicService
+      description: AuthPublicService 公开认证端点（6 rpc，无需会话）。
+    - name: AuthTokenService
+      description: AuthTokenService token 管理 + whoami（5 rpc，全部经 authz）。
+    - name: CredentialService
+      description: CredentialService 凭证管理（7 rpc，安全敏感，全经 authz）。
+    - name: DashboardService
+      description: |-
+        DashboardService 首页只读聚合（4 个 rpc）。
+
+         迁移说明（B 类批次 1）：本 service 的 REST 面原为手写 handler，补 proto
+         仅为注解驱动绑定（无 gRPC 面、不注册 gRPC Server）。所有响应字段均按
+         迁移前的 JSON 形状平铺（D5）——概览卡四个计数字段直接在 response 顶层，
+         趋势/分布用 points / items 命名（与 gin.H key 逐字一致），避免前端契约漂移。
+
+         来源说明：数据源是 AuditRecord（Category 区分 login/operation），纯读聚合，
+         零新增存储。tenant_id 由服务端从 authn ctx 注入，不进任何 request。
     - name: DictEntryService
       description: |-
         DictEntryService 字典项管理。条目挂在类型下（type_code 引用），业务键
@@ -3151,6 +6264,9 @@ tags:
          大小上限（50MiB）与 MIME 白名单，对象按内容类型分桶并
          兜底创建桶；元数据含 SHA256 内容哈希与长度。上传/下载为二进制流：gateway
          转码（bytes→base64 JSON）可用，推荐经 gin 主服务的 multipart/流式 REST。
+    - name: IdentityPublicService
+      description: IdentityPublicService 公开凭证校验（登录流程用，无会话）。
+    - name: InboxService
     - name: LanguageService
       description: |-
         LanguageService 语言管理（7 个 rpc：List/Count/Get/Create/BatchCreate/Update/Delete）。
@@ -3165,12 +6281,20 @@ tags:
              字段掩码对功能对等无增益。
 
          BatchCreate 返回 UNIMPLEMENTED（未实现，避免自创语义）。
+    - name: LoginPolicyService
+      description: LoginPolicyService 登录策略管理（5 rpc）。
+    - name: MFAPublicService
+      description: MFAPublicService 公开 MFA 挑战校验（登录流程，无会话）。
+    - name: MFAService
+      description: MFAService MFA 管理（10 rpc，含 4 条 501）。
     - name: MenuService
       description: |-
         MenuService 菜单管理服务。
 
          菜单是前端导航树的数据源（自引用树，parent_id），同时是权限点可见性的挂载面
          （Permission.MenuIDs）。管理面操作仅授予 admin 角色（casbin 策略数据化装载）。
+    - name: MessageCategoryService
+    - name: MessageService
     - name: OrgUnitService
       description: |-
         OrgUnitService 组织单元管理（7 个 rpc：List/Count/Get/Create/Update/Delete/BatchCreate）。
@@ -3192,6 +6316,19 @@ tags:
              ListOrgUnits 只返回根节点分页，展开节点时调 ListOrgUnitChildren 拉取直接子节点。
           6. **字段集以 model.OrgUnit 实际字段为准**（14 字段）：不含 `attributes` map /
              `business_scopes` / `permission_tags` / 法务与地理字段。
+    - name: PermissionGroupService
+      description: |-
+        PermissionGroupService 权限组（5 个 rpc：Create/List/Get/Update/Delete）。
+
+         迁移说明（B 类批次 1）：本 service 的 REST 面原为手写 handler，补 proto
+         仅为注解驱动绑定（无 gRPC 面、不注册 gRPC Server）。要点：
+           - Create/Update 的 request 字段**平铺** Group 各字段——迁移前是匿名内嵌
+             结构体（body 顶层即 name/module/status/...），平铺才能保持请求 JSON
+             形状逐字一致（§8 完成判据）；code 单独作为业务键字段。
+           - Create 返回 201（response_status 注解，与迁移前 c.JSON(201, ...) 一致），
+             response 同样平铺 Group 字段（迁移前顶层直接输出 Group，无包裹）。
+           - Group.children 递归声明，承载物化路径树。
+           - tenant_id 由服务端从 authn ctx 注入，不进任何 request。
     - name: PermissionService
       description: |-
         PermissionService 权限管理服务。
@@ -3202,6 +6339,21 @@ tags:
            2. 角色策略（RolePolicy）：casbin p 行（role,object,action）的数据化持久层，
               重启生效（策略装载自本表）。
          管理面操作仅授予 admin 角色（策略本身也数据化于 RolePolicy 表）。
+    - name: PlanModuleService
+    - name: PlanQuotaService
+      description: PlanQuota 无 Get（与迁移前一致）。
+    - name: PlanService
+      description: |-
+        套餐三件套 REST API（B 类批次 2）。补 proto 仅为注解驱动绑定，无 gRPC 面、
+         不注册 gRPC Server。response 形状与迁移前逐字一致：
+           - Create/Get 顶层平铺 Plan/Module/Quota 字段（迁移前 c.JSON(res) 直出）
+           - List 用 items 字段（迁移前 gin.H{"items": ...}）
+           - Update/Delete 用 message 字段（迁移前 gin.H{"message": ...}）
+         tenant_id 由服务端从 authn ctx 注入，不进任何 request。
+    - name: PolicyEvaluationLogService
+      description: |-
+        PolicyEvaluationLogService 策略评估日志（2 个 rpc，只读）。写入由权限判定
+         链路调用 biz.RecordEvaluation，不在 REST 面暴露。
     - name: PositionService
       description: |-
         PositionService 职位管理（7 个 rpc：List/Count/Get/Create/Update/Delete/BatchCreate）。
@@ -3214,6 +6366,9 @@ tags:
              批量查询回填（extractRelationIDs → fetchRelationInfo → bindRelations）。
              必须**批量**，逐个查会退化成 N+1。
           2. 状态枚举按名称语义：ON=1（启用）、OFF=2（禁用），0 值留作 UNSPECIFIED。
+    - name: ProfileService
+      description: ProfileService 用户资料（2 rpc，源项目未实现 → 501，按 D2 保留 RPC 声明）。
+    - name: RecipientService
     - name: RedisCacheMonitorService
       description: |-
         RedisCacheMonitorService Redis 缓存监控（只读，聚合 INFO/DBSIZE/SLOWLOG 视图）。
@@ -3229,6 +6384,12 @@ tags:
 
          proto 全部收敛到 api/ 目录（buf 模块根=api/）；本文件的 ListUsers 演示 RPC
          已由 UserService.ListUsers（api/user/v1）接管 GET /v1/users（对象列表版本）。
+    - name: TaskService
+      description: |-
+        任务调度 REST API（B 类批次 2）。补 proto 仅为注解驱动绑定，无 gRPC 面。
+         11 个 rpc：CRUD + count/types + 三个批量动作 + control。
+         运维动作返回 gin.H key（started/restarted/total/type_names/message）按 D5
+         显式定义同名字段；Task.CreatedAt 是 Unix 秒，改 Timestamp（D5 唯一形状差异）。
     - name: TenantService
       description: |-
         TenantService 租户管理服务。

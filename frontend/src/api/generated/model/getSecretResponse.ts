@@ -4,8 +4,15 @@
  * OpenAPI spec version: 0.0.1
  */
 
+/**
+ * GetSecretResponse 的 name/tenant_id（v2 新增）来自手写时代 REST 面（model
+ *  JSON）的既有字段——加性演化：线兼容（原字段号不动），REST 迁移到注解驱动
+ *  绑定后前端拿到超集形状（多 viewer 一键，审计语义）；gRPC 面同步补填。
+ */
 export interface GetSecretResponse {
   id?: string;
   content?: string;
   viewer?: string;
+  name?: string;
+  tenant_id?: string;
 }

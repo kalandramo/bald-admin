@@ -3,8 +3,7 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
-import type { File } from './file.ts';
 
-export interface UploadFileResponse {
-  file?: File;
+export interface DeletePlanResponse {
+  message?: string;
 }

@@ -5,12 +5,9 @@
  */
 import type {
   DeleteFileResponse,
-  DownloadFileResponse,
   FileServiceListFilesParams,
   GetFileResponse,
-  ListFilesResponse,
-  UploadFileRequest,
-  UploadFileResponse
+  ListFilesResponse
 } from './model';
 
 import { request } from '../../http/axios.ts';
@@ -28,21 +25,6 @@ export const fileServiceListFiles = (
       return request<ListFilesResponse>(
       {url: `/v1/file`, method: 'GET',
         params
-    },
-      );
-    }
-  /**
- * UploadFile 上传文件：校验后写入 MinIO 并登记元数据。
- *    REST(gateway): POST /v1/file/upload（JSON body，content 为 base64）
- *    REST(gin):     POST /v1/file/upload（multipart form：file + directory）
- */
-export const fileServiceUploadFile = (
-    uploadFileRequest: UploadFileRequest,
- ) => {
-      return request<UploadFileResponse>(
-      {url: `/v1/file/upload`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: uploadFileRequest
     },
       );
     }
@@ -70,21 +52,6 @@ export const fileServiceDeleteFile = (
     },
       );
     }
-  /**
- * DownloadFile 下载文件内容（bytes）。
- *    REST(gateway): GET /v1/file/{id}/download（JSON）
- *    REST(gin):     GET /v1/file/{id}/download（流式，Content-Disposition）
- */
-export const fileServiceDownloadFile = (
-    id: string,
- ) => {
-      return request<DownloadFileResponse>(
-      {url: `/v1/file/${id}/download`, method: 'GET'
-    },
-      );
-    }
   export type FileServiceListFilesResult = NonNullable<Awaited<ReturnType<typeof fileServiceListFiles>>>
-export type FileServiceUploadFileResult = NonNullable<Awaited<ReturnType<typeof fileServiceUploadFile>>>
 export type FileServiceGetFileResult = NonNullable<Awaited<ReturnType<typeof fileServiceGetFile>>>
 export type FileServiceDeleteFileResult = NonNullable<Awaited<ReturnType<typeof fileServiceDeleteFile>>>
-export type FileServiceDownloadFileResult = NonNullable<Awaited<ReturnType<typeof fileServiceDownloadFile>>>

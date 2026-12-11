@@ -15,25 +15,25 @@ import { request } from '../../http/axios.ts';
 
   /**
  * GetSecret 取机密。
- *    REST: GET /v1/secrets/{id}
+ *    REST: GET /v1/secret/{id}（单数段——与手写时代现网 API 对齐，前端契约不变）
  */
 export const secretServiceGetSecret = (
     id: string,
  ) => {
       return request<GetSecretResponse>(
-      {url: `/v1/secrets/${id}`, method: 'GET'
+      {url: `/v1/secret/${id}`, method: 'GET'
     },
       );
     }
   /**
  * DeleteSecret 删机密。
- *    REST: DELETE /v1/secrets/{id}
+ *    REST: DELETE /v1/secret/{id}
  */
 export const secretServiceDeleteSecret = (
     id: string,
  ) => {
       return request<DeleteSecretResponse>(
-      {url: `/v1/secrets/${id}`, method: 'DELETE'
+      {url: `/v1/secret/${id}`, method: 'DELETE'
     },
       );
     }
