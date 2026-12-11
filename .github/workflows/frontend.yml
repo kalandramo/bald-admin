@@ -1,19 +1,22 @@
 # frontend CI：eslint + vitest + vue-tsc/vite build + 契约漂移检测。
-# 触发面仅 frontend/**（monorepo 路径过滤）。
+# 触发面 frontend/** + backend 的 openapi.yaml（monorepo 路径过滤）——后者是
+# orval 的唯一输入，spec 单独变更也要跑这里的漂移检查，拦住「重生成 spec 却
+# 忘 pnpm api:gen」。
 # 说明：
 # - 不用 pnpm test（script 是 vitest watch 模式，CI 会挂死）——显式
 #   vitest run；不用 pnpm lint（带 --fix 会改文件）——显式裸 eslint。
 # - 契约漂移检测：orval 从入库 assets/openapi.yaml 重生成后
 #   git diff --exit-code——防止改了 spec 忘记 pnpm api:gen 导致
 #   src/api/generated 过期（orval 是 devDependency，零额外环境）。
+#   反向的 spec↔proto 新鲜度由 backend CI 的 OpenAPI asset in sync 拦。
 name: frontend
 
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read

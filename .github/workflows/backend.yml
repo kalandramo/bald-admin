@@ -61,7 +61,7 @@ jobs:
             fi
             sleep 20
           done
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             curl -sf http://localhost:9000/minio/health/live && exit 0
             sleep 1
           done
@@ -83,6 +83,27 @@ jobs:
       # REST 面注解驱动（迁移完成）：绑定/路由清单为 owned 默认产物，与运行时挂载同源。
       - name: Gen domain tree in sync
         run: go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
+
+      # OpenAPI 资产同步（与本地 `task -t gate.yml openapi` 同口径）：
+      # assets/openapi.yaml 由 proto 注解派生、//go:embed 入库，且是前端 orval
+      # 的唯一输入——proto 变更后忘记重生成会让前端消费过期契约（2026-11 真实
+      # 事故：secrets→secret 路径改名漏重生成，机密页 404）。buf 的 local 插件
+      # 从 PATH 解析，故先安装 pin 版本的 protoc-gen-openapi（go install 落在
+      # $GOPATH/bin，actions/setup-go 已注入 PATH）。
+      - name: install protoc-gen-openapi
+        run: go install github.com/google/gnostic/cmd/protoc-gen-openapi@v0.7.0
+
+      - name: OpenAPI asset in sync
+        run: |
+          asset=internal/apiserver/assets/openapi.yaml
+          prev=$(mktemp)
+          cp "$asset" "$prev"
+          (cd api && go run github.com/bufbuild/buf/cmd/buf@v1.72.0 generate --template buf.openapi.gen.yaml)
+          if ! cmp -s "$prev" "$asset"; then
+            diff "$prev" "$asset" | head -20
+            echo "::error::assets/openapi.yaml 与 proto 漂移——重生成并提交: cd backend/api && buf generate --template buf.openapi.gen.yaml" >&2
+            exit 1
+          fi
 
       - name: Convention check
         run: go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings

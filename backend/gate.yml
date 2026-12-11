@@ -50,6 +50,35 @@ tasks:
     cmds:
       - cmd: '"{{.GOBIN_DIR}}/govulncheck" ./...'
 
+  # OpenAPI 资产新鲜度闸：assets/openapi.yaml 是生成物但入库（//go:embed 编译期
+  # 内嵌 + 运行期 GET /openapi.yaml 对外 serve），且是前端 orval 的唯一输入。
+  # 改 proto 注解后忘重跑 buf generate 时，前端会消费过期契约——2026-11 真实
+  # 事故：secret 域路径 secrets→secret 改名后 spec 未重生成，机密页查询/删除
+  # 全量 404，且现有门禁（gen check / orval 漂移检查）都拦不住这一环。
+  # 手段与 gen app/gen domain --check 同型：快照 → 重生成 → 零差异，判红时还原
+  # 工作树（不污染未提交的 proto 状态）。
+  # 前提：protoc-gen-openapi 在 PATH（go install
+  # github.com/google/gnostic/cmd/protoc-gen-openapi@v0.7.0，CI 有同款安装步骤）；
+  # 模板的 input/output 路径相对 api/ 解析，故命令在 cwd=backend/api 下执行，
+  # buf 用 go run 钉版本（与末尾 lint/breaking 行同口径）。
+  openapi:
+    desc: 按 proto 重生成 openapi.yaml 并校验零差异（漂移即判红）
+    cmds:
+      - cmd: |
+          asset=internal/apiserver/assets/openapi.yaml
+          prev=$(mktemp)
+          cp "$asset" "$prev"
+          (cd api && go run github.com/bufbuild/buf/cmd/buf@v1.72.0 generate --template buf.openapi.gen.yaml)
+          if cmp -s "$prev" "$asset"; then
+            rm -f "$prev"
+          else
+            diff "$prev" "$asset" | head -20
+            cp "$prev" "$asset"
+            rm -f "$prev"
+            echo "openapi.yaml 与 proto 漂移——重生成并提交: cd backend/api && buf generate --template buf.openapi.gen.yaml" >&2
+            exit 1
+          fi
+
   # 提交前一闸全过：build/vet/test + 三闸 + 生成物/规范门禁。
   # build/vet/test 直接内联（go-task 的 `task:` 不支持跨 taskfile 带 -t 参数，
   # 故 gate.yml 自包含，不依赖主 taskfile.yml）。
@@ -69,6 +98,8 @@ tasks:
       # 注意：本命令级 flag 历史上是 --no-bind；迁移后已移除，所有 check 入口
       # （本地 gate + CI）必须统一带它，否则默认口径会误报 missing 而判红。
       - go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
+      # OpenAPI 资产（前端契约输入）与 proto 的零差异闸，见 openapi 任务注。
+      - task: openapi
       - go run github.com/kalandramo/bald/cli/cmd/bald convention check --dir . --fail-on-findings
       # proto 契约门禁：api/buf.yaml 已声明 lint(STANDARD) + breaking(FILE) 规则，
       # 此前只 buf generate 不校验，规则空转。lint 检查风格与编译；breaking 以
