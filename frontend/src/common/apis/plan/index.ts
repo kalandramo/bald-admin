@@ -1,5 +1,6 @@
-// 套餐配额域 API（手写 gin 面，无 proto 契约）。
-// 路由与形状对齐 internal/apiserver/handler/gin/plan.go（14 条）：
+// 套餐配额域 API（手写层；契约已在 api/protos/plan/v1，生成函数见
+// src/api/generated/plan-*/plan-module-*/plan-quota-*，页面未迁移）。
+// 路由与形状对齐 internal/apiserver/routes/plan.gen.go（14 条）：
 //   Plan 5 + PlanModule 5 + PlanQuota 4（源无 Get）。
 import type { CreatePlanRequest, ListResponse, MutationResponse, Plan, PlanModule, PlanQuota } from "./type"
 import { request } from "@/http/axios"

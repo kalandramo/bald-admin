@@ -1,5 +1,6 @@
-// 身份凭证域 API（手写 gin 面，无 proto 契约）。
-// 路由与形状对齐 internal/apiserver/handler/gin/identity.go（15 条）：
+// 身份凭证域 API（手写层；契约已在 api/protos/identity/v1，生成函数见
+// src/api/generated/credential-*/login-policy-*/profile-*，页面未迁移）。
+// 路由与形状对齐 internal/apiserver/routes/identity.gen.go（15 条）：
 //   credential 8 + login_policy 5 + profile 2（源空实现 → 501）。
 import type { CountResponse, Credential, ListResponse, LoginPolicy, MutationResponse, VerifyResponse } from "./type"
 import { request } from "@/http/axios"

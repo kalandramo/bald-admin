@@ -9,7 +9,8 @@ bald 中间件/桥接实现，业务不直连引擎。
 > 实现契约（外部依赖禁止 fake/mock/stub）见设计文档 §0。
 >
 > **与 bald codegen 的关系**：`appspec.json` 是本应用的 AppSpec 声明——
-> 20 个业务域在此登记（12 个 proto 域 + 8 个 `httpOnly` 域，含 authd），域清单
+> 20 个业务域在此登记（全部有 proto 契约，含 authd；原 8 个 `httpOnly` 域已于
+> 2026-11 迁入注解驱动），域清单
 > `internal/bootstrap/domains.gen.go` 由它派生（含依赖接线的
 > `setupDeclaredDomainDeps`；一致性由 `gate.yml` 的 `gen app` / `gen domain
 > --check` 守）。装配骨架（servers / capability / 审计协调 /
@@ -37,9 +38,9 @@ bald 中间件/桥接实现，业务不直连引擎。
    `routes/<域>.gen.go` / convert / 契约 / 域清单）——REST 面由 proto 的
    google.api.http 注解派生，手写 handler 只剩 service 实现。
 
-没有 proto service 的域以 `httpOnly` 声明（mfa / identity / task / message /
-dashboard / permgroup / plan），REST 面手写；`authd` 也在 `appspec.json` 内
-（`httpOnly` + `deps`）——装配层不再有第二个域接线入口。
+20 域全部有 proto service（mfa / identity / task / message / dashboard /
+permgroup / plan / auth 已于 2026-11-26 从 `httpOnly` 迁入注解驱动，该形态现无
+使用者；`authd` 也在 `appspec.json` 内——装配层不再有第二个域接线入口）。
 
 ```bash
 # 按 appspec.json 重写生成物（REST 绑定 + 路由清单 + 契约 + 授权投影 + 域清单）
@@ -47,6 +48,10 @@ go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --
 # 零写入校验（gate.yml 的 gate 任务已内联；CI 同口径）
 go run github.com/kalandramo/bald/cli/cmd/bald gen domain --spec appspec.json --check
 ```
+
+改 proto 注解后还要刷新前端契约输入：`cd api && buf generate --template
+buf.openapi.gen.yaml` 重生成 `assets/openapi.yaml`（gate `task -t gate.yml
+openapi` 拦漂移），前端再 `pnpm api:gen`。完整链路见根 README「契约同步」。
 
 ## 架构
 
@@ -188,7 +193,7 @@ Redis 测试按 **DB 12-15** 隔离（各测试用不同 DB，互不污染）。
 
 ```
 backend/                                (独立 go module)
-├── appspec.json                    AppSpec 声明：19 个业务域的清单真相源
+├── appspec.json                    AppSpec 声明：20 个业务域的清单真相源
 ├── cmd/bald-admin/main.go          入口：appkit.Run + 拦截器链序 + metrics/audit/nacos 接线
 ├── cmd/bald-admin/app/             命令层：main 入口 + options（装配在 internal/bootstrap）
 ├── internal/bootstrap/             装配层：assemble.gen.go 骨架 + assembly/servers/audit/后端子模块

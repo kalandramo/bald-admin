@@ -16,7 +16,7 @@ import {
   orgUnitServiceGetOrgUnit,
   orgUnitServiceListOrgUnitChildren,
   orgUnitServiceListOrgUnits,
-  orgUnitServiceUpdateOrgUnit,
+  orgUnitServiceUpdateOrgUnit
 } from "@/api/generated/org-unit-service"
 import {
   positionServiceBatchCreatePositions,
@@ -25,7 +25,7 @@ import {
   positionServiceDeletePosition,
   positionServiceGetPosition,
   positionServiceListPositions,
-  positionServiceUpdatePosition,
+  positionServiceUpdatePosition
 } from "@/api/generated/position-service"
 
 export type {
@@ -34,7 +34,7 @@ export type {
   OrgUnit,
   Position,
   UpdateOrgUnitRequest,
-  UpdatePositionRequest,
+  UpdatePositionRequest
 } from "@/api/generated/model"
 
 // ---- org_unit ----

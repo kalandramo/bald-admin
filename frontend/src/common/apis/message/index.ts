@@ -1,6 +1,7 @@
-// 站内消息域 API（手写 gin 面，无 proto 契约）。
-// 路由与形状对齐 internal/apiserver/handler/gin/message.go（21 条）：
-//   message 7 + category 6 + inbox 5 + recipients 2 + send/revoke。
+// 站内消息域 API（手写层；契约已在 api/protos/message/v1，生成函数见
+// src/api/generated/message-*/inbox-*/recipient-*，页面未迁移）。
+// 路由与形状对齐 internal/apiserver/routes/message.gen.go（20 条）：
+//   message 7（含 send/revoke）+ category 6 + inbox 5 + recipients 2。
 import type {
   Category,
   CountResponse,

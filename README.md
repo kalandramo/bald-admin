@@ -31,19 +31,25 @@ google.api.http 注解；api 根只放 buf 配置，module 边界在 protos/）�
    `frontend/src/api/generated/`
 
 改 proto 后按 1→2→3 顺序重新生成，禁止手改生成物（assets/openapi.yaml
-是生成物但入库——embed 编译期依赖）。
+是生成物但入库——embed 编译期依赖）。新鲜度有闸强制：spec↔proto 由
+`task -t gate.yml openapi`（CI 同款步骤）拦漂移，spec↔前端生成物由
+frontend CI 的 contract drift check 兜底。
 
 ### 未契约化端点（手写保留）
 
-- `POST /v1/login`、`GET /v1/auth/whoami`：gin 特例（无 proto 契约），
-  见 `frontend/src/common/apis/auth/`
 - `POST /v1/file/upload`（multipart + 进度）、`GET /v1/file/{id}/download`
   （blob 流式）：传输形态不进契约（gateway 面的 JSON base64/bytes 是另一
-  形态），见 `frontend/src/common/apis/files/`
+  形态），是 REST 挂载面仅有的手写路由，见 `frontend/src/common/apis/files/`
+
+原 B 类 8 域（auth / mfa / identity / dashboard / plan / permgroup / task /
+message）已于 2026-11-26 全量迁入注解驱动——login/whoami 等已有 proto 契约、
+生成 client 已含对应 service 文件；前端页面仍走手写层（`src/common/apis/*`），
+切换到生成函数尚未进行。
 
 ### 前端消费约定
 
-- 业务域类型与函数全部 import 自 `@/api/generated/*`；错误体消费见
+- 原 A 类 12 域的接口与类型 import 自 `@/api/generated/*`；原 B 类 8 域页面
+  暂用手写层 `src/common/apis/*`（契约已生成化，待迁移）。错误体消费见
   `src/http/axios.ts`（message 展示 + `details[0].reason` 程序化出口）
 - 后端枚举经 protojson 输出**枚举名**（如 `"STATUS_ON"`），前端用生成
   的枚举常量（`TenantStatus.STATUS_ON` 等）比对，勿用数字

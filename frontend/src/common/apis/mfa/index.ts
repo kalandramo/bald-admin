@@ -1,5 +1,6 @@
-// MFA 域 API（手写 gin 面，无 proto 契约）。
-// 路由与形状对齐 internal/apiserver/handler/gin/mfa.go（11 条）。
+// MFA 域 API（手写层；契约已在 api/protos/mfa/v1，生成函数见
+// src/api/generated/mfaservice*/mfapublic-*，页面未迁移）。
+// 路由与形状对齐 internal/apiserver/routes/mfa.gen.go（11 条）。
 // 注：challenge/start、backup-codes/generate、backup-codes（GET/POST）源未实现，
 // 返回 501——前端不暴露入口，仅保留此说明。
 import type { ConfirmResponse, ListResponse, MFAStatus, MutationResponse, StartEnrollResult } from "./type"

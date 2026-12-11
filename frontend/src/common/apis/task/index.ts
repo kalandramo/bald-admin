@@ -1,5 +1,6 @@
-// 任务调度域 API（手写 gin 面，无 proto 契约）。
-// 路由与形状对齐 internal/apiserver/handler/gin/task.go（11 条）。
+// 任务调度域 API（手写层；契约已在 api/protos/task/v1，生成函数见
+// src/api/generated/task-service.ts，页面未迁移）。
+// 路由与形状对齐 internal/apiserver/routes/task.gen.go（11 条）。
 import type { CountResponse, ListResponse, MutationResponse, Task } from "./type"
 import { request } from "@/http/axios"
 

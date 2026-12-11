@@ -9,7 +9,7 @@ const { handleDelete } = useConfirmAction({ confirmMessage: "确认删除该机�
 // secret 域无列表 RPC（受限资源，按 ID 检索）：种子机密如 s-db-pwd / s-api-key。
 const loading = ref(false)
 const secretId = ref("")
-const current = ref<{ id?: string; content?: string; viewer?: string } | null>(null)
+const current = ref<{ id?: string, content?: string, viewer?: string } | null>(null)
 const reveal = ref(false)
 
 async function handleGet() {
