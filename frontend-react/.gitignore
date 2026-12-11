@@ -1,0 +1,5 @@
+# 根 .gitignore 已覆盖 node_modules/ dist/ coverage/ *.local，这里只补本工程自有产物
+.dev/
+test-results/
+playwright-report/
+*.tsbuildinfo

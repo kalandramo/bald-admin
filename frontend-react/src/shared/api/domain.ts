@@ -1,0 +1,90 @@
+/**
+ * 前端领域模型。与线上契约（contract.ts）分离：页面只认这里的类型，
+ * 线上字段名、零值缺省这些传输层细节止步于映射函数。
+ */
+
+export interface Overview {
+  readonly userCount: number
+  readonly roleCount: number
+  readonly todayLogins: number
+  readonly todayOperations: number
+}
+
+export interface TrendPoint {
+  /** 自然日，格式 2006-01-02 */
+  readonly date: string
+  readonly count: number
+}
+
+export interface DistributionItem {
+  readonly label: string
+  readonly count: number
+}
+
+export interface TokenPair {
+  readonly accessToken: string
+  /** 到期时间（epoch 毫秒），后端未给或不可解析时为 null */
+  readonly expiresAt: number | null
+}
+
+export interface CurrentUser {
+  readonly username: string
+  readonly userId: string
+  readonly tenantId: string
+  readonly roles: readonly string[]
+}
+
+export type AuditResult = "allow" | "deny" | "error" | "unknown"
+
+interface AuditEventBase {
+  readonly id: string
+  /** 事件时间（epoch 毫秒），缺失或不可解析时为 null */
+  readonly time: number | null
+  readonly tenantId: string
+  readonly subject: string
+  readonly object: string
+  readonly action: string
+  readonly result: AuditResult
+  readonly error: string
+  readonly ip: string
+  readonly userAgent: string
+  readonly requestId: string
+  readonly traceId: string
+}
+
+export interface HttpInfo {
+  readonly method: string
+  readonly path: string
+  readonly statusCode: number
+  readonly latencyMs: number
+}
+
+/**
+ * 审计记录按 category 判别（后端单表并集，五类字段差异大）。
+ * 带 kind 的判别联合让「取不存在的字段」在编译期就被拒绝。
+ */
+export type AuditEvent =
+  | (AuditEventBase & { readonly category: "operation" | "unknown" })
+  | (AuditEventBase & { readonly category: "api"; readonly http: HttpInfo | null })
+  | (AuditEventBase & { readonly category: "login"; readonly sessionId: string; readonly mfaStatus: string })
+  | (AuditEventBase & {
+    readonly category: "data_access"
+    readonly tableName: string
+    readonly sqlText: string
+    readonly affectedRows: number
+  })
+  | (AuditEventBase & {
+    readonly category: "permission"
+    readonly targetType: string
+    readonly targetId: string
+    readonly oldValue: string
+    readonly newValue: string
+  })
+
+export interface AuditPage {
+  readonly events: readonly AuditEvent[]
+  /** 下一页游标，没有更多时为 null */
+  readonly nextToken: string | null
+  /** 过滤条件下的总数，后端未给时为 null */
+  readonly total: number | null
+}

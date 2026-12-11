@@ -1,0 +1,8 @@
+minimumReleaseAgeExcludePrune: true
+
+# 与 frontend/ 同口径：信任策略不降级；依赖的构建脚本默认禁止，按需放行。
+# pnpm 12 默认拦下发布未满 24 小时的版本（minimumReleaseAge）——不要加豁免，
+# 选发布超过 24 小时的版本即可。
+trustPolicy: no-downgrade
+shellEmulator: true
+allowBuilds: {}
