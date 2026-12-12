@@ -63,23 +63,25 @@ export interface HttpInfo {
  * 审计记录按 category 判别（后端单表并集，五类字段差异大）。
  * 带 kind 的判别联合让「取不存在的字段」在编译期就被拒绝。
  */
-export type AuditEvent =
-  | (AuditEventBase & { readonly category: "operation" | "unknown" })
-  | (AuditEventBase & { readonly category: "api"; readonly http: HttpInfo | null })
-  | (AuditEventBase & { readonly category: "login"; readonly sessionId: string; readonly mfaStatus: string })
-  | (AuditEventBase & {
-    readonly category: "data_access"
-    readonly tableName: string
-    readonly sqlText: string
-    readonly affectedRows: number
-  })
-  | (AuditEventBase & {
-    readonly category: "permission"
-    readonly targetType: string
-    readonly targetId: string
-    readonly oldValue: string
-    readonly newValue: string
-  })
+export type AuditEvent
+  = | (AuditEventBase & { readonly category: "operation" | "unknown" })
+    | (AuditEventBase & { readonly category: "api", readonly http: HttpInfo | null })
+    | (AuditEventBase & { readonly category: "login", readonly sessionId: string, readonly mfaStatus: string })
+    | (AuditEventBase & {
+      readonly category: "data_access"
+      readonly tableName: string
+      readonly dataSource: string
+      readonly dbUser: string
+      readonly sqlText: string
+      readonly affectedRows: number
+    })
+    | (AuditEventBase & {
+      readonly category: "permission"
+      readonly targetType: string
+      readonly targetId: string
+      readonly oldValue: string
+      readonly newValue: string
+    })
 
 export interface AuditPage {
   readonly events: readonly AuditEvent[]

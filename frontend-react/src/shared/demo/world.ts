@@ -1,0 +1,476 @@
+import type { Random } from "./random"
+import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
+import type { AuditFilter } from "@/shared/api/endpoints"
+import { createRandom } from "./random"
+
+/**
+ * 演示数据：一个自带时钟的小世界，在页面上必须始终标明「演示」。
+ *
+ * 日级汇总（概览、30 天趋势、近 30 天分布）与逐条事件是两套独立生成的数据：
+ * 汇总按工作日/周末节律直接给出，事件只回溯最近几个小时。两者在「今天」上
+ * 同步——每条新事件都会推进今天的计数。
+ */
+
+const DAY_MS = 86_400_000
+const TREND_DAYS = 30
+const INITIAL_BACKLOG = 320
+const MAX_BACKLOG = 6000
+const FIRST_ID = 58_412
+const BASE_LOGINS = 386
+
+/** 一天 24 小时的活跃度权重，夜间稀疏、午后最高 */
+const HOUR_INTENSITY: readonly number[] = [
+  0.12,
+  0.08,
+  0.06,
+  0.05,
+  0.05,
+  0.08,
+  0.18,
+  0.45,
+  0.85,
+  1.25,
+  1.35,
+  1.2,
+  0.9,
+  1.3,
+  1.4,
+  1.35,
+  1.2,
+  0.95,
+  0.7,
+  0.6,
+  0.55,
+  0.45,
+  0.3,
+  0.18
+]
+
+const PEOPLE = [
+  ["admin", 16],
+  ["alice", 12],
+  ["chen.wei", 9],
+  ["li.na", 8],
+  ["wang.qiang", 7],
+  ["zhang.lei", 7],
+  ["liu.yang", 6],
+  ["chen.jing", 6],
+  ["yang.fan", 5],
+  ["zhao.min", 5],
+  ["sun.hao", 4],
+  ["zhou.jie", 4],
+  ["wu.xin", 3]
+] as const
+
+const SERVICES = ["scheduler", "deploy-bot", "auditor"] as const
+
+const OBJECTS = [
+  ["user", 22],
+  ["role", 14],
+  ["menu", 10],
+  ["dict_entry", 9],
+  ["file", 8],
+  ["message", 7],
+  ["tenant", 6],
+  ["plan", 6],
+  ["task", 5],
+  ["permission", 5],
+  ["secret", 4],
+  ["org_unit", 4]
+] as const
+
+const ACTIONS = [
+  ["list", 30],
+  ["get", 24],
+  ["update", 18],
+  ["create", 12],
+  ["delete", 6],
+  ["export", 4],
+  ["control", 3],
+  ["download", 3]
+] as const
+
+const USER_AGENTS = [
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+] as const
+
+const TENANTS = [
+  ["t-default", 80],
+  ["t-north", 12],
+  ["t-south", 8]
+] as const
+
+const OP_DENY_REASONS = [
+  "permission denied: role viewer cannot delete",
+  "permission denied: tenant scope mismatch",
+  "policy evaluation: no matching allow rule"
+] as const
+
+const OP_ERROR_REASONS = [
+  "validation failed: required field missing",
+  "conflict: record modified by another request",
+  "upstream timeout after 3000ms"
+] as const
+
+const LOGIN_DENY_REASONS = ["invalid credentials", "account locked after 5 failures"] as const
+
+/** 保留地址段（TEST-NET-3），只用于演示里的「可疑来源」 */
+const SUSPECT_IP = "203.0.113.77"
+
+interface DayStat {
+  readonly date: string
+  logins: number
+  operations: number
+}
+
+export interface DemoWorld {
+  overview: () => Overview
+  loginTrend: (days: number) => TrendPoint[]
+  operationActions: () => DistributionItem[]
+  loginStatus: () => DistributionItem[]
+  recentEvents: (limit: number) => AuditEvent[]
+  auditPage: (filter: AuditFilter, token: string | null, pageSize: number) => AuditPage
+  subscribe: (listener: (event: AuditEvent) => void) => () => void
+  start: () => void
+  stop: () => void
+}
+
+export interface DemoWorldOptions {
+  readonly seed?: number
+  readonly now?: () => number
+  /** 实时事件的间隔范围（毫秒） */
+  readonly tickMs?: readonly [number, number]
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0")
+}
+
+function localDate(ms: number): string {
+  const date = new Date(ms)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function intensityAt(ms: number): number {
+  return HOUR_INTENSITY[new Date(ms).getHours()] ?? 1
+}
+
+function hex(random: Random, length: number): string {
+  let out = ""
+  while (out.length < length) {
+    out += Math.floor(random.next() * 16).toString(16)
+  }
+  return out
+}
+
+function splitByWeights(total: number, weights: readonly number[]): number[] {
+  const sum = weights.reduce((acc, weight) => acc + weight, 0)
+  const parts = weights.map(weight => Math.floor((total * weight) / sum))
+  // 取整损失的余数补给第一项，保证各部分之和等于总数
+  const allocated = parts.reduce((acc, part) => acc + part, 0)
+  const [first] = parts
+  if (first !== undefined) {
+    parts[0] = first + (total - allocated)
+  }
+  return parts
+}
+
+export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
+  const random = createRandom(options.seed ?? 20261211)
+  const now = options.now ?? (() => Date.now())
+  const [tickMin, tickMax] = options.tickMs ?? [1400, 5200]
+
+  const startTime = now()
+  const daily: DayStat[] = []
+  const today = new Date(startTime)
+  const dayProgress = Math.min(1, Math.max(0.04, (today.getHours() + today.getMinutes() / 60 - 7) / 13))
+
+  for (let offset = TREND_DAYS - 1; offset >= 0; offset -= 1) {
+    const dayStart = startTime - offset * DAY_MS
+    const weekday = new Date(dayStart).getDay()
+    const rhythm = (weekday === 0 || weekday === 6
+      ? 0.46
+      : 1) * (0.88 + random.next() * 0.24)
+    let logins = Math.round(BASE_LOGINS * rhythm)
+    let operations = Math.round(logins * (4.6 + random.next() * 1.4))
+    if (offset === 0) {
+      logins = Math.max(1, Math.round(logins * dayProgress))
+      operations = Math.max(1, Math.round(operations * dayProgress))
+    }
+    daily.push({
+      date: localDate(dayStart),
+      logins,
+      operations
+    })
+  }
+
+  const lastDay = daily[daily.length - 1]
+  if (lastDay === undefined) {
+    throw new Error("demo world: daily series is empty")
+  }
+  // 「今天」这一行可变：每条新事件都推进它
+  const latestDay: DayStat = lastDay
+
+  const totals = daily.reduce(
+    (acc, day) => ({ logins: acc.logins + day.logins, operations: acc.operations + day.operations }),
+    { logins: 0, operations: 0 }
+  )
+
+  // 近 30 天分布：按权重拆分总数，各部分之和等于总数
+  const statusCounts = new Map<string, number>()
+  const [allow, deny, error] = splitByWeights(totals.logins, [944, 44, 12])
+  statusCounts.set("allow", allow ?? 0)
+  statusCounts.set("deny", deny ?? 0)
+  statusCounts.set("error", error ?? 0)
+
+  const actionWeights = ACTIONS.map(([, weight]) => weight)
+  const actionCounts = new Map<string, number>()
+  splitByWeights(totals.operations, actionWeights).forEach((part, index) => {
+    const entry = ACTIONS[index]
+    if (entry !== undefined) {
+      actionCounts.set(entry[0], part)
+    }
+  })
+
+  const userCount = 1240 + random.int(0, 90)
+  const roleCount = 18
+
+  function makeLogin(id: number, time: number, result: "allow" | "deny" | "error", subject: string, ip: string): AuditEvent {
+    const reason = result === "allow"
+      ? ""
+      : result === "deny"
+        ? random.pick(LOGIN_DENY_REASONS)
+        : "mfa challenge expired"
+    return {
+      id: String(id),
+      time,
+      tenantId: "t-default",
+      subject,
+      object: "auth",
+      action: "login",
+      result,
+      error: reason,
+      ip,
+      userAgent: random.pick(USER_AGENTS),
+      requestId: `req_${hex(random, 12)}`,
+      traceId: hex(random, 32),
+      category: "login",
+      sessionId: result === "allow"
+        ? `sess_${hex(random, 16)}`
+        : "",
+      mfaStatus: result === "allow" && random.chance(0.68)
+        ? "verified"
+        : ""
+    }
+  }
+
+  function makeOperation(id: number, time: number): AuditEvent {
+    const roll = random.next()
+    const result: "allow" | "deny" | "error" = roll < 0.966
+      ? "allow"
+      : roll < 0.992
+        ? "deny"
+        : "error"
+    const subject = random.chance(0.12)
+      ? random.pick(SERVICES)
+      : random.weighted(PEOPLE)
+    const ip = subject === "scheduler" || subject === "auditor"
+      ? `10.8.0.${random.int(10, 12)}`
+      : random.chance(0.7)
+        ? `10.8.${random.int(12, 31)}.${random.int(2, 240)}`
+        : `172.16.${random.int(4, 9)}.${random.int(2, 200)}`
+    return {
+      id: String(id),
+      time,
+      tenantId: random.weighted(TENANTS),
+      subject,
+      object: random.weighted(OBJECTS),
+      action: random.weighted(ACTIONS),
+      result,
+      error: result === "allow"
+        ? ""
+        : result === "deny"
+          ? random.pick(OP_DENY_REASONS)
+          : random.pick(OP_ERROR_REASONS),
+      ip,
+      userAgent: random.pick(USER_AGENTS),
+      requestId: `req_${hex(random, 12)}`,
+      traceId: hex(random, 32),
+      category: "operation"
+    }
+  }
+
+  function makeEvent(id: number, time: number): AuditEvent {
+    if (random.chance(0.13)) {
+      const roll = random.next()
+      const result = roll < 0.935
+        ? "allow"
+        : roll < 0.985
+          ? "deny"
+          : "error"
+      return makeLogin(id, time, result, random.weighted(PEOPLE), `10.8.${random.int(12, 31)}.${random.int(2, 240)}`)
+    }
+    return makeOperation(id, time)
+  }
+
+  // 事件回溯最近几个小时：间隔随所在小时的活跃度变化
+  const initial: AuditEvent[] = []
+  let cursorTime = startTime
+  for (let index = 0; index < INITIAL_BACKLOG; index += 1) {
+    cursorTime -= ((6 + random.next() * 34) / intensityAt(cursorTime)) * 1000
+    initial.push(makeEvent(FIRST_ID - index, Math.round(cursorTime)))
+  }
+
+  // 一段集中撞库，让「拒绝」在事件流与分布里看得见
+  const burstStart = startTime - 35 * 60 * 1000
+  const suspects = [
+    "admin",
+    "root",
+    "admin",
+    "test",
+    "admin",
+    "root",
+    "admin"
+  ] as const
+  const history: AuditEvent[] = [...initial]
+  suspects.forEach((subject, index) => {
+    history.push(makeLogin(0, Math.round(burstStart + index * 5200), "deny", subject, SUSPECT_IP))
+  })
+  history.sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+  // 按时间倒序重排后重新编号：id 越大越新，与自增主键的语义一致
+  const events: AuditEvent[] = history.map((event, index) => ({
+    ...event,
+    id: String(FIRST_ID - index)
+  }))
+  let nextId = FIRST_ID + 1
+
+  const listeners = new Set<(event: AuditEvent) => void>()
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let running = false
+
+  function bump(map: Map<string, number>, key: string): void {
+    map.set(key, (map.get(key) ?? 0) + 1)
+  }
+
+  function tick(): void {
+    const time = now()
+    const event = makeEvent(nextId, time)
+    nextId += 1
+    events.unshift(event)
+    if (events.length > MAX_BACKLOG) {
+      events.pop()
+    }
+    if (event.category === "login") {
+      latestDay.logins += 1
+      bump(statusCounts, event.result)
+    } else {
+      latestDay.operations += 1
+      bump(actionCounts, event.action)
+    }
+    for (const listener of listeners) {
+      listener(event)
+    }
+  }
+
+  function schedule(): void {
+    if (!running || timer !== null) {
+      return
+    }
+    const delay = (tickMin + random.next() * (tickMax - tickMin)) / intensityAt(now())
+    timer = setTimeout(() => {
+      timer = null
+      tick()
+      schedule()
+    }, delay)
+  }
+
+  function onVisibilityChange(): void {
+    if (document.visibilityState === "hidden") {
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+    } else {
+      schedule()
+    }
+  }
+
+  function matches(event: AuditEvent, filter: AuditFilter): boolean {
+    return (filter.category === undefined || filter.category === "" || event.category === filter.category)
+      && (filter.result === undefined || filter.result === "" || event.result === filter.result)
+      && (filter.subject === undefined || filter.subject === "" || event.subject === filter.subject)
+      && (filter.object === undefined || filter.object === "" || event.object === filter.object)
+      && (filter.action === undefined || filter.action === "" || event.action === filter.action)
+      && (filter.ip === undefined || filter.ip === "" || event.ip === filter.ip)
+  }
+
+  return {
+    overview: () => ({
+      userCount,
+      roleCount,
+      todayLogins: latestDay.logins,
+      todayOperations: latestDay.operations
+    }),
+    loginTrend(days) {
+      const size = days <= 0
+        ? 7
+        : Math.min(days, TREND_DAYS)
+      return daily.slice(TREND_DAYS - size).map(day => ({ date: day.date, count: day.logins }))
+    },
+    operationActions() {
+      return ACTIONS
+        .map(([label]) => ({ label, count: actionCounts.get(label) ?? 0 }))
+        .sort((a, b) => b.count - a.count)
+    },
+    loginStatus() {
+      return [
+        { label: "allow", count: statusCounts.get("allow") ?? 0 },
+        { label: "deny", count: statusCounts.get("deny") ?? 0 },
+        { label: "error", count: statusCounts.get("error") ?? 0 }
+      ]
+    },
+    recentEvents(limit) {
+      return events.slice(0, limit)
+    },
+    auditPage(filter, token, pageSize) {
+      // 游标是「本页起点 id 的上界」（i<id>）。events 头部随 tick 增长，
+      // 裸 offset 会整行漂移；id 单调递增，锚点分页不受插入影响。
+      const anchor = token === null
+        ? Number.POSITIVE_INFINITY
+        : Number(token.slice(1))
+      const older = events.filter(event => Number(event.id) < anchor)
+      const filtered = older.filter(event => matches(event, filter))
+      const page = filtered.slice(0, pageSize)
+      const last = page.at(-1)
+      return {
+        events: page,
+        nextToken: filtered.length > pageSize && last !== undefined
+          ? `i${last.id}`
+          : null,
+        total: events.filter(event => matches(event, filter)).length
+      }
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    start() {
+      running = true
+      document.addEventListener("visibilitychange", onVisibilityChange)
+      schedule()
+    },
+    stop() {
+      running = false
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+      }
+    }
+  }
+}

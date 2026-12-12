@@ -1,6 +1,4 @@
-import type { HttpClient } from "./http"
 import type {
-  AuditEvent,
   AuditPage,
   CurrentUser,
   DistributionItem,
@@ -8,6 +6,8 @@ import type {
   TokenPair,
   TrendPoint
 } from "./domain"
+import type { HttpClient } from "./http"
+import { z } from "zod"
 import {
   auditListSchema,
   distributionSchema,
@@ -40,31 +40,51 @@ export interface AuditListParams extends AuditFilter {
 }
 
 export interface BaldAdminApi {
-  login(input: LoginInput): Promise<TokenPair>
+  login: (input: LoginInput) => Promise<TokenPair>
   /** 传 token 表示用它换用户信息（登录流程）；不传则用会话里的 token */
-  whoAmI(token?: string): Promise<CurrentUser>
-  overview(): Promise<Overview>
-  loginTrend(days: number): Promise<TrendPoint[]>
-  operationActions(): Promise<DistributionItem[]>
-  loginStatus(): Promise<DistributionItem[]>
-  auditEvents(params: AuditListParams): Promise<AuditPage>
+  whoAmI: (token?: string) => Promise<CurrentUser>
+  /** 吊销当前 token。失败不阻断本地登出，由调用方兜底 */
+  logout: () => Promise<void>
+  overview: () => Promise<Overview>
+  loginTrend: (days: number) => Promise<TrendPoint[]>
+  operationActions: () => Promise<DistributionItem[]>
+  loginStatus: () => Promise<DistributionItem[]>
+  auditEvents: (params: AuditListParams) => Promise<AuditPage>
 }
 
 /** 端点清单的来源是 proto 的 google.api.http 注解（backend/api/protos） */
 export function createApi(request: HttpClient): BaldAdminApi {
   return {
     async login(input) {
-      const wire = await request({ method: "POST", path: "/v1/login", body: input, schema: tokenPairSchema })
+      const wire = await request({
+        method: "POST",
+        path: "/v1/login",
+        body: input,
+        schema: tokenPairSchema
+      })
       return toTokenPair(wire)
     },
     async whoAmI(token) {
       return toCurrentUser(await request({ path: "/v1/auth/whoami", schema: whoAmISchema, token }))
     },
+    async logout() {
+      await request({
+        method: "POST",
+        path: "/v1/auth/logout",
+        schema: z.object({
+          message: z.string().default("")
+        })
+      })
+    },
     async overview() {
       return toOverview(await request({ path: "/v1/dashboard/overview", schema: overviewSchema }))
     },
     async loginTrend(days) {
-      const wire = await request({ path: "/v1/dashboard/login-trend", query: { days }, schema: loginTrendSchema })
+      const wire = await request({
+        path: "/v1/dashboard/login-trend",
+        query: { days },
+        schema: loginTrendSchema
+      })
       return toTrend(wire)
     },
     async operationActions() {

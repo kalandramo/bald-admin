@@ -33,11 +33,17 @@ export const overviewSchema = z.object({
 })
 
 export const loginTrendSchema = z.object({
-  points: z.array(z.object({ date: z.string(), count: count })).default([])
+  points: z.array(z.object({
+    date: z.string(),
+    count
+  })).default([])
 })
 
 export const distributionSchema = z.object({
-  items: z.array(z.object({ label: z.string(), count: count })).default([])
+  items: z.array(z.object({
+    label: z.string(),
+    count
+  })).default([])
 })
 
 export const auditRecordSchema = z.object({
@@ -60,6 +66,8 @@ export const auditRecordSchema = z.object({
   session_id: text,
   mfa_status: text,
   table_name: text,
+  data_source: text,
+  db_user: text,
   sql_text: text,
   affected_rows: count,
   target_type: text,
@@ -71,7 +79,10 @@ export const auditRecordSchema = z.object({
 
 /** 分页元数据：total 是 uint64（protojson 输出字符串），其余是 uint32 */
 const pagingMetaSchema = z.object({
-  total: z.union([z.string(), z.number()]).optional(),
+  total: z.union([
+    z.string(),
+    z.number()
+  ]).optional(),
   total_pages: z.number().optional(),
   current_page: z.number().optional(),
   next_token: z.string().optional(),

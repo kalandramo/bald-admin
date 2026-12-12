@@ -15,11 +15,16 @@ function parseTimestamp(value: string | undefined): number | null {
     return null
   }
   const ms = Date.parse(value)
-  return Number.isNaN(ms) ? null : ms
+  return Number.isNaN(ms)
+    ? null
+    : ms
 }
 
 export function toTokenPair(wire: TokenPairWire): TokenPair {
-  return { accessToken: wire.access_token, expiresAt: parseTimestamp(wire.expires_at) }
+  return {
+    accessToken: wire.access_token,
+    expiresAt: parseTimestamp(wire.expires_at)
+  }
 }
 
 export function toCurrentUser(wire: WhoAmIWire): CurrentUser {
@@ -48,11 +53,19 @@ export function toDistribution(wire: DistributionWire): DistributionItem[] {
   return wire.items.map(item => ({ label: item.label, count: item.count }))
 }
 
-const KNOWN_CATEGORIES = ["login", "operation", "api", "data_access", "permission"] as const
+const KNOWN_CATEGORIES = [
+  "login",
+  "operation",
+  "api",
+  "data_access",
+  "permission"
+] as const
 type KnownCategory = (typeof KNOWN_CATEGORIES)[number]
 
+const KNOWN_CATEGORY_SET: ReadonlySet<string> = new Set<string>(KNOWN_CATEGORIES)
+
 function isKnownCategory(value: string): value is KnownCategory {
-  return (KNOWN_CATEGORIES as readonly string[]).includes(value)
+  return KNOWN_CATEGORY_SET.has(value)
 }
 
 function toResult(value: string): AuditResult {
@@ -93,15 +106,27 @@ export function toAuditEvent(wire: AuditRecordWire): AuditEvent {
         category: "api",
         http: wire.http_method === ""
           ? null
-          : { method: wire.http_method, path: wire.path, statusCode: wire.status_code, latencyMs: wire.latency_ms }
+          : {
+              method: wire.http_method,
+              path: wire.path,
+              statusCode: wire.status_code,
+              latencyMs: wire.latency_ms
+            }
       }
     case "login":
-      return { ...base, category: "login", sessionId: wire.session_id, mfaStatus: wire.mfa_status }
+      return {
+        ...base,
+        category: "login",
+        sessionId: wire.session_id,
+        mfaStatus: wire.mfa_status
+      }
     case "data_access":
       return {
         ...base,
         category: "data_access",
         tableName: wire.table_name,
+        dataSource: wire.data_source,
+        dbUser: wire.db_user,
         sqlText: wire.sql_text,
         affectedRows: wire.affected_rows
       }
@@ -127,10 +152,16 @@ export function toAuditEvent(wire: AuditRecordWire): AuditEvent {
 /** meta.total 是 uint64 的字符串形态；空串（无更多）或缺失都视为没有下一页 */
 export function toAuditPage(wire: AuditListWire): AuditPage {
   const total = wire.meta?.total
-  const parsedTotal = total === undefined ? Number.NaN : Number(total)
+  const parsedTotal = total === undefined
+    ? Number.NaN
+    : Number(total)
   return {
     events: wire.items.map(toAuditEvent),
-    nextToken: wire.meta?.next_token === undefined || wire.meta.next_token === "" ? null : wire.meta.next_token,
-    total: Number.isFinite(parsedTotal) ? parsedTotal : null
+    nextToken: wire.meta?.next_token === undefined || wire.meta.next_token === ""
+      ? null
+      : wire.meta.next_token,
+    total: Number.isFinite(parsedTotal)
+      ? parsedTotal
+      : null
   }
 }

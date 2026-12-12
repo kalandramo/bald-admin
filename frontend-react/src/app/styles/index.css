@@ -1,5 +1,225 @@
 @import "tailwindcss";
 
+/*
+ * 设计令牌。方向（我的取舍，可整体替换）：暖黑底 + 琥珀主色 + 钢蓝辅色 + 朱红警示。
+ * 刻意避开黑底霓虹青、紫色渐变、发光阴影——那些是 AI 生成界面最常见的痕迹，
+ * 未来感靠字体层级、几何和真实数据的密度来做。
+ */
 @theme {
+  --font-display: "Chakra Petch", "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: "Noto Sans SC Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  --color-ground: oklch(13.8% 0.004 70);
+  --color-surface: oklch(17.5% 0.005 70);
+  --color-raised: oklch(22% 0.006 70);
+  --color-line: oklch(28% 0.006 70);
+  --color-line-strong: oklch(38% 0.008 70);
+
+  --color-ink: oklch(95% 0.006 80);
+  --color-ink-2: oklch(76% 0.008 75);
+  --color-ink-3: oklch(64% 0.009 72);
+
   --color-amber: oklch(83% 0.165 78);
+  --color-amber-dim: oklch(66% 0.13 72);
+  --color-steel: oklch(76% 0.045 238);
+  --color-alert: oklch(70% 0.19 27);
+
+  /* 字号阶梯：最小的功能性文字 12px，正文 14px */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.1;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 1;
+  --text-4xl: 3.5rem;
+  --text-4xl--line-height: 1;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-amber) 38%, transparent);
+  }
+
+  /* 自定义焦点环：与底色对比 7:1 以上，不用发光阴影 */
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="radio"],
+  a {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+/* 大盘布局：手机单列，平板双列，桌面三列。core 在平板/桌面跨两行 */
+.dashboard-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-areas:
+    "trend"
+    "core"
+    "feed"
+    "status"
+    "actions";
+  grid-auto-rows: minmax(200px, auto);
+}
+
+.area-trend { grid-area: trend; }
+.area-core { grid-area: core; }
+.area-status { grid-area: status; }
+.area-actions { grid-area: actions; }
+.area-feed { grid-area: feed; }
+
+@media (min-width: 48rem) {
+  .dashboard-grid {
+    grid-template-areas:
+      "trend core"
+      "status core"
+      "actions feed";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(200px, 1.1fr) minmax(230px, auto) minmax(220px, 1.2fr);
+  }
+}
+
+@media (min-width: 72rem) {
+  .dashboard-grid {
+    grid-template-areas:
+      "trend core feed"
+      "actions core feed"
+      "status core feed";
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 0.85fr);
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.7fr);
+  }
+}
+
+@layer components {
+  /* 面板：平面、发丝线、直角。不用侧边色条，不做卡片套卡片 */
+  .panel {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  .panel-head {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .panel-meta {
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+
+  /* 等宽数字：实时跳动时不抖宽度 */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+}
+
+/*
+ * 下面三段默认静止，只在用户没有要求「减弱动态效果」时才加动效。
+ * 入场用 @starting-style：内容默认可见，动效只是增强。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    transition:
+      opacity 0.6s var(--ease-out-expo),
+      translate 0.6s var(--ease-out-expo);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* 事件流新行：从上方轻轻落进来 */
+  .feed-row {
+    transition:
+      opacity 0.36s var(--ease-out-quart),
+      translate 0.36s var(--ease-out-quart);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+
+  /* 实时指示：只在数据真的在更新时才呼吸 */
+  .is-live .pulse {
+    animation: breathe 2.4s var(--ease-out-quart) infinite;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+    scale: 0.72;
+  }
 }

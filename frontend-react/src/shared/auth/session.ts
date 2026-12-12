@@ -1,6 +1,7 @@
 import type { CurrentUser } from "@/shared/api/domain"
 import { create } from "zustand"
-import { ApiFailure, api } from "@/shared/api/client"
+import { api } from "@/shared/api/client"
+import { ApiFailure } from "@/shared/api/http"
 
 const TOKEN_KEY = "bald-admin-react.token"
 
@@ -8,8 +9,7 @@ const TOKEN_KEY = "bald-admin-react.token"
 function readStoredToken(): string | null {
   try {
     return window.localStorage.getItem(TOKEN_KEY)
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -18,12 +18,10 @@ function writeStoredToken(token: string | null): void {
   try {
     if (token === null) {
       window.localStorage.removeItem(TOKEN_KEY)
-    }
-    else {
+    } else {
       window.localStorage.setItem(TOKEN_KEY, token)
     }
-  }
-  catch {
+  } catch {
     // 存储不可用时只保留内存态
   }
 }
@@ -32,15 +30,25 @@ export interface SessionState {
   readonly token: string | null
   readonly user: CurrentUser | null
   signIn: (token: string, user: CurrentUser) => void
+  /** 刷新页面后用已存 token 补取用户信息；失败视为会话失效 */
+  restoreUser: () => Promise<void>
   signOut: () => void
 }
 
-export const useSession = create<SessionState>()(set => ({
+export const useSession = create<SessionState>()((set, get) => ({
   token: readStoredToken(),
   user: null,
   signIn: (token, user) => {
     writeStoredToken(token)
     set({ token, user })
+  },
+  restoreUser: async () => {
+    try {
+      const user = await api.whoAmI()
+      set({ user })
+    } catch {
+      get().signOut()
+    }
   },
   signOut: () => {
     writeStoredToken(null)
@@ -69,8 +77,7 @@ export async function loginWithPassword(username: string, password: string): Pro
     const user = await api.whoAmI(pair.accessToken)
     useSession.getState().signIn(pair.accessToken, user)
     return user
-  }
-  catch (error) {
+  } catch (error) {
     useSession.getState().signOut()
     if (error instanceof ApiFailure && error.detail.kind === "http") {
       throw new LoginFailure(error.detail.message, error.detail.reason)

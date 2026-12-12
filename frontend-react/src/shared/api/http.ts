@@ -1,13 +1,13 @@
-import type { z } from "zod"
+import { z } from "zod"
 
 /**
  * 请求失败的判别联合。页面按 kind 分支：network 是后端不可达或超时，
  * http 是后端给了错误响应（带状态码与 reason），contract 是响应与契约不符。
  */
-export type ApiError =
-  | { readonly kind: "network"; readonly message: string }
-  | { readonly kind: "http"; readonly status: number; readonly message: string; readonly reason: string | null }
-  | { readonly kind: "contract"; readonly message: string }
+export type ApiError
+  = | { readonly kind: "network", readonly message: string }
+    | { readonly kind: "http", readonly status: number, readonly message: string, readonly reason: string | null }
+    | { readonly kind: "contract", readonly message: string }
 
 export class ApiFailure extends Error {
   readonly detail: ApiError
@@ -27,7 +27,9 @@ export function isUnauthorized(error: unknown): boolean {
 const errorBodySchema = z.object({
   code: z.number().optional(),
   message: z.string().optional(),
-  details: z.array(z.object({ reason: z.string().optional() })).optional()
+  details: z.array(z.object({
+    reason: z.string().optional()
+  })).optional()
 })
 
 export interface RequestOptions<T> {
@@ -56,8 +58,7 @@ function parseJson(text: string): unknown {
   }
   try {
     return JSON.parse(text)
-  }
-  catch {
+  } catch {
     return undefined
   }
 }
@@ -70,7 +71,9 @@ function buildUrl(baseUrl: string, path: string, query: RequestOptions<unknown>[
     }
   }
   const search = params.toString()
-  return search === "" ? `${baseUrl}${path}` : `${baseUrl}${path}?${search}`
+  return search === ""
+    ? `${baseUrl}${path}`
+    : `${baseUrl}${path}?${search}`
 }
 
 /**
@@ -95,13 +98,17 @@ export function createHttpClient(getToken: () => string | null, options: HttpCli
       response = await fetch(buildUrl(baseUrl, requestOptions.path, requestOptions.query), {
         method: requestOptions.method ?? "GET",
         headers,
-        body: requestOptions.body === undefined ? undefined : JSON.stringify(requestOptions.body),
+        body: requestOptions.body === undefined
+          ? undefined
+          : JSON.stringify(requestOptions.body),
         signal: AbortSignal.timeout(requestOptions.timeoutMs ?? DEFAULT_TIMEOUT_MS)
       })
-    }
-    catch (error) {
+    } catch (error) {
       const timedOut = error instanceof DOMException && error.name === "TimeoutError"
-      throw new ApiFailure({ kind: "network", message: timedOut ? "请求超时" : "无法连接后端服务" })
+      throw new ApiFailure({
+        kind: "network",
+        message: timedOut ? "请求超时" : "无法连接后端服务"
+      })
     }
 
     const payload = parseJson(await response.text())
@@ -120,7 +127,9 @@ export function createHttpClient(getToken: () => string | null, options: HttpCli
     const result = requestOptions.schema.safeParse(payload)
     if (!result.success) {
       const issue = result.error.issues[0]
-      const where = issue === undefined ? "" : `（${issue.path.join(".")}）`
+      const where = issue === undefined
+        ? ""
+        : `（${issue.path.join(".")}）`
       throw new ApiFailure({ kind: "contract", message: `接口返回与契约不符${where}` })
     }
     return result.data
