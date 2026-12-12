@@ -7,9 +7,9 @@ import (
 
 	miniredis "github.com/alicebob/miniredis/v2"
 	bootstrapv1 "github.com/kalandramo/bald/bconf/gen/go/bootstrap/v1"
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/audit"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/audit"
 	goredis "github.com/redis/go-redis/v9"
 )
 
@@ -109,4 +109,4 @@ func waitStreamLen(t *testing.T, rdb *goredis.Client, stream string, want int64)
 }
 
 // 保证 appkit 被引用（ApplyScope 含 *App 字段）。
-var _ = (*appkit.App)(nil)
+var _ = (*baldapp.App)(nil)

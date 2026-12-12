@@ -7,8 +7,8 @@
 package bootstrap
 
 import (
+	"github.com/kalandramo/bald/api"
 	"github.com/kalandramo/bald/app"
-	"github.com/kalandramo/bald/pkg/appkit/api"
 )
 
 // Options 返回本应用的全部装配声明（main 路径上唯一 MustRun 的实参）。

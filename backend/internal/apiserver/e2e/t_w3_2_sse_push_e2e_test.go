@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/contextx"
 	baldsse "github.com/kalandramo/bald/transport/sse"
 
 	msgbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/message"

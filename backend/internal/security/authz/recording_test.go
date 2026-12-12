@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	authzcasbin "github.com/kalandramo/bald/contrib/authz-casbin"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
 )
 
 // fakeAuthorizer 记录被调用的 object 序列，并按「subject|object|action」集合判定。

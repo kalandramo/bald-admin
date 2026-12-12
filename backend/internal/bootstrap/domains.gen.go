@@ -12,7 +12,7 @@
 package bootstrap
 
 import (
-	"github.com/kalandramo/bald/pkg/appkit/api"
+	"github.com/kalandramo/bald/api"
 
 	tenantd "github.com/kalandramo/bald-admin/internal/apiserver/domains/tenantd"
 
@@ -64,17 +64,17 @@ import (
 
 	"github.com/kalandramo/bald-admin/internal/security/token"
 
+	"github.com/kalandramo/bald/authn"
+
+	"github.com/kalandramo/bald/authz"
+
 	"github.com/kalandramo/bald/cache"
 
 	"github.com/kalandramo/bald/contrib/authn-jwt"
 
 	s3oss "github.com/kalandramo/bald/oss/s3"
 
-	"github.com/kalandramo/bald/pkg/authn"
-
-	"github.com/kalandramo/bald/pkg/authz"
-
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 
 	goredis "github.com/redis/go-redis/v9"
 

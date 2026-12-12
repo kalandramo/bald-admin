@@ -4,7 +4,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/kalandramo/bald/contrib/audit-stream"
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/audit"
 )
 
 // NewStream 构造 Redis Stream 审计后端（转发 contrib/audit-stream）。

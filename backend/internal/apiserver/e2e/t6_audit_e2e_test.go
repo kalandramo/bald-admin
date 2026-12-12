@@ -27,9 +27,9 @@ import (
 	auditv1 "github.com/kalandramo/bald-admin/api/gen/go/audit/v1"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authz"
+	mw "github.com/kalandramo/bald/middleware"
 )
 
 // startAuditREST 起真实 gin 引擎 + 真实 SQLite：审计后端挂 StoreAuditor

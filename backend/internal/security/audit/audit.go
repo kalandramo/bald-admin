@@ -10,8 +10,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/middleware"
 )
 
 // ---- 当前生效审计器（生效集由本包自持） ----

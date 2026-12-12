@@ -17,7 +17,7 @@ import (
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 	appauthz "github.com/kalandramo/bald-admin/internal/security/authz"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/contextx"
 )
 
 // setup 初始化桥接并构造带完整路由的 gin engine。

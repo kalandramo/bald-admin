@@ -19,9 +19,9 @@ import (
 
 	web "github.com/kalandramo/bald/transport/web"
 
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	mw "github.com/kalandramo/bald/middleware"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )

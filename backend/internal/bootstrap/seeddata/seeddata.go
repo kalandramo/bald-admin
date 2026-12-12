@@ -7,7 +7,7 @@ package seeddata
 import (
 	"context"
 
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 	"golang.org/x/crypto/bcrypt"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"

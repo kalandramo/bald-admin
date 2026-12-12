@@ -27,7 +27,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 	goredis "github.com/redis/go-redis/v9"
 )
 

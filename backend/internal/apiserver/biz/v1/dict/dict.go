@@ -16,8 +16,8 @@ import (
 	"github.com/kalandramo/bald/berrors"
 	"github.com/kalandramo/bald/cache"
 	"github.com/kalandramo/bald/cache/loadable"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	"github.com/kalandramo/bald-admin/internal/cachekit"

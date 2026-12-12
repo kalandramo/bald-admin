@@ -19,9 +19,9 @@ import (
 
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/contextx"
 )
 
 // platformToken 签发带 Platform 标记的访问令牌（平台级身份）。

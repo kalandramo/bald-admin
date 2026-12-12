@@ -27,9 +27,9 @@ import (
 	auditgorm "github.com/kalandramo/bald/contrib/audit-gorm"
 	auditstreamcontract "github.com/kalandramo/bald/contrib/audit-stream/contract"
 	storegorm "github.com/kalandramo/bald/contrib/store-gorm"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/appkit/segment"
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/segment"
+	"github.com/kalandramo/bald/audit"
 	goredis "github.com/redis/go-redis/v9"
 	gormpkg "gorm.io/gorm"
 

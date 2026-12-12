@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 )

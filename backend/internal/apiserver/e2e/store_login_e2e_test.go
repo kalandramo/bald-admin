@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	storev1 "github.com/kalandramo/bald/bconf/gen/go/bald/store/v1"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 	"golang.org/x/crypto/bcrypt"
 
 	authbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auth"

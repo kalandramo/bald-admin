@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
 )
 
 func TestStandardDomain_DeclaresRoutesOnlyWithHTTPFace(t *testing.T) {
@@ -46,7 +46,7 @@ func TestStandardDomain_ApplyNodeDispatches(t *testing.T) {
 		func(h http.Handler) error { mounted = h; return nil },
 	)
 	h := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
-	app := appkit.NewApp(api.WithHTTP(h))
+	app := baldapp.NewApp(api.WithHTTP(h))
 	ctx := context.Background()
 
 	require.NoError(t, dom.ApplyNode(ctx, app, api.Node{Key: "domain.greet.biz"}))

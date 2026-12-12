@@ -10,26 +10,26 @@ import (
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 
 	baldlog "github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
 )
 
-// appRefT 是 App 的线程安全迟到绑定句柄：管理面路由在 appkit.NewApp 之前注册
+// appRefT 是 App 的线程安全迟到绑定句柄：管理面路由在 baldapp.NewApp 之前注册
 // （gin 装配先于 app 构造），handler 闭包捕获 appRef、请求期读取最新 App 实例。
 type appRefT struct {
 	mu  sync.RWMutex
-	app *appkit.App
+	app *baldapp.App
 }
 
-func (r *appRefT) set(a *appkit.App) {
+func (r *appRefT) set(a *baldapp.App) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.app = a
 }
 
-func (r *appRefT) get() *appkit.App {
+func (r *appRefT) get() *baldapp.App {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.app
@@ -43,10 +43,10 @@ type heartbeatComp struct {
 	name  string
 	stop  chan struct{}
 	done  chan struct{}
-	appFn func() *appkit.App
+	appFn func() *baldapp.App
 }
 
-func newHeartbeatComponent(appFn func() *appkit.App) api.Component {
+func newHeartbeatComponent(appFn func() *baldapp.App) api.Component {
 	return &heartbeatComp{
 		name:  "demo.heartbeat",
 		stop:  make(chan struct{}),

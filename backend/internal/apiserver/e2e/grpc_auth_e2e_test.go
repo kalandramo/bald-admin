@@ -8,9 +8,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/middleware"
 
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 )

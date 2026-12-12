@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/audit"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/audit"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )
@@ -19,8 +19,8 @@ func newAuditSettings(backends string) map[string]any {
 // newReconcileApp 造一个最小 App 测试装置并标记运行态（免去启动 server）。
 // reconcileAudit 走 ReconcileCtx.Mount/Unmount → App.MountComponent，后者要求
 // running==true；跨 module 测试用框架提供的 NewHarness 装置直接进入运行态。
-func newReconcileApp() *appkit.App {
-	return appkit.NewHarness()
+func newReconcileApp() *baldapp.App {
+	return baldapp.NewHarness()
 }
 
 // capturedAuditor 记录是否接收到事件，用于断言收敛后全局审计后端已非 nop。
@@ -60,7 +60,7 @@ func TestReconcileAudit_ParseBackends(t *testing.T) {
 func TestReconcileAudit_MountLog(t *testing.T) {
 	securityaudit.SetCurrent(audit.NopAuditor())
 	app := newReconcileApp()
-	rctx := appkit.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
+	rctx := baldapp.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
 
 	if err := reconcileAudit(context.Background(), rctx); err != nil {
 		t.Fatalf("reconcile: %v", err)
@@ -79,7 +79,7 @@ func TestReconcileAudit_MountLog(t *testing.T) {
 func TestReconcileAudit_Idempotent(t *testing.T) {
 	securityaudit.SetCurrent(audit.NopAuditor())
 	app := newReconcileApp()
-	rctx := appkit.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
+	rctx := baldapp.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
 
 	if err := reconcileAudit(context.Background(), rctx); err != nil {
 		t.Fatalf("first reconcile: %v", err)
@@ -96,7 +96,7 @@ func TestReconcileAudit_Idempotent(t *testing.T) {
 func TestReconcileAudit_RemoveOnEmpty(t *testing.T) {
 	securityaudit.SetCurrent(audit.NopAuditor())
 	app := newReconcileApp()
-	rctx := appkit.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
+	rctx := baldapp.NewReconcileCtx(app, "audit.backends", newAuditSettings("log"))
 	if err := reconcileAudit(context.Background(), rctx); err != nil {
 		t.Fatalf("mount reconcile: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestReconcileAudit_RemoveOnEmpty(t *testing.T) {
 	}
 
 	// 期望态置空 → 应卸载 log。
-	rctx2 := appkit.NewReconcileCtx(app, "audit.backends", newAuditSettings(""))
+	rctx2 := baldapp.NewReconcileCtx(app, "audit.backends", newAuditSettings(""))
 	if err := reconcileAudit(context.Background(), rctx2); err != nil {
 		t.Fatalf("remove reconcile: %v", err)
 	}

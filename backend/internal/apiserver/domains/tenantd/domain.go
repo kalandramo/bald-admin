@@ -34,10 +34,10 @@ import (
 	secretgrpc "github.com/kalandramo/bald-admin/internal/apiserver/handler/grpc"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/store"
 )
 
 // Deps 域的外部依赖（装配层 getter 注入）。getter 而非值：依赖在业务

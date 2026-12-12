@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/contextx"
 
 	secret "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/secret"
 

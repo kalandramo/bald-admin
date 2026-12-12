@@ -25,7 +25,7 @@ import (
 
 	permgroup "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/permgroup"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/contextx"
 )
 
 // TestRecordEvaluation_ConsecutiveIDsUnique —— 连续调用必须产生不同 ID。

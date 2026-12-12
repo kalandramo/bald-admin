@@ -20,10 +20,10 @@ import (
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 	obmetrics "github.com/kalandramo/bald/contrib/observability-otlp/metrics"
 	validation "github.com/kalandramo/bald/contrib/validation-protovalidate"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/middleware"
-	"github.com/kalandramo/bald/pkg/middleware/bundle"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/middleware"
+	"github.com/kalandramo/bald/middleware/bundle"
 )
 
 func newGRPCServerOptions(authenticator authn.Authenticator, authorizer authz.Authorizer) []grpc.ServerOption {

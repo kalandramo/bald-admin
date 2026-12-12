@@ -28,7 +28,7 @@ import (
 	"github.com/google/uuid"
 
 	storev1 "github.com/kalandramo/bald/bconf/gen/go/bald/store/v1"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 )

@@ -8,7 +8,7 @@ package gin
 import (
 	"context"
 
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 
 	dashboardv1 "github.com/kalandramo/bald-admin/api/gen/go/dashboard/v1"
 	dashbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/dashboard"

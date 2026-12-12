@@ -25,9 +25,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/contextx"
 )
 
 // Middleware 返回 api 类审计中间件（旁路，不阻断业务）。

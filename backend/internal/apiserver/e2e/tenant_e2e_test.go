@@ -21,7 +21,7 @@ import (
 
 	tenantv1 "github.com/kalandramo/bald-admin/api/gen/go/tenant/v1"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 )
 
 // startTenantREST 起真实 gin 引擎（httptest），返回可调用的 base URL。

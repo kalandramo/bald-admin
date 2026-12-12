@@ -11,7 +11,7 @@ import (
 	"errors"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 
 	messagev1 "github.com/kalandramo/bald-admin/api/gen/go/message/v1"
 	msgbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/message"

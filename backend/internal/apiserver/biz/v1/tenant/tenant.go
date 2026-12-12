@@ -12,7 +12,7 @@ import (
 	"github.com/kalandramo/bald/berrors"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 )
 
 // Biz 租户管理业务。store 是租户仓储（构造期注入，替代请求期读包级

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "bald gen app",
-  "spec": "8ddb25551b7965a2af32005e2ad23ad5792f0c94202345022c9061a79576aa11",
+  "spec": "b74b9078c13d1edf6cabeaf3aa73116969e6cedd4018da422fefc7678dfdf2d2",
   "files": [
     {
       "path": ".dockerignore",
@@ -26,7 +26,7 @@
     {
       "path": "cmd/bald-admin/app/command.go",
       "ownership": "owned",
-      "hash": "27b32ccdfd63c62b8c6fda4e958412af4532aad9a04b8cb963e9f410874e6f33"
+      "hash": "bcd7487de74485d4f0211c46c29504e3b7cc80c6eea88d9bf12ec22d874384d8"
     },
     {
       "path": "cmd/bald-admin/app/custom.go",
@@ -46,12 +46,12 @@
     {
       "path": "internal/apiserver/layering_invariant_test.go",
       "ownership": "owned",
-      "hash": "55d24ecb9409475db64240420969de751755c367d5f084a37281306457ae6a35"
+      "hash": "62b0a1c03580ea369c533e796ad1cb7b48f4674b406aeff34ec133dec555bd0d"
     },
     {
       "path": "internal/bootstrap/assemble.gen.go",
       "ownership": "owned",
-      "hash": "ca988c3889ae5cbf3a0e3516211d8042436fb020fde77f98516c2872aeafc2d4"
+      "hash": "bdab440ee3de4d6000d6611551cb0e6ad44b65c6b54c6c669846601d109b51db"
     },
     {
       "path": "internal/bootstrap/custom.go",
@@ -61,7 +61,7 @@
     {
       "path": "internal/bootstrap/domains.gen.go",
       "ownership": "owned",
-      "hash": "f3b1507ef5b83f7ede68b873834f2b538d0630d8e401a532f0bd0e783f86efa1"
+      "hash": "f274db1de451ae6cacde0f9e98efb585dc1d738dff647c37bcd3c568b3835bf4"
     },
     {
       "path": "internal/bootstrap/seed/policies.go",

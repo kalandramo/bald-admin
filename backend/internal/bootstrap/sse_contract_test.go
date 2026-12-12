@@ -21,7 +21,7 @@ import (
 	"time"
 
 	bootstrapv1 "github.com/kalandramo/bald/bconf/gen/go/bootstrap/v1"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 	baldsse "github.com/kalandramo/bald/transport/sse"
 	ssecontract "github.com/kalandramo/bald/transport/sse/contract"
 	"google.golang.org/protobuf/proto"

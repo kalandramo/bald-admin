@@ -27,7 +27,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/audit"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 )

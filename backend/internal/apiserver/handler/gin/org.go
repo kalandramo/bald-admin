@@ -25,7 +25,7 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/handler/convert"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 )
 
 // orgService 实现 OrgUnitService + PositionService 两个 REST 接口。

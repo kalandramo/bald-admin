@@ -26,9 +26,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/middleware"
 	grpcserver "github.com/kalandramo/bald/transport/grpc"
 
 	bootstrapv1 "github.com/kalandramo/bald/bconf/gen/go/bootstrap/v1"

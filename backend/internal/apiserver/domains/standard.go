@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/kalandramo/bald/pkg/appkit/api"
+	"github.com/kalandramo/bald/api"
 )
 
 // StandardDomain 收敛「biz 节点 + routes 节点」这一通用域拓扑：20 个域在

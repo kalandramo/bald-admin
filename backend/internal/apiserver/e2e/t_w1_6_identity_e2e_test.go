@@ -20,8 +20,8 @@ import (
 
 	gingonic "github.com/gin-gonic/gin"
 
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/contextx"
 
 	authbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auth"
 	identitybiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/identity"

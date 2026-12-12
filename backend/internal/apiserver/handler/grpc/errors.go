@@ -8,7 +8,7 @@ package grpc
 
 import (
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/storeerr"
+	"github.com/kalandramo/bald/storeerr"
 )
 
 // notFoundOr 把 store.ErrNotFound 归一化为 berrors.NotFound(reason)——

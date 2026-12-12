@@ -28,7 +28,7 @@ import (
 	gingonic "github.com/gin-gonic/gin"
 	goredis "github.com/redis/go-redis/v9"
 
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 
 	authbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auth"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"

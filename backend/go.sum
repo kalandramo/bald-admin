@@ -387,12 +387,16 @@ github.com/julienschmidt/httprouter v1.2.0/go.mod h1:SYymIcj16QtmaHHD7aYtjjsJG7V
 github.com/julienschmidt/httprouter v1.3.0/go.mod h1:JR6WtHb+2LUe8TCKY3cZOxFyyO8IZAc4RVcycCCAKdM=
 github.com/kalandramo/bald v0.78.0 h1:WslB52CE8MMlHREIh2X+RrvVh0D4hiJmBV1wZk9Fexo=
 github.com/kalandramo/bald v0.78.0/go.mod h1:X0twEFNC7AYkxjPNBe1bWdn83zvnfW0T7A2dZ1BivDE=
+github.com/kalandramo/bald v0.80.0 h1:s/bQUA23Qz2EqBANYEZjjsW5li9HUVhW+ZxtOXy2mxE=
+github.com/kalandramo/bald v0.80.0/go.mod h1:X0twEFNC7AYkxjPNBe1bWdn83zvnfW0T7A2dZ1BivDE=
 github.com/kalandramo/bald-crud/viewer v0.3.0 h1:qzFgCqZxxYks6qmtpTnTNYZ0+yM+AvQsnMVdZB+j55g=
 github.com/kalandramo/bald-crud/viewer v0.3.0/go.mod h1:GOiEuYYRKRgOr4bp4Oww+1d6A9n4McTq9ObPTNjBe5g=
 github.com/kalandramo/bald/bconf v0.35.0 h1:gr91nGEe+nuurjfqm3uxEkpnL2BRV20oX/t9Nk6WQSU=
 github.com/kalandramo/bald/bconf v0.35.0/go.mod h1:OBeqyaAMWhms2rRXXwnsjNfjUzEhw7OfxbFngTe+H1Q=
 github.com/kalandramo/bald/cli v0.25.0 h1:oq0aRhm/N6CUIVQVgmF6zPYsYICSWIfJ9m7NOwE6+bs=
 github.com/kalandramo/bald/cli v0.25.0/go.mod h1:VhtPXEeMUQw6iTBkCcwgV/sSeLoRtpA2vIK8StI8VXA=
+github.com/kalandramo/bald/cli v0.26.0 h1:FIkoaIA/Sy2cBQ1zQ8ow2ctyt1JcIsG0rKJe1ME9LQA=
+github.com/kalandramo/bald/cli v0.26.0/go.mod h1:p61cA+c3P+9DuRepNxTVP5RWPc6d2sliF5ZUWlImGVo=
 github.com/kalandramo/bald/cobramcp v0.5.0 h1:mPruzPgY2bLl0cIvvdSacDT4VF3dMvB3MqmdL0TuWUI=
 github.com/kalandramo/bald/cobramcp v0.5.0/go.mod h1:nf0csQjFynCsPAAbrdBRguRIV0x+Nb7vd5YRti7rxL0=
 github.com/kisielk/errcheck v1.1.0/go.mod h1:EZBBE59ingxPouuu3KfxchcWSUPOHkagtvWXihfKN4Q=

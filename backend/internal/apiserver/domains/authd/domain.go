@@ -27,10 +27,10 @@ import (
 	"time"
 
 	authnjwt "github.com/kalandramo/bald/contrib/authn-jwt"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/store"
 
 	authbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/auth"
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"

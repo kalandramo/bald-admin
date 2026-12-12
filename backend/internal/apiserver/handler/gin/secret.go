@@ -16,7 +16,7 @@ import (
 	secretv1 "github.com/kalandramo/bald-admin/api/gen/go/secret/v1"
 	secretbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/secret"
 
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 )
 
 // secretService 实现 SecretService REST 接口。

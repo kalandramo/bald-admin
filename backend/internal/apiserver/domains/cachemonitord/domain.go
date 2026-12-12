@@ -20,9 +20,9 @@ import (
 	"github.com/kalandramo/bald-admin/internal/apiserver/domains"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	routes "github.com/kalandramo/bald-admin/internal/apiserver/routes"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
 )
 
 // Deps 域的外部依赖（装配层 getter 注入）。

@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	baldgorm "github.com/kalandramo/bald/contrib/store-gorm"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 	"gorm.io/gorm"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"

@@ -4,7 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/kalandramo/bald/contrib/audit-gorm"
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/audit"
 )
 
 // NewStore 构造落库审计后端（转发 contrib/audit-gorm）。

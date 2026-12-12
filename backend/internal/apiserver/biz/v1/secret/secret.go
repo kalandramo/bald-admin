@@ -11,8 +11,8 @@ import (
 
 	"github.com/kalandramo/bald/cache"
 	"github.com/kalandramo/bald/cache/loadable"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 
 	berrs "github.com/kalandramo/bald/berrors"
 

@@ -17,7 +17,7 @@
           "expr": "func() *store.Store[authmodel.Tenant] { return src.Store().Tenant }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -31,7 +31,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -41,7 +41,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -61,7 +61,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -75,7 +75,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -85,7 +85,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -105,7 +105,7 @@
           "expr": "func() *store.Store[authmodel.Secret] { return src.Store().Secret }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -129,7 +129,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -139,7 +139,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -159,7 +159,7 @@
           "expr": "func() *store.Store[authmodel.Menu] { return src.Store().Menu }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -173,7 +173,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -183,7 +183,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -203,7 +203,7 @@
           "expr": "func() *store.Store[authmodel.Permission] { return src.Store().Permission }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -217,7 +217,7 @@
           "expr": "func() *store.Store[authmodel.RolePolicy] { return src.Store().RolePolicy }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -231,7 +231,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -241,7 +241,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -264,7 +264,7 @@
           "expr": "func() *store.Store[authmodel.DictType] { return src.Store().DictType }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -278,7 +278,7 @@
           "expr": "func() *store.Store[authmodel.DictEntry] { return src.Store().DictEntry }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -302,7 +302,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -312,7 +312,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -332,7 +332,7 @@
           "expr": "func() *store.Store[authmodel.File] { return src.Store().File }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -373,7 +373,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -383,7 +383,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -403,7 +403,7 @@
           "expr": "func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -417,7 +417,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -427,7 +427,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -450,7 +450,7 @@
           "expr": "func() *store.Store[authmodel.OrgUnit] { return src.Store().OrgUnit }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -464,7 +464,7 @@
           "expr": "func() *store.Store[authmodel.Position] { return src.Store().Position }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -478,7 +478,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -492,7 +492,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -502,7 +502,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -522,7 +522,7 @@
           "expr": "func() *store.Store[authmodel.Language] { return src.Store().Language }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -536,7 +536,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -546,7 +546,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -564,7 +564,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -578,7 +578,7 @@
           "expr": "func() *store.Store[authmodel.Role] { return src.Store().Role }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -592,7 +592,7 @@
           "expr": "func() *store.Store[authmodel.Permission] { return src.Store().Permission }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -606,7 +606,7 @@
           "expr": "func() *store.Store[authmodel.Menu] { return src.Store().Menu }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -620,7 +620,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -630,7 +630,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -659,7 +659,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -669,7 +669,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -692,7 +692,7 @@
           "expr": "func() *store.Store[authmodel.UserCredential] { return src.Store().Credential }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -706,7 +706,7 @@
           "expr": "func() *store.Store[authmodel.LoginPolicy] { return src.Store().LoginPolicy }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -720,7 +720,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -730,7 +730,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -748,7 +748,7 @@
           "expr": "func() *store.Store[authmodel.AuditRecord] { return src.Store().Audit }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -762,7 +762,7 @@
           "expr": "func() *store.Store[authmodel.Role] { return src.Store().Role }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -776,7 +776,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -790,7 +790,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -800,7 +800,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -823,7 +823,7 @@
           "expr": "func() *store.Store[authmodel.InternalMessage] { return src.Store().Message }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -837,7 +837,7 @@
           "expr": "func() *store.Store[authmodel.InternalMessageCategory] { return src.Store().MessageCategory }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -851,7 +851,7 @@
           "expr": "func() *store.Store[authmodel.InternalMessageRecipient] { return src.Store().Recipient }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -865,7 +865,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -879,7 +879,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -889,7 +889,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -910,7 +910,7 @@
           "expr": "func() *store.Store[authmodel.UserMFAFactor] { return src.Store().MFAFactor }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -934,7 +934,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -944,7 +944,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -965,7 +965,7 @@
           "expr": "func() *store.Store[authmodel.PermissionGroup] { return src.Store().PermGroup }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -979,7 +979,7 @@
           "expr": "func() *store.Store[authmodel.PolicyEvaluationLog] { return src.Store().PolicyEvalLog }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -993,7 +993,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -1003,7 +1003,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -1025,7 +1025,7 @@
           "expr": "func() *store.Store[authmodel.Plan] { return src.Store().Plan }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1039,7 +1039,7 @@
           "expr": "func() *store.Store[authmodel.PlanModule] { return src.Store().PlanModule }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1053,7 +1053,7 @@
           "expr": "func() *store.Store[authmodel.PlanQuota] { return src.Store().PlanQuota }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1067,7 +1067,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -1077,7 +1077,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -1095,7 +1095,7 @@
           "expr": "func() *store.Store[authmodel.Task] { return src.Store().Task }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1109,7 +1109,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -1119,7 +1119,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }
@@ -1151,7 +1151,7 @@
           "expr": "func() *store.Store[authmodel.User] { return src.Store().User }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1165,7 +1165,7 @@
           "expr": "func() *store.Store[authmodel.Tenant] { return src.Store().Tenant }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/store"
+              "path": "github.com/kalandramo/bald/store"
             },
             {
               "path": "github.com/kalandramo/bald-admin/internal/apiserver/model",
@@ -1185,7 +1185,7 @@
           "expr": "func() authn.Authenticator { return src.Authn() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authn"
+              "path": "github.com/kalandramo/bald/authn"
             }
           ]
         },
@@ -1236,7 +1236,7 @@
           "expr": "func() authz.Authorizer { return src.Authz() }",
           "imports": [
             {
-              "path": "github.com/kalandramo/bald/pkg/authz"
+              "path": "github.com/kalandramo/bald/authz"
             }
           ]
         }

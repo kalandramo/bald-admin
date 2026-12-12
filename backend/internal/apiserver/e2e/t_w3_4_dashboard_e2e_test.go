@@ -22,9 +22,9 @@ import (
 
 	gingonic "github.com/gin-gonic/gin"
 	storev1 "github.com/kalandramo/bald/bconf/gen/go/bald/store/v1"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 

@@ -10,7 +10,7 @@ import (
 	"errors"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 
 	taskv1 "github.com/kalandramo/bald-admin/api/gen/go/task/v1"
 	taskbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/task"

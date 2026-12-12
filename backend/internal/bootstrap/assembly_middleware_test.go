@@ -31,8 +31,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
 )
@@ -86,7 +86,7 @@ biz:
 
 // setupAssemblyWithConfig 把配置写入临时工作目录并切到该目录（与 e2e 同款：
 // Serve 以 ConfigFile 声明的相对路径装载配置）。返回驱动装配的 Option 清单——
-// 由调用方经 appkit.Serve 启动（生产路径：声明与运行同源）。
+// 由调用方经 app.Serve 启动（生产路径：声明与运行同源）。
 func setupAssemblyWithConfig(t *testing.T, cfgYAML string) []api.Option {
 	t.Helper()
 	dir := t.TempDir()
@@ -104,7 +104,7 @@ func serveUntilReady(t *testing.T, opts []api.Option, addrs ...string) (func(), 
 	ctx, cancel := context.WithCancel(context.Background())
 	opts, booted := withBootSignal(opts)
 	runErr := make(chan error, 1)
-	go func() { runErr <- appkit.Serve(ctx, opts...) }()
+	go func() { runErr <- baldapp.Run(ctx, opts...) }()
 	awaitBoot(t, booted, runErr)
 	requireDialable(t, addrs...)
 	stop := func() {
@@ -219,7 +219,7 @@ logger:
 	_opts := setupAssemblyWithConfig(t, badCfg)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	err := appkit.Serve(ctx, _opts...)
+	err := baldapp.Run(ctx, _opts...)
 	require.Error(t, err, "非法 timeout 段应使启动 fail-fast（BeforeStart，先于监听）")
 	assert.Contains(t, err.Error(), "timeout", "错误信息应指明 timeout 段")
 }

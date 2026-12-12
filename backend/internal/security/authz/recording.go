@@ -47,8 +47,8 @@ import (
 	"strings"
 
 	"github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
 )
 
 // EvaluationRecorder 是判定结果的落库面——permgroup.Biz.RecordEvaluation 的签名

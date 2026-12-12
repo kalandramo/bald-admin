@@ -22,8 +22,8 @@ import (
 
 	"github.com/kalandramo/bald/berrors"
 	s3oss "github.com/kalandramo/bald/oss/s3"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 
 	"github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/file/filestore"
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"

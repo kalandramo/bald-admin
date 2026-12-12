@@ -1,7 +1,7 @@
 package bootstrap
 
 // providers.go —— **业务自持语义**的段驱动 Provider 集合（各段由 Provider
-// 声明，经 appkit.MustServe 的段驱动装配引擎消费；范本 contrib/store-gorm 的
+// 声明，经 app.MustServe 的段驱动装配引擎消费；范本 contrib/store-gorm 的
 // AppProvider 与 _example/bald/main.go）。
 //
 // 通用后端已全部由官方 Provider 承担，在 assembly.go 的 options 清单里并列
@@ -29,9 +29,9 @@ import (
 
 	"github.com/kalandramo/bald/cache"
 	"github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/appkit/segment"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/segment"
 )
 
 // configNamespace 是本进程的配置命名空间常量——决定 `--config` 缺省路径
@@ -111,18 +111,18 @@ var CacheRedis = api.NewKey[cache.Cache]("cache.redis")
 // 之前，后续 Provider/BeforeStart 都拿得到 App）；两处例外显式给：Key 用
 // "app.binding" 避开框架合成的 app 元数据节点（同 Key 即冲突），
 // Kind 是声明者身份位。
-func appBindingProvider(bindApp func(*appkit.App)) api.Provider {
+func appBindingProvider(bindApp func(*baldapp.App)) api.Provider {
 	return segment.New("app", func(_ context.Context, s api.ApplyScope, _ api.Node) (api.Products, api.Cleanup, error) {
 		if bindApp == nil {
 			return api.Products{}, nil, fmt.Errorf("appBindingProvider: bindApp not wired (assembly bug)")
 		}
 		// 显式类型断言：声明侧收窄到 api.Runtime（编排面刻意不可达），而本业务
-		// 绑定句柄要交回 *appkit.App 供管理面 ListComponents 等编排调用——这是
+		// 绑定句柄要交回 *baldapp.App 供管理面 ListComponents 等编排调用——这是
 		// 业务侧自留的逃逸用法，必须显式表态并承认识别风险；引擎实现一旦换型
 		// 在装配期即报错，不静默。
-		app, ok := s.App.(*appkit.App)
+		app, ok := s.App.(*baldapp.App)
 		if !ok {
-			return api.Products{}, nil, fmt.Errorf("appBindingProvider: ApplyScope.App is %T, want *appkit.App (engine implementation changed?)", s.App)
+			return api.Products{}, nil, fmt.Errorf("appBindingProvider: ApplyScope.App is %T, want *baldapp.App (engine implementation changed?)", s.App)
 		}
 		bindApp(app)
 		return api.Products{}, nil, nil

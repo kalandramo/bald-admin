@@ -30,11 +30,11 @@ import (
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/contextx"
-	mw "github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/contextx"
+	mw "github.com/kalandramo/bald/middleware"
 )
 
 // startPlatformREST 起真实 REST 引擎，**并按 main.go 同款注入平台判据**。

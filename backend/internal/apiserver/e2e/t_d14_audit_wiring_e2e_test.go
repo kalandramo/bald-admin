@@ -28,9 +28,9 @@ import (
 	"testing"
 
 	auditgorm "github.com/kalandramo/bald/contrib/audit-gorm"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/contextx"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/contextx"
+	"github.com/kalandramo/bald/store"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"

@@ -9,7 +9,7 @@ import (
 	"github.com/glebarez/sqlite" // 纯 Go driver：无 gcc 环境零 CGO（与 gorm.io/driver/sqlite 同签名）
 	"gorm.io/gorm"
 
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/audit"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 )

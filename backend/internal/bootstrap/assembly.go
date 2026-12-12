@@ -23,7 +23,6 @@ import (
 	"github.com/kalandramo/bald-admin/internal/security/token"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
-	"github.com/kalandramo/bald/pkg/appkit/std"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 	bootstrapv1 "github.com/kalandramo/bald/bconf/gen/go/bootstrap/v1"
@@ -39,12 +38,12 @@ import (
 	"github.com/kalandramo/bald/log/bslog"
 	s3oss "github.com/kalandramo/bald/oss/s3"
 	s3contract "github.com/kalandramo/bald/oss/s3/contract"
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/appkit/mech"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/middleware/bundle"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/mech"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/middleware/bundle"
 	nacoscontract "github.com/kalandramo/bald/registry/nacos/contract"
 	"github.com/kalandramo/bald/transport/asynq"
 	asynqcontract "github.com/kalandramo/bald/transport/asynq/contract"
@@ -55,7 +54,7 @@ import (
 
 // appOptions 声明业务能力（Serve 的约定装配消费这些 Option）。
 //
-// 抽成函数是为了让 e2e 测试能复用**同一份**声明（appkit.Serve 驱动），
+// 抽成函数是为了让 e2e 测试能复用**同一份**声明（app.Serve 驱动），
 // 而不是在测试里另抄一份——复制出来的应用与真实运行的不一致，测试就失去
 // 回归价值（历史教训见 assembly_e2e_test.go 头注）。
 //
@@ -174,14 +173,14 @@ func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 
 	opts := []api.Option{
 		// --- 显式覆盖授权（ADR-0001：同段多声明自 v0.64.0 起默认报错） ---
-		// 业务接线在 logger 与 audit 两段接管 std.Standard() 的内置默认后端：
+		// 业务接线在 logger 与 audit 两段接管 baldapp.Standard() 的内置默认后端：
 		// logger 带 Attr 脱敏与服务标识、audit 按 backends 列表组装多后端。
 		// v0.64.0 之前是静默末者胜（靠顺序），现在必须显式写理由。
 		api.OverrideSegment(api.SegmentLogger, "业务 logger Provider：Attr 层脱敏 + 服务标识，接管 std 默认后端"),
 		api.OverrideSegment("audit", "业务 audit Provider：按 audit.backends 列表组装多后端（log/store/stream），接管 std 的 log 后端"),
 
 		// --- 第三方 Provider ---
-		// std.Standard() / ConfigFile / WatchConfigFile / StrictContract /
+		// baldapp.Standard() / ConfigFile / WatchConfigFile / StrictContract /
 		// WithPlanCache / domainOptions 由生成物 assemble.gen.go 声明；本函数
 		// 只补生成器表达不了的接线（详见 internal/bootstrap/custom.go）。
 		// App 实例绑定：管理面 handler 与 BeforeStart 经 appRef 迟到取 App。
@@ -252,10 +251,10 @@ func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 		api.StrictContract(options.BusinessSection),
 		// 业务配置 flag 通道。缺此注册时业务 flag 进不了装载 FlagSet，
 		// 「flag > env > 文件」对业务配置项整条失效。
-		appkit.Bind("", svrOpts),
+		baldapp.Bind("", svrOpts),
 		// 登录防护三件的 flag 通道（--biz.login.*）：键名/默认值归 authd 域
 		// （业务阈值不出域），装配层仅声明绑定（PlainBinder 形态）。
-		appkit.Bind("", &authd.FlagOptions{}),
+		baldapp.Bind("", &authd.FlagOptions{}),
 
 		// --- 能力声明（代码提供）---
 		api.WithHTTP(router),
@@ -270,14 +269,14 @@ func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 		api.WithHealth(healthChecker),
 
 		// 日志装饰（装饰钩子由框架内置 Provider 的构造器承接，后声明覆盖
-		// std.Standard() 的同段默认——段路径末者胜）。两套脱敏机制
+		// baldapp.Standard() 的同段默认——段路径末者胜）。两套脱敏机制
 		// **互补，不是重复**（实测验证）：
 		//   - 契约 `logger.filter_keys` 包在 MultiLogger 外层，覆盖**位置参数对**
 		//     （"password", v）与 **ctx 属性流**；
 		//   - bslog.WithFilter 是 slog handler 层装饰器，覆盖 **slog.Attr** 形式
 		//     （slog.String("password", v)）。契约版不处理 Attr——会被漏过。
 		// 二者缺一即有来源未被掩码，故并存。
-		appkit.StandardLoggerProvider(
+		baldapp.StandardLoggerProvider(
 			bslog.WithFilter(bslog.FilterKey("password")),
 			bslog.WithFilter(bslog.FilterKey("token")),
 			bslog.WithAttrs(slog.String("service.name", "bald-admin")),
@@ -497,10 +496,10 @@ func appOptionsCore(svrOpts *options.ServerOptions) []api.Option {
 // 同值声明——Serve 的预装载以 ConfigFile 定位 app.name 派生配置命名空间）。
 // 生产路径由 assemble.gen.go 的 Options() 追加同一份 domainOptions，二者同源。
 func appOptions(svrOpts *options.ServerOptions) []api.Option {
-	// 与生成物 Options() 同序：std.Standard() 在前（内置默认面），
+	// 与生成物 Options() 同序：baldapp.Standard() 在前（内置默认面），
 	// appOptionsCore 的第三方 Provider 在后（同段末者胜，覆盖内置），
 	// 配置文件声明与域清单殿后。
-	opts := append([]api.Option{std.Standard()}, appOptionsCore(svrOpts)...)
+	opts := append([]api.Option{baldapp.Standard()}, appOptionsCore(svrOpts)...)
 	opts = append(opts,
 		api.ConfigFile(configFileDefault),
 		api.WatchConfigFile(true))

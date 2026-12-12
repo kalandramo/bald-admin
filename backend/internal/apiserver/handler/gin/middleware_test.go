@@ -17,8 +17,8 @@ import (
 	gingonic "github.com/gin-gonic/gin"
 
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authn"
 )
 
 func TestAuthnMiddleware_AuditFollowsLateGlobalSwap(t *testing.T) {

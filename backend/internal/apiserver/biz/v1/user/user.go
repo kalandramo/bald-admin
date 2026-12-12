@@ -15,7 +15,7 @@ import (
 	"github.com/kalandramo/bald/berrors"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
-	"github.com/kalandramo/bald/pkg/store"
+	"github.com/kalandramo/bald/store"
 )
 
 // usernamePattern 用户名格式约束：3-32 位英文字母/数字/下划线。设计约定：用户名

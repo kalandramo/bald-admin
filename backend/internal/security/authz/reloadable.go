@@ -19,7 +19,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/authz"
 )
 
 // ReloadableAuthorizer 是可热重载的授权器装饰器。

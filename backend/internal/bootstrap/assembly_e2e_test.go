@@ -10,7 +10,7 @@ package bootstrap
 //     空操作 → HTTP 认证在**生产路径**一直未生效；
 //   - 同理导致登出吊销检查在生产路径静默失效。
 //
-// 本测试驱动 appkit.Serve + appOptions（生产装配声明），断言「服务真实监听后，
+// 本测试驱动 app.Serve + appOptions（生产装配声明），断言「服务真实监听后，
 // 认证器/授权器/仓储均已就绪且非 nil」——若装配顺序回退（如又把 biz 构造挪回
 // 构造期、或路由注册早于 TokenStore 构造），这里会红。
 //
@@ -40,7 +40,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kalandramo/bald/pkg/appkit"
+	baldapp "github.com/kalandramo/bald/app"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
 )
@@ -107,7 +107,7 @@ func TestAssemblyPath_ReadyAfterStart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	opts, booted := withBootSignal(appOptions(svrOpts))
 	runErr := make(chan error, 1)
-	go func() { runErr <- appkit.Serve(ctx, opts...) }()
+	go func() { runErr <- baldapp.Run(ctx, opts...) }()
 
 	// 就绪：先等 AfterStart 运行态信号（装配链真的跑完了），再确认 HTTP 与 gRPC
 	// 两个端口都可连（监听确实建立）。端口为本次运行专属的空闲端口——不会被残留

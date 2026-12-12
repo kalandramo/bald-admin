@@ -28,7 +28,7 @@ import (
 	taskbiz "github.com/kalandramo/bald-admin/internal/apiserver/biz/v1/task"
 	hgin "github.com/kalandramo/bald-admin/internal/apiserver/handler/gin"
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
-	"github.com/kalandramo/bald/pkg/contextx"
+	"github.com/kalandramo/bald/contextx"
 )
 
 func startMessageREST(t *testing.T) string {

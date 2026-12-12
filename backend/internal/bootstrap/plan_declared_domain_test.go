@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
 
 	"github.com/kalandramo/bald-admin/cmd/bald-admin/app/options"
 )
@@ -32,7 +32,7 @@ func TestPlan_DeclaredDomains(t *testing.T) {
 	t.Chdir(dir)
 
 	opts := append(appOptions(options.NewServerOptions()), api.ConfigFile("configs/bald-admin.yaml"))
-	p, err := appkit.Compile(context.Background(), opts...)
+	p, err := baldapp.Compile(context.Background(), opts...)
 	require.NoError(t, err)
 
 	byKey := make(map[api.ResourceKey]*api.Node, len(p.Nodes))

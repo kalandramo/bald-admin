@@ -11,9 +11,9 @@ import (
 	securityaudit "github.com/kalandramo/bald-admin/internal/security/audit"
 	auditstream "github.com/kalandramo/bald/contrib/audit-stream"
 	baldlog "github.com/kalandramo/bald/log"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/appkit/mech"
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/mech"
+	"github.com/kalandramo/bald/audit"
 )
 
 // reconAuditors 是 R1-2 协调的「实际态」载体：协调器逐后端 Mount/Unmount，

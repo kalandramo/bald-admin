@@ -12,7 +12,7 @@ import (
 	"errors"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/authn"
+	"github.com/kalandramo/bald/authn"
 	"google.golang.org/protobuf/proto"
 
 	mfav1 "github.com/kalandramo/bald-admin/api/gen/go/mfa/v1"

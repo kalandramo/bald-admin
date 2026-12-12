@@ -20,8 +20,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/store"
-	"github.com/kalandramo/bald/pkg/storeerr"
+	"github.com/kalandramo/bald/store"
+	"github.com/kalandramo/bald/storeerr"
 	web "github.com/kalandramo/bald/transport/web"
 
 	validation "github.com/kalandramo/bald/contrib/validation-protovalidate"

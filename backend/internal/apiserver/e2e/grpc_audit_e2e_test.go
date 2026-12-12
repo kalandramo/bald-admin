@@ -7,9 +7,9 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/kalandramo/bald/pkg/audit"
-	"github.com/kalandramo/bald/pkg/authz"
-	"github.com/kalandramo/bald/pkg/middleware"
+	"github.com/kalandramo/bald/audit"
+	"github.com/kalandramo/bald/authz"
+	"github.com/kalandramo/bald/middleware"
 
 	bootstrappkg "github.com/kalandramo/bald-admin/internal/bootstrap"
 )

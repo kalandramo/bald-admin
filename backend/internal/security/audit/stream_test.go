@@ -12,7 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
-	"github.com/kalandramo/bald/pkg/audit"
+	"github.com/kalandramo/bald/audit"
 
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 )

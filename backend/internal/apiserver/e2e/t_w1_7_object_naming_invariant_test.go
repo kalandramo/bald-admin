@@ -18,7 +18,7 @@ package e2e
 import (
 	"testing"
 
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/authz"
 )
 
 // registeredGRPCServices 是当前经 main.go registerGRPC 注册的 gRPC service

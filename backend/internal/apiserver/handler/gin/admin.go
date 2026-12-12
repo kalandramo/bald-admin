@@ -6,11 +6,11 @@ import (
 	gingonic "github.com/gin-gonic/gin"
 
 	"github.com/kalandramo/bald/berrors"
-	"github.com/kalandramo/bald/pkg/appkit"
-	"github.com/kalandramo/bald/pkg/appkit/api"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
-	mw "github.com/kalandramo/bald/pkg/middleware"
+	baldapp "github.com/kalandramo/bald/app"
+	"github.com/kalandramo/bald/api"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
+	mw "github.com/kalandramo/bald/middleware"
 	web "github.com/kalandramo/bald/transport/web"
 )
 
@@ -24,7 +24,7 @@ type ComponentFactory = func() api.Component
 //   - POST   /admin/components           挂载：{"name":"<工厂名>"} → 工厂构造 → MountComponent
 //   - DELETE /admin/components/:name     卸载：UnmountComponent（立即 Dispose）
 //
-// appFn 为迟到绑定（gin 装配先于 appkit.New 构造，请求期才取 App 实例）。
+// appFn 为迟到绑定（gin 装配先于 app.New 构造，请求期才取 App 实例）。
 //
 // 三端点全部要求认证 + "admin" 资源授权（casbin 策略 p, admin, admin, get|post|delete，
 // 归一化后 /admin/components → object="admin"、method → action，见 authz.DefaultHTTPObject）。
@@ -32,7 +32,7 @@ type ComponentFactory = func() api.Component
 // （AuditEvent{Object:"component", Action:"mount"/"unmount", Subject:请求身份}）。
 func RegisterAdmin(
 	e *gingonic.Engine,
-	appFn func() *appkit.App,
+	appFn func() *baldapp.App,
 	authenticator authn.Authenticator,
 	authorizer authz.Authorizer,
 	factories map[string]ComponentFactory,

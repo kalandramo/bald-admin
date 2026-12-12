@@ -13,8 +13,8 @@ import (
 	"github.com/kalandramo/bald/cache"
 	authnjwt "github.com/kalandramo/bald/contrib/authn-jwt"
 	s3oss "github.com/kalandramo/bald/oss/s3"
-	"github.com/kalandramo/bald/pkg/authn"
-	"github.com/kalandramo/bald/pkg/authz"
+	"github.com/kalandramo/bald/authn"
+	"github.com/kalandramo/bald/authz"
 )
 
 // DomainDepSources 是域依赖的唯一取值入口：**字段集固定，不随域增长**。
