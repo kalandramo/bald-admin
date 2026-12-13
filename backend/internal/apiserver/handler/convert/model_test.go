@@ -8,6 +8,8 @@ package convert
 import (
 	"testing"
 
+	menuv1 "github.com/kalandramo/bald-admin/api/gen/go/menu/v1"
+
 	authmodel "github.com/kalandramo/bald-admin/internal/apiserver/model"
 )
 
@@ -69,5 +71,63 @@ func TestPermissionToPB_EmptyMenuIDs(t *testing.T) {
 	pb := PermissionToPB(&authmodel.Permission{ID: "perm-2"})
 	if got := pb.GetMenuIds(); len(got) != 0 {
 		t.Fatalf("空 MenuIDs 应产出 0 个元素，实得 %#v", got)
+	}
+}
+
+// TestMenuToPB_TypeStatusFromBareNames 钉住菜单枚举的读路径。
+//
+// 反例是真实发生过的：MenuToPB 直接查 menuv1.Menu_Type_value["CATALOG"]，而 proto
+// 枚举名是 "TYPE_CATALOG" —— 全部 miss，type/status 恒为 0，protojson 省略字段，
+// 于是 GET /v1/menu 返回的每个节点都没有类型与状态（2026-12-14 起 React 菜单页
+// 联调时发现：真实数据里所有节点都被渲染成「未知」类型）。
+//
+// 同时也锁住「裸名与带前缀名都能认」这一点：写入路径产出的就是裸名。
+func TestMenuToPB_TypeStatusFromBareNames(t *testing.T) {
+	cases := []struct {
+		typ, status string
+		wantType    menuv1.Menu_Type
+		wantStatus  menuv1.Menu_Status
+	}{
+		{"CATALOG", "ON", menuv1.Menu_TYPE_CATALOG, menuv1.Menu_STATUS_ON},
+		{"MENU", "OFF", menuv1.Menu_TYPE_MENU, menuv1.Menu_STATUS_OFF},
+		{"BUTTON", "ON", menuv1.Menu_TYPE_BUTTON, menuv1.Menu_STATUS_ON},
+		// 已带前缀的值也接受（历史上有人直接存枚举名）
+		{"TYPE_MENU", "STATUS_OFF", menuv1.Menu_TYPE_MENU, menuv1.Menu_STATUS_OFF},
+		// 空值/未知值不猜，落到 UNSPECIFIED
+		{"", "", menuv1.Menu_TYPE_UNSPECIFIED, menuv1.Menu_STATUS_UNSPECIFIED},
+		{"WHATEVER", "NOPE", menuv1.Menu_TYPE_UNSPECIFIED, menuv1.Menu_STATUS_UNSPECIFIED},
+	}
+	for _, tc := range cases {
+		t.Run(tc.typ+"/"+tc.status, func(t *testing.T) {
+			pb := MenuToPB(&authmodel.Menu{ID: "m", Type: tc.typ, Status: tc.status})
+			if pb.GetType() != tc.wantType {
+				t.Errorf("type %q → %v，want %v", tc.typ, pb.GetType(), tc.wantType)
+			}
+			if pb.GetStatus() != tc.wantStatus {
+				t.Errorf("status %q → %v，want %v", tc.status, pb.GetStatus(), tc.wantStatus)
+			}
+		})
+	}
+}
+
+// TestMenuToPBTree_CarriesTypeStatusDeep 递归层同样带上枚举（子节点是本次缺陷
+// 最容易漏的地方：只看根节点会以为修好了）。
+func TestMenuToPBTree_CarriesTypeStatusDeep(t *testing.T) {
+	root := &authmodel.Menu{
+		ID: "m-root", Type: "CATALOG", Status: "ON",
+		Children: []*authmodel.Menu{
+			{ID: "m-child", Type: "MENU", Status: "OFF", ParentID: "m-root"},
+		},
+	}
+	pb := MenuToPBTree(root)
+	if pb.GetType() != menuv1.Menu_TYPE_CATALOG {
+		t.Fatalf("root type = %v", pb.GetType())
+	}
+	if len(pb.GetChildren()) != 1 {
+		t.Fatalf("children = %d", len(pb.GetChildren()))
+	}
+	child := pb.GetChildren()[0]
+	if child.GetType() != menuv1.Menu_TYPE_MENU || child.GetStatus() != menuv1.Menu_STATUS_OFF {
+		t.Fatalf("child type/status = %v/%v，want TYPE_MENU/STATUS_OFF", child.GetType(), child.GetStatus())
 	}
 }

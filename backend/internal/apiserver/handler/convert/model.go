@@ -61,13 +61,35 @@ func MenuToPB(m *authmodel.Menu) *menuv1.Menu {
 		CreatedAt: timestamppb.New(m.CreatedAt),
 		UpdatedAt: timestamppb.New(m.UpdatedAt),
 	}
-	if v, ok := menuv1.Menu_Type_value[m.Type]; ok {
-		pb.Type = menuv1.Menu_Type(v)
-	}
-	if v, ok := menuv1.Menu_Status_value[m.Status]; ok {
-		pb.Status = menuv1.Menu_Status(v)
-	}
+	pb.Type = menuTypeEnum(m.Type)
+	pb.Status = menuStatusEnum(m.Status)
 	return pb
+}
+
+// menuTypeEnum / menuStatusEnum 把 model 侧的裸名（"CATALOG" / "ON"）翻成 proto
+// 枚举。**不能直接查 *_value 表**：proto 枚举名带前缀（TYPE_CATALOG、STATUS_ON），
+// 而 model 与写入路径（gin 的 menuTypeString / menuStatusString）用的是去掉前缀
+// 的裸名。2026-12-14 实测：直接查表全部 miss，于是 type/status 恒为 0 → protojson
+// 省略该字段，前端（以及任何按 OpenAPI 契约读的客户端）看到的菜单节点完全没有
+// 类型与状态。校验由 TestMenuToPB_TypeStatusFromBareNames 钉住。
+func menuTypeEnum(s string) menuv1.Menu_Type {
+	if v, ok := menuv1.Menu_Type_value[s]; ok {
+		return menuv1.Menu_Type(v)
+	}
+	if v, ok := menuv1.Menu_Type_value["TYPE_"+s]; ok {
+		return menuv1.Menu_Type(v)
+	}
+	return menuv1.Menu_TYPE_UNSPECIFIED
+}
+
+func menuStatusEnum(s string) menuv1.Menu_Status {
+	if v, ok := menuv1.Menu_Status_value[s]; ok {
+		return menuv1.Menu_Status(v)
+	}
+	if v, ok := menuv1.Menu_Status_value["STATUS_"+s]; ok {
+		return menuv1.Menu_Status(v)
+	}
+	return menuv1.Menu_STATUS_UNSPECIFIED
 }
 
 // MenuToPBTree 菜单 model → proto（含 children 递归）。
