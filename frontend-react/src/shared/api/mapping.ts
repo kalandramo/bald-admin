@@ -13,6 +13,8 @@ import type {
   AuditResult,
   CurrentUser,
   DistributionItem,
+  LanguageList,
+  LanguageRecord,
   MenuKind,
   MenuNode,
   MenuTree,
@@ -22,7 +24,8 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { ListUsersResponse, Menu, User } from "@/api/generated/model"
+import type { Language, ListUsersResponse, Menu, User } from "@/api/generated/model"
+import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 
 /** protojson 的 Timestamp 是 RFC 3339 字符串，转成 epoch 毫秒；不可解析记为 null */
@@ -276,4 +279,28 @@ export function toMenuTree(raw: unknown): MenuTree {
 
 export function countMenuNodes(nodes: readonly MenuNode[]): number {
   return nodes.reduce((sum, node) => sum + 1 + countMenuNodes(node.children), 0)
+}
+
+/** 语言条目：契约 → 领域（时间戳转 epoch 毫秒，缺省为 null） */
+export function toLanguageRecord(wire: Language): LanguageRecord {
+  return {
+    id: wire.id ?? "",
+    languageName: wire.language_name ?? "",
+    nativeName: wire.native_name ?? "",
+    isDefault: wire.is_default ?? false,
+    enabled: wire.is_enabled ?? false,
+    sortOrder: wire.sort_order ?? 0,
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/** 语言列表：先过生成的 zod（FR-8），再逐条映射 */
+export function toLanguageList(raw: unknown): LanguageList {
+  const wire = LanguageServiceListLanguagesResponse.parse(raw)
+  const items = (wire.items ?? []).map(toLanguageRecord)
+  return {
+    items,
+    total: wire.total ?? items.length
+  }
 }

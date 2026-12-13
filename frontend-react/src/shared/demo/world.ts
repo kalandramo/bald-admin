@@ -1,5 +1,5 @@
 import type { Random } from "./random"
-import type { ListMenusResponse, Menu, User } from "@/api/generated/model"
+import type { Language, ListLanguagesResponse, ListMenusResponse, Menu, User } from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
 import type { AuditFilter } from "@/shared/api/endpoints"
 import { createRandom } from "./random"
@@ -167,6 +167,59 @@ const DEMO_MENUS: readonly Menu[] = [
   }
 ]
 
+/**
+ * 演示语言列表：与后端种子同构（zh-CN 默认、en-US、zh-TW），再补两条新语言，
+ * 其中一条停用——停用态在演示里也要看得见，否则页面的状态列没有可验样本。
+ */
+const DEMO_LANGUAGES: readonly Language[] = [
+  {
+    id: "zh-CN",
+    language_name: "中文（简体）",
+    native_name: "简体中文",
+    is_default: true,
+    is_enabled: true,
+    sort_order: 0,
+    created_at: "2026-01-06T09:12:00Z",
+    updated_at: "2026-11-28T14:03:00Z"
+  },
+  {
+    id: "en-US",
+    language_name: "英语",
+    native_name: "English",
+    is_enabled: true,
+    sort_order: 1,
+    created_at: "2026-01-06T09:12:00Z",
+    updated_at: "2026-10-02T08:21:00Z"
+  },
+  {
+    id: "zh-TW",
+    language_name: "中文（繁体）",
+    native_name: "繁體中文",
+    is_enabled: true,
+    sort_order: 100,
+    created_at: "2026-02-18T11:40:00Z",
+    updated_at: "2026-09-19T10:44:00Z"
+  },
+  {
+    id: "ja-JP",
+    language_name: "日语",
+    native_name: "日本語",
+    is_enabled: true,
+    sort_order: 200,
+    created_at: "2026-05-09T07:30:00Z",
+    updated_at: "2026-11-11T13:16:00Z"
+  },
+  {
+    id: "ko-KR",
+    language_name: "韩语",
+    native_name: "한국어",
+    is_enabled: false,
+    sort_order: 300,
+    created_at: "2026-07-21T20:55:00Z",
+    updated_at: "2026-12-01T17:39:00Z"
+  }
+] as readonly Language[]
+
 const FIRST_ID = 58_412
 const BASE_LOGINS = 386
 
@@ -284,6 +337,8 @@ export interface DemoWorld {
   users: () => readonly User[]
   /** 菜单管理页的演示数据（只读：演示模式不支持写入） */
   menus: () => ListMenusResponse
+  /** 语言管理页的演示数据（只读：演示模式不支持写入） */
+  languages: () => ListLanguagesResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -588,6 +643,12 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
       return {
         items: [...DEMO_MENUS],
         total: countDemoMenus(DEMO_MENUS)
+      }
+    },
+    languages() {
+      return {
+        items: [...DEMO_LANGUAGES],
+        total: DEMO_LANGUAGES.length
       }
     },
     loginStatus() {

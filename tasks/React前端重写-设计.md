@@ -1,7 +1,8 @@
 # React前端重写
 
 > 状态：一期（脚手架 + 登录 + 运行指挥台 + 审计流）已完成并通过全部门禁；
-> 二期进行中：orval 契约层已接入（`UserService` / `MenuService`），用户、菜单两页已迁移。
+> 二期进行中：orval 契约层已接入（`UserService` / `MenuService` / `LanguageService`），
+> 用户、菜单、语言三页已迁移。
 > 后续期（其余业务域 CRUD 迁移）见「实施计划」。
 > 代码位置：仓库根 `frontend-react/`（与现有 Vue 前端 `frontend/` 并行，互不影响）。
 
@@ -295,7 +296,7 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 
 1. 一期（本文档，已完成）：地基 + 三页 + 演示模式 + 门禁全绿。
 2. 二期（建议顺序，括号内为当前状态）：live 端到端验收 → 动态菜单路由接入
-   （`GET /admin/v1/routes`）→ 用户/菜单两页迁移（**已完成**，orval 生成 hooks + zod，
+   （`GET /admin/v1/routes`）→ 用户/菜单/语言三页迁移（**已完成**，orval 生成 hooks + zod，
    见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在 `openapi.yaml` 的 tag 面里，
    待后端把角色管理面并进契约后再做）。
 3. 三期：Vue 前端退役、CI（`.github/workflows/frontend.yml`）替换为 React 工程门禁。

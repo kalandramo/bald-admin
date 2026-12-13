@@ -95,13 +95,20 @@ const menusRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/menu/menu-page"), "MenuPage")
 })
 
+const languagesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/languages",
+  component: lazyRouteComponent(() => import("@/pages/languages/languages-page"), "LanguagesPage")
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
     dashboardRoute,
     auditRoute,
     usersRoute,
-    menusRoute
+    menusRoute,
+    languagesRoute
   ])
 ])
 

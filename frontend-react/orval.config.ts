@@ -23,7 +23,7 @@ import { defineConfig } from "orval"
 const INPUT = {
   target: "../backend/internal/apiserver/assets/openapi.yaml",
   filters: {
-    tags: ["UserService", "MenuService"]
+    tags: ["UserService", "MenuService", "LanguageService"]
   }
 }
 

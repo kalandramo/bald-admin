@@ -135,3 +135,22 @@ export interface MenuTree {
   /** 全部节点数（含子孙，非根数） */
   readonly total: number
 }
+
+/** 语言条目。id 即标准语言代码（如 zh-CN）——它是业务主键，不是 UUID */
+export interface LanguageRecord {
+  readonly id: string
+  readonly languageName: string
+  readonly nativeName: string
+  /** 是否默认语言（后端允许多条为真，未做唯一约束；页面只如实展示） */
+  readonly isDefault: boolean
+  readonly enabled: boolean
+  /** 列表排序号，升序 */
+  readonly sortOrder: number
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+export interface LanguageList {
+  readonly items: readonly LanguageRecord[]
+  readonly total: number
+}
