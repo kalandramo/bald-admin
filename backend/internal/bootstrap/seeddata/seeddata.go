@@ -182,27 +182,17 @@ func Bootstrap(ctx context.Context, repos *repo.Repositories) error {
 	// 字典种子（3 组类型 + 8 条条目）。字典是租户级业务数据，种子归属 t-default
 	// ——租户字段由实体显式携带（启动 ctx 无租户 claims，injectWriteTenant 跳过
 	// 注入，与 Secret 种子同构）。
-	dictTypes := []*authmodel.DictType{
-		{ID: "gender", TenantID: "t-default", TypeName: "性别", SortOrder: 1},
-		{ID: "status", TenantID: "t-default", TypeName: "状态", SortOrder: 2},
-		{ID: "yes_no", TenantID: "t-default", TypeName: "是否", SortOrder: 3},
-	}
+	// Enabled 必须显式写 true：它是非指针 bool，零值是 false，而 protojson 对
+	// false 会**省略**字段——漏写等于给所有客户端（含前端）一份「全部停用」的
+	// 字典，且看不到任何错误（2026-12-14 联调实测：种子的 3 组类型与 8 条条目
+	// 全部 enabled 缺失，新建的却是 true）。判据：TestSeedDictEnabledByDefault。
+	dictTypes := dictSeedTypes()
 	for _, t := range dictTypes {
 		if err := repos.DictType.Create(ctx, t); err != nil && err != store.ErrConflict {
 			return err
 		}
 	}
-	num1, num2, num3 := int32(1), int32(2), int32(3)
-	dictEntries := []*authmodel.DictEntry{
-		{ID: "gender:male", TenantID: "t-default", TypeCode: "gender", Value: "male", Label: "男", SortOrder: 1},
-		{ID: "gender:female", TenantID: "t-default", TypeCode: "gender", Value: "female", Label: "女", SortOrder: 2},
-		{ID: "gender:unknown", TenantID: "t-default", TypeCode: "gender", Value: "unknown", Label: "未知", Numeric: &num3, SortOrder: 3},
-		{ID: "status:on", TenantID: "t-default", TypeCode: "status", Value: "on", Label: "启用", Numeric: &num1, SortOrder: 1},
-		{ID: "status:off", TenantID: "t-default", TypeCode: "status", Value: "off", Label: "禁用", Numeric: &num2, SortOrder: 2},
-		{ID: "status:frozen", TenantID: "t-default", TypeCode: "status", Value: "frozen", Label: "冻结", Numeric: &num3, SortOrder: 3},
-		{ID: "yes_no:y", TenantID: "t-default", TypeCode: "yes_no", Value: "y", Label: "是", Numeric: &num1, SortOrder: 1},
-		{ID: "yes_no:n", TenantID: "t-default", TypeCode: "yes_no", Value: "n", Label: "否", Numeric: &num2, SortOrder: 2},
-	}
+	dictEntries := dictSeedEntries()
 	for _, e := range dictEntries {
 		if err := repos.DictEntry.Create(ctx, e); err != nil && err != store.ErrConflict {
 			return err
@@ -444,4 +434,36 @@ func seedPolicies(ctx context.Context, repos *repo.Repositories) error {
 		}
 	}
 	return nil
+}
+
+// dictSeedTypes / dictSeedEntries 是字典种子的**纯数据**（无 IO），从 Bootstrap
+// 里提出来是为了让判据能直接遍历断言，而不必真起一个库。
+//
+// 两条不变量（判据：TestDictSeedEnabledByDefault）：
+//   - 每组的 Enabled 必须**显式**写：它是非指针 bool，零值为 false，而 protojson
+//     对 false 会省略字段——漏写等于给所有客户端一份「全部停用」的字典，且没有
+//     任何错误提示（2026-12-14 联调实测：3 组类型 + 8 条条目全部缺 enabled，
+//     而新建的条目却是 true，两份数据在同一条契约下的表现不一致）。
+//   - 条目里要有**至少一条停用态**样本，否则页面与契约的停用分支永远没有真实
+//     数据走过。
+func dictSeedTypes() []*authmodel.DictType {
+	return []*authmodel.DictType{
+		{ID: "gender", TenantID: "t-default", TypeName: "性别", SortOrder: 1, Enabled: true},
+		{ID: "status", TenantID: "t-default", TypeName: "状态", SortOrder: 2, Enabled: true},
+		{ID: "yes_no", TenantID: "t-default", TypeName: "是否", SortOrder: 3, Enabled: true},
+	}
+}
+
+func dictSeedEntries() []*authmodel.DictEntry {
+	num1, num2, num3 := int32(1), int32(2), int32(3)
+	return []*authmodel.DictEntry{
+		{ID: "gender:male", TenantID: "t-default", TypeCode: "gender", Value: "male", Label: "男", SortOrder: 1, Enabled: true},
+		{ID: "gender:female", TenantID: "t-default", TypeCode: "gender", Value: "female", Label: "女", SortOrder: 2, Enabled: true},
+		{ID: "gender:unknown", TenantID: "t-default", TypeCode: "gender", Value: "unknown", Label: "未知", Numeric: &num3, SortOrder: 3, Enabled: true},
+		{ID: "status:on", TenantID: "t-default", TypeCode: "status", Value: "on", Label: "启用", Numeric: &num1, SortOrder: 1, Enabled: true},
+		{ID: "status:off", TenantID: "t-default", TypeCode: "status", Value: "off", Label: "禁用", Numeric: &num2, SortOrder: 2, Enabled: true},
+		{ID: "status:frozen", TenantID: "t-default", TypeCode: "status", Value: "frozen", Label: "冻结", Numeric: &num3, SortOrder: 3, Enabled: false},
+		{ID: "yes_no:y", TenantID: "t-default", TypeCode: "yes_no", Value: "y", Label: "是", Numeric: &num1, SortOrder: 1, Enabled: true},
+		{ID: "yes_no:n", TenantID: "t-default", TypeCode: "yes_no", Value: "n", Label: "否", Numeric: &num2, SortOrder: 2, Enabled: true},
+	}
 }
