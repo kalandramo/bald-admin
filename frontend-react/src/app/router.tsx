@@ -32,6 +32,11 @@ export const auditSearchSchema = z.object({
   subject: z.string().max(64).optional().catch("")
 })
 
+/** 字典页的选中类型进 URL：刷新/分享/后退都能复现同一视图 */
+const dictSearchSchema = z.object({
+  type: z.string().max(64).optional().catch(undefined)
+})
+
 /** 能进受保护页面的条件：有 token，或者明确选了演示数据 */
 function requireAccess(href: string): void {
   const hasToken = useSession.getState().token !== null
@@ -101,6 +106,13 @@ const languagesRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/languages/languages-page"), "LanguagesPage")
 })
 
+const dictsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/dicts",
+  validateSearch: dictSearchSchema,
+  component: lazyRouteComponent(() => import("@/pages/dict/dict-page"), "DictPage")
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
@@ -108,7 +120,8 @@ const routeTree = rootRoute.addChildren([
     auditRoute,
     usersRoute,
     menusRoute,
-    languagesRoute
+    languagesRoute,
+    dictsRoute
   ])
 ])
 

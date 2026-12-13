@@ -154,3 +154,42 @@ export interface LanguageList {
   readonly items: readonly LanguageRecord[]
   readonly total: number
 }
+
+/** 字典类型。id 即类型编码（如 gender），是业务主键，不是 UUID */
+export interface DictTypeRecord {
+  readonly id: string
+  readonly typeName: string
+  readonly enabled: boolean
+  readonly sortOrder: number
+  readonly remark: string
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+export interface DictTypeList {
+  readonly items: readonly DictTypeRecord[]
+  readonly total: number
+}
+
+/**
+ * 字典项。id 是 `typeCode:value` 的复合业务键，创建后 type_code / value 均不可变
+ * （改它们等于换一条业务记录，后端不提供这种更新）。
+ */
+export interface DictEntryRecord {
+  readonly id: string
+  readonly typeCode: string
+  readonly value: string
+  readonly label: string
+  /** 数值型附加信息；null = 未设置（不是 0，0 是一个合法值） */
+  readonly numeric: number | null
+  readonly sortOrder: number
+  readonly enabled: boolean
+  readonly remark: string
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+export interface DictEntryList {
+  readonly items: readonly DictEntryRecord[]
+  readonly total: number
+}

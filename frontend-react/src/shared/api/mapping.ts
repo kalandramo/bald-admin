@@ -12,6 +12,10 @@ import type {
   AuditPage,
   AuditResult,
   CurrentUser,
+  DictEntryList,
+  DictEntryRecord,
+  DictTypeList,
+  DictTypeRecord,
   DistributionItem,
   LanguageList,
   LanguageRecord,
@@ -24,7 +28,9 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { Language, ListUsersResponse, Menu, User } from "@/api/generated/model"
+import type { DictEntry, DictType, Language, ListUsersResponse, Menu, User } from "@/api/generated/model"
+import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
+import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 
@@ -303,4 +309,53 @@ export function toLanguageList(raw: unknown): LanguageList {
     items,
     total: wire.total ?? items.length
   }
+}
+
+/** 字典类型：契约 → 领域 */
+export function toDictType(wire: DictType): DictTypeRecord {
+  return {
+    id: wire.id ?? "",
+    typeName: wire.type_name ?? "",
+    enabled: wire.enabled ?? false,
+    sortOrder: wire.sort_order ?? 0,
+    remark: wire.remark ?? "",
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/** 字典类型列表：先过生成的 zod（FR-8），再逐条映射 */
+export function toDictTypeList(raw: unknown): DictTypeList {
+  const wire = DictTypeServiceListDictTypesResponse.parse(raw)
+  const items = (wire.items ?? []).map(toDictType)
+  return { items, total: wire.total ?? items.length }
+}
+
+/**
+ * 字典项：契约 → 领域。
+ *
+ * numeric 保持「未设置 ≠ 0」的区分：这列在更新请求里有 numeric_set 位，未设置
+ * 与显式 0 在后端是两种不同语义（不改 / 清空 vs 值就是 0）。领域层用 null 表达
+ * 未设置、0 表达真值 0，页面据此决定显示「—」还是「0」。
+ */
+export function toDictEntry(wire: DictEntry): DictEntryRecord {
+  return {
+    id: wire.id ?? "",
+    typeCode: wire.type_code ?? "",
+    value: wire.value ?? "",
+    label: wire.label ?? "",
+    numeric: wire.numeric ?? null,
+    sortOrder: wire.sort_order ?? 0,
+    enabled: wire.enabled ?? false,
+    remark: wire.remark ?? "",
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/** 字典项列表（某类型下，或全量）：先过生成的 zod，再逐条映射 */
+export function toDictEntryList(raw: unknown): DictEntryList {
+  const wire = DictEntryServiceListDictEntriesResponse.parse(raw)
+  const items = (wire.items ?? []).map(toDictEntry)
+  return { items, total: wire.total ?? items.length }
 }

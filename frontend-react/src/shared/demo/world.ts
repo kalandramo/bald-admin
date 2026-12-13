@@ -1,5 +1,15 @@
 import type { Random } from "./random"
-import type { Language, ListLanguagesResponse, ListMenusResponse, Menu, User } from "@/api/generated/model"
+import type {
+  DictEntry,
+  DictType,
+  Language,
+  ListDictEntriesResponse,
+  ListDictTypesResponse,
+  ListLanguagesResponse,
+  ListMenusResponse,
+  Menu,
+  User
+} from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
 import type { AuditFilter } from "@/shared/api/endpoints"
 import { createRandom } from "./random"
@@ -220,6 +230,129 @@ const DEMO_LANGUAGES: readonly Language[] = [
   }
 ] as readonly Language[]
 
+/**
+ * 演示字典：与后端种子同构（gender / status / yes_no 三组，8 条条目）。
+ * 条目 ID 是 `typeCode:value` 的复合业务键——演示数据也照这个形状给，
+ * 页面因此走与实时模式完全相同的映射与校验路径。
+ * 其中 gender:unknown 带 numeric，另有一条带 remark，覆盖「数值」「备注」两列。
+ */
+const DEMO_DICT_TYPES: readonly DictType[] = [
+  {
+    id: "gender",
+    type_name: "性别",
+    sort_order: 1,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-11-19T09:31:00Z"
+  },
+  {
+    id: "status",
+    type_name: "状态",
+    sort_order: 2,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-11-19T09:31:00Z"
+  },
+  {
+    id: "yes_no",
+    type_name: "是否",
+    sort_order: 3,
+    enabled: true,
+    created_at: "2026-02-14T07:05:00Z",
+    updated_at: "2026-10-30T15:12:00Z"
+  }
+]
+
+const DEMO_DICT_ENTRIES: readonly DictEntry[] = [
+  {
+    id: "gender:male",
+    type_code: "gender",
+    value: "male",
+    label: "男",
+    sort_order: 1,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-01-08T04:20:00Z"
+  },
+  {
+    id: "gender:female",
+    type_code: "gender",
+    value: "female",
+    label: "女",
+    sort_order: 2,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-01-08T04:20:00Z"
+  },
+  {
+    id: "gender:unknown",
+    type_code: "gender",
+    value: "unknown",
+    label: "未知",
+    numeric: 3,
+    sort_order: 3,
+    enabled: true,
+    remark: "缺省兜底项",
+    created_at: "2026-03-02T06:18:00Z",
+    updated_at: "2026-11-19T09:31:00Z"
+  },
+  {
+    id: "status:on",
+    type_code: "status",
+    value: "on",
+    label: "启用",
+    numeric: 1,
+    sort_order: 1,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-01-08T04:20:00Z"
+  },
+  {
+    id: "status:off",
+    type_code: "status",
+    value: "off",
+    label: "禁用",
+    numeric: 2,
+    sort_order: 2,
+    enabled: true,
+    created_at: "2026-01-08T04:20:00Z",
+    updated_at: "2026-01-08T04:20:00Z"
+  },
+  {
+    id: "status:frozen",
+    type_code: "status",
+    value: "frozen",
+    label: "冻结",
+    numeric: 3,
+    sort_order: 3,
+    enabled: false,
+    created_at: "2026-05-21T11:44:00Z",
+    updated_at: "2026-12-02T08:09:00Z"
+  },
+  {
+    id: "yes_no:y",
+    type_code: "yes_no",
+    value: "y",
+    label: "是",
+    numeric: 1,
+    sort_order: 1,
+    enabled: true,
+    created_at: "2026-02-14T07:05:00Z",
+    updated_at: "2026-02-14T07:05:00Z"
+  },
+  {
+    id: "yes_no:n",
+    type_code: "yes_no",
+    value: "n",
+    label: "否",
+    numeric: 2,
+    sort_order: 2,
+    enabled: true,
+    created_at: "2026-02-14T07:05:00Z",
+    updated_at: "2026-02-14T07:05:00Z"
+  }
+]
+
 const FIRST_ID = 58_412
 const BASE_LOGINS = 386
 
@@ -339,6 +472,10 @@ export interface DemoWorld {
   menus: () => ListMenusResponse
   /** 语言管理页的演示数据（只读：演示模式不支持写入） */
   languages: () => ListLanguagesResponse
+  /** 字典类型列表的演示数据（只读：演示模式不支持写入） */
+  dictTypes: () => ListDictTypesResponse
+  /** 字典项：typeCode 非空时只返回该类型下的条目（对齐后端 Cache-Aside 分支） */
+  dictEntries: (typeCode: string) => ListDictEntriesResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -649,6 +786,21 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
       return {
         items: [...DEMO_LANGUAGES],
         total: DEMO_LANGUAGES.length
+      }
+    },
+    dictTypes() {
+      return {
+        items: [...DEMO_DICT_TYPES],
+        total: DEMO_DICT_TYPES.length
+      }
+    },
+    dictEntries(typeCode) {
+      const items = typeCode === ""
+        ? DEMO_DICT_ENTRIES
+        : DEMO_DICT_ENTRIES.filter(entry => entry.type_code === typeCode)
+      return {
+        items: [...items],
+        total: items.length
       }
     },
     loginStatus() {
