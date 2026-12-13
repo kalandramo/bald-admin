@@ -9,7 +9,10 @@ export default antfu(
       indent: 2,
       quotes: "double",
       semi: false
-    }
+    },
+    // src/api/generated 为 orval 生成物（clean: true 随时全量重生成），不参与 lint
+    // ——与 Vue 侧同口径：手改生成物没有意义，lint 它只会逼人去改生成器输出。
+    ignores: ["src/api/generated/**"]
   },
   {
     rules: {

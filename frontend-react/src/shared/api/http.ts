@@ -32,15 +32,22 @@ const errorBodySchema = z.object({
   })).optional()
 })
 
-export interface RequestOptions<T> {
-  readonly method?: "GET" | "POST"
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+
+/** 一次请求的全部要素（不含响应校验）。query 值统一转字符串拼接 */
+export interface RawRequest {
+  readonly method?: HttpMethod
   readonly path: string
-  readonly query?: Readonly<Record<string, string | number | null | undefined>>
+  readonly query?: Readonly<Record<string, string | number | boolean | null | undefined>>
   readonly body?: unknown
-  readonly schema: z.ZodType<T>
   readonly timeoutMs?: number
+  readonly signal?: AbortSignal
+}
+
+export interface RequestOptions<T> extends RawRequest {
+  readonly schema: z.ZodType<T>
   /** 显式 token，覆盖从会话里取的值（登录流程里拿 token 换用户信息时用） */
-  readonly token?: string
+  readonly token?: string | null
 }
 
 export interface HttpClientOptions {
@@ -63,7 +70,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-function buildUrl(baseUrl: string, path: string, query: RequestOptions<unknown>["query"]): string {
+function buildUrl(baseUrl: string, path: string, query: RawRequest["query"]): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== "") {
@@ -77,54 +84,69 @@ function buildUrl(baseUrl: string, path: string, query: RequestOptions<unknown>[
 }
 
 /**
- * 最薄的 fetch 封装：注入 token、超时、把失败归一成 ApiFailure、用 schema 校验响应。
- * 不在这里做登出跳转之类的副作用，那是会话层的事。
+ * 最薄的请求执行体：注入 token、超时，把失败归一成 ApiFailure，返回未校验的
+ * JSON 载荷。响应校验由调用方决定——手写契约层的存量页面传 schema，生成契约层
+ * （orval hooks）在 select 里用生成的 zod schema 校验。
  */
+export async function sendJson(
+  request: RawRequest,
+  getToken: () => string | null,
+  baseUrl = ""
+): Promise<unknown> {
+  const token = getToken()
+  const headers = new Headers({ Accept: "application/json" })
+  if (request.body !== undefined) {
+    headers.set("Content-Type", "application/json")
+  }
+  if (token !== null) {
+    headers.set("Authorization", `Bearer ${token}`)
+  }
+
+  let response: Response
+  try {
+    response = await fetch(buildUrl(baseUrl, request.path, request.query), {
+      method: request.method ?? "GET",
+      headers,
+      body: request.body === undefined
+        ? undefined
+        : JSON.stringify(request.body),
+      signal: request.signal ?? AbortSignal.timeout(request.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+    })
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError"
+    throw new ApiFailure({
+      kind: "network",
+      message: timedOut ? "请求超时" : "无法连接后端服务"
+    })
+  }
+
+  const payload = parseJson(await response.text())
+
+  if (!response.ok) {
+    const parsed = errorBodySchema.safeParse(payload)
+    const body = parsed.success
+      ? parsed.data
+      : undefined
+    throw new ApiFailure({
+      kind: "http",
+      status: response.status,
+      message: body?.message ?? `请求失败（HTTP ${response.status}）`,
+      reason: body?.details?.[0]?.reason ?? null
+    })
+  }
+
+  return payload
+}
+
+/** 带响应校验的客户端（手写契约层的存量调用点用） */
 export function createHttpClient(getToken: () => string | null, options: HttpClientOptions = {}): HttpClient {
   const baseUrl = options.baseUrl ?? ""
 
   return async function request<T>(requestOptions: RequestOptions<T>): Promise<T> {
-    const token = requestOptions.token ?? getToken()
-    const headers = new Headers({ Accept: "application/json" })
-    if (requestOptions.body !== undefined) {
-      headers.set("Content-Type", "application/json")
-    }
-    if (token !== null) {
-      headers.set("Authorization", `Bearer ${token}`)
-    }
+    const { schema, token, ...raw } = requestOptions
+    const payload = await sendJson(raw, () => token ?? getToken(), baseUrl)
 
-    let response: Response
-    try {
-      response = await fetch(buildUrl(baseUrl, requestOptions.path, requestOptions.query), {
-        method: requestOptions.method ?? "GET",
-        headers,
-        body: requestOptions.body === undefined
-          ? undefined
-          : JSON.stringify(requestOptions.body),
-        signal: AbortSignal.timeout(requestOptions.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-      })
-    } catch (error) {
-      const timedOut = error instanceof DOMException && error.name === "TimeoutError"
-      throw new ApiFailure({
-        kind: "network",
-        message: timedOut ? "请求超时" : "无法连接后端服务"
-      })
-    }
-
-    const payload = parseJson(await response.text())
-
-    if (!response.ok) {
-      const parsed = errorBodySchema.safeParse(payload)
-      const body = parsed.success ? parsed.data : undefined
-      throw new ApiFailure({
-        kind: "http",
-        status: response.status,
-        message: body?.message ?? `请求失败（HTTP ${response.status}）`,
-        reason: body?.details?.[0]?.reason ?? null
-      })
-    }
-
-    const result = requestOptions.schema.safeParse(payload)
+    const result = schema.safeParse(payload)
     if (!result.success) {
       const issue = result.error.issues[0]
       const where = issue === undefined

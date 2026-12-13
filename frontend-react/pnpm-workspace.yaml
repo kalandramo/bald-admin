@@ -5,4 +5,8 @@ minimumReleaseAgeExcludePrune: true
 # 选发布超过 24 小时的版本即可。
 trustPolicy: no-downgrade
 shellEmulator: true
-allowBuilds: {}
+
+# 依赖构建脚本按需放行（orval 的 zod 生成不需要，但它的传递依赖 esbuild 需要
+# 装平台二进制；只放行这一项，别的一律保持默认禁止）。
+allowBuilds:
+  esbuild: true
