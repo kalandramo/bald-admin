@@ -100,6 +100,13 @@ export function Shell() {
           >
             用户
           </Link>
+          <Link
+            to="/menus"
+            className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
+            activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}
+          >
+            菜单
+          </Link>
         </nav>
 
         <div className="ml-auto flex flex-none items-center gap-3 sm:gap-4">

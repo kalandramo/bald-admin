@@ -106,3 +106,32 @@ export interface UserPage {
   readonly users: readonly UserRecord[]
   readonly total: number
 }
+
+/** 菜单节点类型：契约 TYPE_* 归一后的领域取值（UNSPECIFIED 记为 unknown，不假装是菜单） */
+export type MenuKind = "catalog" | "menu" | "button" | "unknown"
+
+/** 菜单节点。后端按自引用树返回，children 已按 Order 升序 */
+export interface MenuNode {
+  readonly id: string
+  /** 根节点为空串（后端以 ParentID 空表示根） */
+  readonly parentId: string
+  readonly kind: MenuKind
+  readonly name: string
+  readonly path: string
+  readonly component: string
+  /** 显示名（侧边栏文案） */
+  readonly title: string
+  readonly icon: string
+  /** 同级排序号，升序 */
+  readonly order: number
+  /** STATUS_OFF 为停用；UNSPECIFIED 视为启用（后端 Create 恒写 ON） */
+  readonly enabled: boolean
+  readonly remark: string
+  readonly children: readonly MenuNode[]
+}
+
+export interface MenuTree {
+  readonly nodes: readonly MenuNode[]
+  /** 全部节点数（含子孙，非根数） */
+  readonly total: number
+}

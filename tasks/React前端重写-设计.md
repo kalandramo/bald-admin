@@ -1,7 +1,8 @@
 # React前端重写
 
 > 状态：一期（脚手架 + 登录 + 运行指挥台 + 审计流）已完成并通过全部门禁；
-> 后续期（业务域 CRUD 迁移）见「实施计划」。
+> 二期进行中：orval 契约层已接入（`UserService` / `MenuService`），用户、菜单两页已迁移。
+> 后续期（其余业务域 CRUD 迁移）见「实施计划」。
 > 代码位置：仓库根 `frontend-react/`（与现有 Vue 前端 `frontend/` 并行，互不影响）。
 
 ## 术语表
@@ -293,8 +294,10 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 ### 实施计划
 
 1. 一期（本文档，已完成）：地基 + 三页 + 演示模式 + 门禁全绿。
-2. 二期（建议顺序）：live 端到端验收 → 动态菜单路由接入（`GET /admin/v1/routes`）→
-   用户/角色/菜单三个重表页迁移（定 orval vs zod 生成）→ 其余业务域批量迁移。
+2. 二期（建议顺序，括号内为当前状态）：live 端到端验收 → 动态菜单路由接入
+   （`GET /admin/v1/routes`）→ 用户/菜单两页迁移（**已完成**，orval 生成 hooks + zod，
+   见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在 `openapi.yaml` 的 tag 面里，
+   待后端把角色管理面并进契约后再做）。
 3. 三期：Vue 前端退役、CI（`.github/workflows/frontend.yml`）替换为 React 工程门禁。
 
 ### 开放问题与风险（含两轮审阅对照）
@@ -312,6 +315,13 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 | TS 7 升级 | 被 typescript-eslint peer 卡住 | 跟踪上游；届时同步切 oxlint 提速门禁 |
 | live 全链路与 reduced-motion | 本机后端未运行 / IAB 无法模拟媒体查询 | 列入验收清单，联调时补验 |
 | WebGL 不可用降级 | 静态图已实现，无 GPU 环境未实测 | 验收清单 |
+
+> 二期已落地的一条经验（2026-12-14）：**orval 对自引用类型生成的 `children` 是
+> `zod.array(zod.unknown())`**——递归 schema 它撑不住，于是「响应在进入领域层前必须经
+> 运行时校验」（FR-8）只覆盖了第一层，深层节点可以带着任意形状混进来。处置不是放弃校验，
+> 也不是手写第二份 DTO：从已生成的 `GetMenuResponse.shape.menu` 取出节点 schema，用它
+> 对 `children` 逐层重跑（`mapping.ts` 的 `parseMenuNode`）。判据是页面测试里那条
+> 「第三层的按钮节点也在」——它同时证明递归渲染与逐层映射成立。
 
 > 实现后同步（2026-12-12）：初版设计（手写 SVG 图表 + rAF 补间 + axios 意向）在审阅与
 > 「成熟组件优先」原则下修订为 Recharts + Motion + fetch 平台 API，axios 依赖已移除。

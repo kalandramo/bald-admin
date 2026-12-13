@@ -7,8 +7,23 @@ import type {
   TokenPairWire,
   WhoAmIWire
 } from "./contract"
-import type { AuditEvent, AuditPage, AuditResult, CurrentUser, DistributionItem, Overview, TokenPair, TrendPoint, UserPage, UserRecord } from "./domain"
-import type { ListUsersResponse, User } from "@/api/generated/model"
+import type {
+  AuditEvent,
+  AuditPage,
+  AuditResult,
+  CurrentUser,
+  DistributionItem,
+  MenuKind,
+  MenuNode,
+  MenuTree,
+  Overview,
+  TokenPair,
+  TrendPoint,
+  UserPage,
+  UserRecord
+} from "./domain"
+import type { ListUsersResponse, Menu, User } from "@/api/generated/model"
+import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 
 /** protojson 的 Timestamp 是 RFC 3339 字符串，转成 epoch 毫秒；不可解析记为 null */
 function parseTimestamp(value: string | undefined): number | null {
@@ -184,4 +199,81 @@ export function toUserPage(wire: ListUsersResponse): UserPage {
     users,
     total: wire.total ?? users.length
   }
+}
+
+/**
+ * 单个菜单节点的运行时 schema：取自已生成的 GetMenuResponse（其 menu 字段就是
+ * Menu 形状），而不是手写字段表——字段仍由契约决定，没有第二份 DTO。
+ *
+ * 递归在契约生成这一环是断的：orval 对自引用类型只能生成
+ * `children: zod.array(zod.unknown())`（它撑不住递归 schema）。所以下面用同一个
+ * 节点 schema 对 children 逐层重跑——否则只有第一层受 FR-8 的运行时校验保护，
+ * 深层节点可以带着任何形状混进领域层。
+ */
+const menuNodeSchema = MenuServiceGetMenuResponse.shape.menu.unwrap()
+
+type MenuWire = Omit<Menu, "children"> & {
+  children?: readonly MenuWire[]
+}
+
+function parseMenuNode(raw: unknown): MenuWire {
+  const { children, ...rest } = menuNodeSchema.parse(raw)
+  if (!Array.isArray(children) || children.length === 0) {
+    return rest
+  }
+  return {
+    ...rest,
+    children: children.map(child => parseMenuNode(child))
+  }
+}
+
+function menuKind(value: string | undefined): MenuKind {
+  switch (value) {
+    case "TYPE_CATALOG":
+      return "catalog"
+    case "TYPE_MENU":
+      return "menu"
+    case "TYPE_BUTTON":
+      return "button"
+    default:
+      return "unknown"
+  }
+}
+
+function toMenuNodeWire(wire: MenuWire): MenuNode {
+  return {
+    id: wire.id ?? "",
+    parentId: wire.parent_id ?? "",
+    kind: menuKind(wire.type),
+    name: wire.name ?? "",
+    path: wire.path ?? "",
+    component: wire.component ?? "",
+    title: wire.title ?? "",
+    icon: wire.icon ?? "",
+    order: wire.order ?? 0,
+    // STATUS_OFF 才是停用；UNSPECIFIED 是后端 Create 恒写 ON 的老行，按启用算
+    enabled: wire.status !== "STATUS_OFF",
+    remark: wire.remark ?? "",
+    children: (wire.children ?? []).map(toMenuNodeWire)
+  }
+}
+
+/** 单个菜单节点（创建/更新响应）→ 领域节点，同样逐层校验 */
+export function toMenuNode(raw: unknown): MenuNode {
+  return toMenuNodeWire(parseMenuNode(raw))
+}
+
+/** 生成的菜单树 → 领域树（逐层运行时校验，见 parseMenuNode 的说明） */
+export function toMenuTree(raw: unknown): MenuTree {
+  const wire = MenuServiceListMenusResponse.parse(raw)
+  const nodes = (wire.items ?? []).map(item => toMenuNodeWire(parseMenuNode(item)))
+  return {
+    nodes,
+    // total 缺省时按实际节点数兜底，而不是显示 0——树里有节点却报 0 是误导
+    total: wire.total ?? countMenuNodes(nodes)
+  }
+}
+
+export function countMenuNodes(nodes: readonly MenuNode[]): number {
+  return nodes.reduce((sum, node) => sum + 1 + countMenuNodes(node.children), 0)
 }

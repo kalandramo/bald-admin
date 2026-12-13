@@ -1,5 +1,5 @@
 import type { Random } from "./random"
-import type { User } from "@/api/generated/model"
+import type { ListMenusResponse, Menu, User } from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
 import type { AuditFilter } from "@/shared/api/endpoints"
 import { createRandom } from "./random"
@@ -59,6 +59,111 @@ const DEMO_USERS: readonly User[] = [
     roles: ["viewer"],
     created_at: "2026-09-14T12:18:00Z",
     updated_at: "2026-12-01T17:39:00Z"
+  }
+]
+
+/**
+ * 演示菜单树：与真实后端的菜单表同形状（自引用 children、TYPE_ 与 STATUS_ 枚举、
+ * RFC 3339 时间戳），页面因此走与实时模式完全相同的映射与校验路径。
+ * 结构取 bald-admin 现有域，含一个 CATALOG、三个 MENU、一个 BUTTON，
+ * 以及一个 STATUS_OFF 节点（停用态在演示里也要看得见）。
+ */
+const DEMO_MENUS: readonly Menu[] = [
+  {
+    id: "m-sys",
+    type: "TYPE_CATALOG",
+    name: "sys",
+    title: "系统管理",
+    icon: "settings",
+    order: 10,
+    status: "STATUS_ON",
+    created_at: "2026-01-06T09:12:00Z",
+    updated_at: "2026-11-28T14:03:00Z",
+    children: [
+      {
+        id: "m-sys-user",
+        parent_id: "m-sys",
+        type: "TYPE_MENU",
+        name: "sys.user",
+        title: "用户",
+        path: "/users",
+        component: "UserList",
+        icon: "users",
+        order: 10,
+        status: "STATUS_ON",
+        created_at: "2026-01-07T10:02:00Z",
+        updated_at: "2026-10-02T08:21:00Z",
+        children: [
+          {
+            id: "m-sys-user-create",
+            parent_id: "m-sys-user",
+            type: "TYPE_BUTTON",
+            name: "sys.user:create",
+            title: "新建用户",
+            order: 10,
+            status: "STATUS_ON",
+            remark: "按钮权限点",
+            created_at: "2026-01-07T10:05:00Z",
+            updated_at: "2026-09-19T10:44:00Z"
+          }
+        ]
+      },
+      {
+        id: "m-sys-menu",
+        parent_id: "m-sys",
+        type: "TYPE_MENU",
+        name: "sys.menu",
+        title: "菜单",
+        path: "/menus",
+        component: "MenuList",
+        icon: "list-tree",
+        order: 20,
+        status: "STATUS_ON",
+        created_at: "2026-01-08T11:30:00Z",
+        updated_at: "2026-11-11T13:16:00Z"
+      },
+      {
+        id: "m-sys-audit",
+        parent_id: "m-sys",
+        type: "TYPE_MENU",
+        name: "sys.audit",
+        title: "审计",
+        path: "/audit",
+        component: "AuditLog",
+        icon: "scroll",
+        order: 30,
+        status: "STATUS_ON",
+        created_at: "2026-02-18T11:40:00Z",
+        updated_at: "2026-08-03T09:02:00Z"
+      }
+    ]
+  },
+  {
+    id: "m-content",
+    type: "TYPE_CATALOG",
+    name: "content",
+    title: "内容",
+    icon: "folder",
+    order: 20,
+    status: "STATUS_ON",
+    created_at: "2026-03-27T16:05:00Z",
+    updated_at: "2026-12-01T17:39:00Z",
+    children: [
+      {
+        id: "m-content-lang",
+        parent_id: "m-content",
+        type: "TYPE_MENU",
+        name: "content.language",
+        title: "语言",
+        path: "/languages",
+        component: "LanguageList",
+        order: 10,
+        status: "STATUS_OFF",
+        remark: "暂停维护，等二期迁移",
+        created_at: "2026-05-09T07:30:00Z",
+        updated_at: "2026-12-01T17:39:00Z"
+      }
+    ]
   }
 ]
 
@@ -177,6 +282,8 @@ export interface DemoWorld {
   overview: () => Overview
   /** 用户管理页的演示数据（只读：演示模式不支持写入） */
   users: () => readonly User[]
+  /** 菜单管理页的演示数据（只读：演示模式不支持写入） */
+  menus: () => ListMenusResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -477,6 +584,12 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     users() {
       return DEMO_USERS
     },
+    menus() {
+      return {
+        items: [...DEMO_MENUS],
+        total: countDemoMenus(DEMO_MENUS)
+      }
+    },
     loginStatus() {
       return [
         { label: "allow", count: statusCounts.get("allow") ?? 0 },
@@ -525,4 +638,9 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
       }
     }
   }
+}
+
+/** 演示菜单的节点总数（含子孙）——与后端 ListMenus 的 total 语义一致 */
+function countDemoMenus(nodes: readonly Menu[]): number {
+  return nodes.reduce((sum, node) => sum + 1 + countDemoMenus(node.children ?? []), 0)
 }
