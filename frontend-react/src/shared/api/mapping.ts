@@ -7,7 +7,8 @@ import type {
   TokenPairWire,
   WhoAmIWire
 } from "./contract"
-import type { AuditEvent, AuditPage, AuditResult, CurrentUser, DistributionItem, Overview, TokenPair, TrendPoint } from "./domain"
+import type { AuditEvent, AuditPage, AuditResult, CurrentUser, DistributionItem, Overview, TokenPair, TrendPoint, UserPage, UserRecord } from "./domain"
+import type { ListUsersResponse, User } from "@/api/generated/model"
 
 /** protojson 的 Timestamp 是 RFC 3339 字符串，转成 epoch 毫秒；不可解析记为 null */
 function parseTimestamp(value: string | undefined): number | null {
@@ -163,5 +164,24 @@ export function toAuditPage(wire: AuditListWire): AuditPage {
     total: Number.isFinite(parsedTotal)
       ? parsedTotal
       : null
+  }
+}
+
+/** 生成的契约类型 → 用户条目。字段名与零值缺省止步于此 */
+export function toUserRecord(wire: User): UserRecord {
+  return {
+    id: wire.id ?? "",
+    username: wire.username ?? "",
+    roles: wire.roles ?? [],
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+export function toUserPage(wire: ListUsersResponse): UserPage {
+  const users = (wire.users ?? []).map(toUserRecord)
+  return {
+    users,
+    total: wire.total ?? users.length
   }
 }

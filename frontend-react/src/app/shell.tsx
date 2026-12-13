@@ -93,6 +93,13 @@ export function Shell() {
           >
             审计
           </Link>
+          <Link
+            to="/users"
+            className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
+            activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}
+          >
+            用户
+          </Link>
         </nav>
 
         <div className="ml-auto flex flex-none items-center gap-3 sm:gap-4">

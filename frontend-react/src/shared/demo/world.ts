@@ -1,4 +1,5 @@
 import type { Random } from "./random"
+import type { User } from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
 import type { AuditFilter } from "@/shared/api/endpoints"
 import { createRandom } from "./random"
@@ -15,6 +16,52 @@ const DAY_MS = 86_400_000
 const TREND_DAYS = 30
 const INITIAL_BACKLOG = 320
 const MAX_BACKLOG = 6000
+/** 演示用户：角色名取后端真实角色（admin / superadmin / viewer），便于与实时环境对照 */
+const DEMO_USERS: readonly User[] = [
+  {
+    id: "u-admin",
+    username: "admin",
+    roles: ["admin", "superadmin"],
+    created_at: "2026-01-06T09:12:00Z",
+    updated_at: "2026-11-28T14:03:00Z"
+  },
+  {
+    id: "u-alice",
+    username: "alice",
+    roles: ["viewer"],
+    created_at: "2026-02-18T11:40:00Z",
+    updated_at: "2026-10-02T08:21:00Z"
+  },
+  {
+    id: "u-bob",
+    username: "bob",
+    roles: ["viewer"],
+    created_at: "2026-03-27T16:05:00Z",
+    updated_at: "2026-09-19T10:44:00Z"
+  },
+  {
+    id: "u-carol",
+    username: "carol",
+    roles: ["admin"],
+    created_at: "2026-05-09T07:30:00Z",
+    updated_at: "2026-11-11T13:16:00Z"
+  },
+  {
+    id: "u-dave",
+    username: "dave",
+    roles: ["viewer"],
+    created_at: "2026-07-21T20:55:00Z",
+    updated_at: "2026-08-03T09:02:00Z"
+  },
+  {
+    id: "u-erin",
+    username: "erin",
+    roles: ["viewer"],
+    created_at: "2026-09-14T12:18:00Z",
+    updated_at: "2026-12-01T17:39:00Z"
+  }
+]
+
 const FIRST_ID = 58_412
 const BASE_LOGINS = 386
 
@@ -128,6 +175,8 @@ interface DayStat {
 
 export interface DemoWorld {
   overview: () => Overview
+  /** 用户管理页的演示数据（只读：演示模式不支持写入） */
+  users: () => readonly User[]
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -424,6 +473,9 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
       return ACTIONS
         .map(([label]) => ({ label, count: actionCounts.get(label) ?? 0 }))
         .sort((a, b) => b.count - a.count)
+    },
+    users() {
+      return DEMO_USERS
     },
     loginStatus() {
       return [

@@ -90,3 +90,19 @@ export interface AuditPage {
   /** 过滤条件下的总数，后端未给时为 null */
   readonly total: number | null
 }
+
+/** 用户条目（用户管理页）。wire 类型来自生成契约，见 mapping.ts 的 toUserRecord */
+export interface UserRecord {
+  readonly id: string
+  readonly username: string
+  readonly roles: readonly string[]
+  /** 创建时间（epoch 毫秒），缺失或不可解析时为 null */
+  readonly createdAt: number | null
+  /** 最近更新时间（epoch 毫秒），缺失或不可解析时为 null */
+  readonly updatedAt: number | null
+}
+
+export interface UserPage {
+  readonly users: readonly UserRecord[]
+  readonly total: number
+}

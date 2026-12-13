@@ -83,9 +83,15 @@ const auditRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/audit/audit-page"), "AuditPage")
 })
 
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/users",
+  component: lazyRouteComponent(() => import("@/pages/users/users-page"), "UsersPage")
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([dashboardRoute, auditRoute])
+  appRoute.addChildren([dashboardRoute, auditRoute, usersRoute])
 ])
 
 export const router = createRouter({
