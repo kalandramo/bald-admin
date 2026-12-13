@@ -114,17 +114,20 @@ export function useUpdateMenu() {
   })
 }
 
-/** 删除是级联的：后端会把该节点的整棵子树一起删掉（返回实际删除数） */
+/**
+ * 删除是级联的：后端会把该节点的整棵子树一起删掉。
+ *
+ * 但响应**不返回删除数量**——契约的 `deleted` 字段是回显的 id（实测 2026-12-14：
+ * 删一棵子树后返回 `"deleted": "menu-live-test"`，不是数字）。所以这里就按契约
+ * 原样返回 id，不编造一个计数；「会删掉几个子孙」由页面按树自己算给用户看。
+ */
 export function useDeleteMenu() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string): Promise<number> => {
+    mutationFn: async (id: string): Promise<string> => {
       const wire = await menuServiceDeleteMenu({ id })
       const parsed = MenuServiceDeleteMenuResponse.parse(wire)
-      const deleted = Number(parsed.deleted ?? "")
-      return Number.isFinite(deleted)
-        ? deleted
-        : 0
+      return parsed.deleted ?? id
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MENUS_QUERY_KEY })
   })

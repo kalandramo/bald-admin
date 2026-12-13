@@ -68,22 +68,22 @@ export function MenuPage() {
       <h1 className="sr-only">菜单管理</h1>
 
       <div className="flex flex-col gap-2">
-        <div className="panel flex-row flex-wrap items-center gap-x-4 gap-y-3 border-b-0 px-5 py-3">
-          <label className="flex items-center gap-2">
+        <div className="panel flex-col gap-2 border-b-0 px-5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+          <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
             <span className="sr-only">按标题、名称、ID、路径或组件筛选</span>
-            <Search className="size-4 text-ink-3" aria-hidden="true" />
+            <Search className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
             <input
               type="search"
               value={keyword}
               onChange={event => setKeyword(event.target.value)}
               placeholder="筛选：标题 / 名称 / ID / 路径"
-              className="h-9 w-64 border border-line-strong bg-ground px-2.5 text-sm text-ink outline-none focus:border-amber"
+              className="h-9 w-full min-w-0 max-w-64 border border-line-strong bg-ground px-2.5 text-sm text-ink outline-none focus:border-amber"
             />
           </label>
-          <span className="text-xs text-ink-3">客户端筛选（该接口返回整棵树，无查询参数）</span>
+          <span className="hidden text-xs text-ink-3 sm:inline">客户端筛选（该接口返回整棵树，无查询参数）</span>
 
-          <div className="ml-auto flex items-center gap-3">
-            <span className="num text-xs text-ink-3">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:gap-3">
+            <span className="num whitespace-nowrap text-xs text-ink-3">
               共
               {" "}
               {formatInt(tree.data?.total ?? 0)}
@@ -93,7 +93,7 @@ export function MenuPage() {
             </span>
             <Button
               variant="ghost"
-              className="h-9 px-3 text-xs"
+              className="h-9 shrink-0 whitespace-nowrap px-3 text-xs"
               onClick={() => setCollapsed(allCollapsed
                 ? new Set<string>()
                 : new Set(expandable))}
@@ -110,7 +110,7 @@ export function MenuPage() {
               variant={writable
                 ? "primary"
                 : "ghost"}
-              className="h-9"
+              className="h-9 shrink-0 whitespace-nowrap"
               onClick={() => setCreating({ parentId: "" })}
               disabled={!writable}
             >
@@ -121,7 +121,7 @@ export function MenuPage() {
         </div>
 
         {!writable && (
-          <p className="panel border-b-0 px-5 py-2 text-xs text-ink-3">
+          <p className="border border-line bg-surface px-5 py-2 text-xs text-ink-3 [text-wrap:pretty]">
             演示模式下只读：切换到「实时」并登录后可以新建、编辑、启停与删除。
           </p>
         )}
