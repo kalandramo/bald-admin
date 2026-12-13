@@ -29,9 +29,7 @@
 // 设计见 docs/设计文档.md。
 module github.com/kalandramo/bald-admin
 
-go 1.27.1
-
-toolchain go1.27.4
+go 1.27.5
 
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.1
