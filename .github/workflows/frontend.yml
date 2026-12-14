@@ -1,7 +1,11 @@
-# frontend CI：eslint + vitest + vue-tsc/vite build + 契约漂移检测。
-# 触发面 frontend/** + backend 的 openapi.yaml（monorepo 路径过滤）——后者是
-# orval 的唯一输入，spec 单独变更也要跑这里的漂移检查，拦住「重生成 spec 却
-# 忘 pnpm api:gen」。
+# frontend CI：两个前端工程各自的 eslint + 单测 + 类型/构建 + 契约漂移检测。
+#
+#   test  —— `frontend/`（Vue 3，已冻结：只留维护性验证）
+#   react —— `frontend-react/`（React，唯一演进方向，见 tasks/前端技术栈声明.md）
+#
+# 触发面 = 两个工程 + backend 的 openapi.yaml（monorepo 路径过滤）——后者是两个
+# orval 配置的共同输入，spec 单独变更也要跑漂移检查，拦住「重生成 spec 却忘
+# pnpm api:gen」。
 # 说明：
 # - 不用 pnpm test（script 是 vitest watch 模式，CI 会挂死）——显式
 #   vitest run；不用 pnpm lint（带 --fix 会改文件）——显式裸 eslint。
@@ -9,14 +13,18 @@
 #   git diff --exit-code——防止改了 spec 忘记 pnpm api:gen 导致
 #   src/api/generated 过期（orval 是 devDependency，零额外环境）。
 #   反向的 spec↔proto 新鲜度由 backend CI 的 OpenAPI asset in sync 拦。
+# - 两个工程的 pnpm 大版本不同（Vue 钉 11，React 的 packageManager 是 12.21.0），
+#   所以分成两个 job：同一个 job 里只能装一个 pnpm。
+# - 仓库根没有 package.json，因此 react job 显式给 version，不会与
+#   frontend-react/package.json 的 packageManager 字段冲突。
 name: frontend
 
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "frontend-react/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["frontend/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
+    paths: ["frontend/**", "frontend-react/**", "backend/internal/apiserver/assets/openapi.yaml", ".github/workflows/frontend.yml"]
 
 permissions:
   contents: read
@@ -55,6 +63,50 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Contract drift check
+        run: |
+          pnpm exec orval --config orval.config.ts
+          git diff --exit-code -- src/api/generated || {
+            echo "::error::src/api/generated 与 openapi.yaml 契约不一致——请执行 pnpm api:gen 并提交" >&2
+            exit 1
+          }
+
+  react:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-react
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # 与 frontend-react/package.json 的 packageManager（pnpm@12.21.0）同版。
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend-react/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm exec eslint
+
+      - name: Test
+        run: pnpm exec vitest run
+
+      # 用 vite build 而不是 pnpm build：后者的 script 是 `tsc --noEmit && vite build`，
+      # 上面的 Typecheck 已经跑过 tsc，再跑一次只是把失败归因搅浑。
+      - name: Build
+        run: pnpm exec vite build
 
       - name: Contract drift check
         run: |
