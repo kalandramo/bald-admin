@@ -7,9 +7,12 @@ import type {
   ListDictTypesResponse,
   ListLanguagesResponse,
   ListMenusResponse,
+  ListOrgUnitChildrenResponse,
+  ListOrgUnitsResponse,
   ListTasksResponse,
   ListTaskTypeNamesResponse,
   Menu,
+  OrgUnit,
   Task,
   User
 } from "@/api/generated/model"
@@ -273,6 +276,168 @@ const DEMO_DICT_TYPES: readonly DictType[] = [
  * 是为了让「运行中 / 未运行」两种渲染都走得到，不代表真实调度发生过。
  * 其余条目**省略** running / enable：protojson 不输出 false，演示数据照真实形状走。
  */
+/**
+ * 演示组织树。**懒加载形状**照后端契约：根列表只给根、`children` 不预填，
+ * 展开某个节点时才走 children 接口。所以这里存的是「扁平节点表 + parent_id」，
+ * 由下面的 orgChildren 在调用时按父节点筛出直接子节点——不是一棵预先接好的树。
+ *
+ * 字段形状也照真实响应：type 用带前缀枚举名（TYPE_*）、status 用 STATUS_*、
+ * 缺省的 leader/description 直接不写（protojson 省略空值），让映射层走真实分支。
+ */
+const DEMO_ORG_UNITS: readonly OrgUnit[] = [
+  {
+    id: "t-default:acme",
+    code: "acme",
+    name: "Acme 集团",
+    type: "TYPE_COMPANY",
+    path: "/acme",
+    status: "STATUS_ON",
+    sort_order: 1,
+    leader_name: "陈望",
+    remark: "总部",
+    created_at: "2026-01-08T03:12:00Z"
+  },
+  {
+    id: "t-default:eng",
+    code: "eng",
+    name: "研发中心",
+    type: "TYPE_DIVISION",
+    parent_id: "acme",
+    path: "/acme/eng",
+    status: "STATUS_ON",
+    sort_order: 1,
+    leader_name: "林溯",
+    created_at: "2026-01-08T03:20:00Z"
+  },
+  {
+    id: "t-default:sales",
+    code: "sales",
+    name: "销售中心",
+    type: "TYPE_DIVISION",
+    parent_id: "acme",
+    path: "/acme/sales",
+    status: "STATUS_ON",
+    sort_order: 2,
+    leader_name: "周砚",
+    created_at: "2026-01-08T03:24:00Z"
+  },
+  {
+    id: "t-default:platform",
+    code: "platform",
+    name: "平台部",
+    type: "TYPE_DEPARTMENT",
+    parent_id: "eng",
+    path: "/acme/eng/platform",
+    status: "STATUS_ON",
+    sort_order: 1,
+    leader_name: "赵珩",
+    created_at: "2026-02-02T06:40:00Z"
+  },
+  {
+    id: "t-default:backend",
+    code: "backend",
+    name: "后端组",
+    type: "TYPE_TEAM",
+    parent_id: "platform",
+    path: "/acme/eng/platform/backend",
+    status: "STATUS_ON",
+    sort_order: 1,
+    created_at: "2026-02-02T07:05:00Z"
+  },
+  {
+    id: "t-default:frontend",
+    code: "frontend",
+    name: "前端组",
+    type: "TYPE_TEAM",
+    parent_id: "platform",
+    path: "/acme/eng/platform/frontend",
+    status: "STATUS_ON",
+    sort_order: 2,
+    created_at: "2026-02-02T07:08:00Z"
+  },
+  // 停用部门：演示里也要看得见停用态（与语言/字典两页同口径）
+  {
+    id: "t-default:legacy",
+    code: "legacy",
+    name: "遗留系统部",
+    type: "TYPE_DEPARTMENT",
+    parent_id: "eng",
+    path: "/acme/eng/legacy",
+    status: "STATUS_OFF",
+    sort_order: 9,
+    remark: "待裁撤",
+    created_at: "2026-02-11T02:00:00Z"
+  },
+  {
+    id: "t-default:east",
+    code: "east",
+    name: "华东大区",
+    type: "TYPE_REGION",
+    parent_id: "sales",
+    path: "/acme/sales/east",
+    status: "STATUS_ON",
+    sort_order: 1,
+    leader_name: "周砚",
+    created_at: "2026-03-01T01:30:00Z"
+  },
+  {
+    id: "t-default:east-sh",
+    code: "east_sh",
+    name: "上海办事处",
+    type: "TYPE_BRANCH",
+    parent_id: "east",
+    path: "/acme/sales/east/east_sh",
+    status: "STATUS_ON",
+    sort_order: 1,
+    created_at: "2026-03-01T01:44:00Z"
+  },
+  {
+    id: "t-default:lab",
+    code: "lab",
+    name: "前沿实验室",
+    type: "TYPE_PROJECT",
+    path: "/acme/lab",
+    status: "STATUS_ON",
+    sort_order: 3,
+    remark: "独立核算",
+    created_at: "2026-04-15T09:00:00Z"
+  }
+]
+
+const DEMO_ORG_PAGE_SIZE = 20
+
+/** 根节点（parent_id 空）的演示分页——对齐「ListOrgUnits 只列根节点」。 */
+function demoOrgRoots(page: number): ListOrgUnitsResponse {
+  const roots = DEMO_ORG_UNITS.filter(u => (u.parent_id ?? "") === "")
+  const start = Math.max(0, (page - 1) * DEMO_ORG_PAGE_SIZE)
+  const items = roots.slice(start, start + DEMO_ORG_PAGE_SIZE) as OrgUnit[]
+  return {
+    items,
+    meta: {
+      total: String(roots.length),
+      total_pages: Math.max(1, Math.ceil(roots.length / DEMO_ORG_PAGE_SIZE)),
+      current_page: page,
+      page_size: DEMO_ORG_PAGE_SIZE,
+      current_size: items.length
+    }
+  }
+}
+
+/** 直接子节点（不递归）——对齐「ListOrgUnitChildren 只列直接子节点」。 */
+function demoOrgChildren(parentCode: string): ListOrgUnitChildrenResponse {
+  const items = DEMO_ORG_UNITS.filter(u => (u.parent_id ?? "") === parentCode) as OrgUnit[]
+  return {
+    items: [...items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+    meta: {
+      total: String(items.length),
+      total_pages: 1,
+      current_page: 1,
+      page_size: Math.max(items.length, 1),
+      current_size: items.length
+    }
+  }
+}
+
 const DEMO_TASKS: readonly Task[] = [
   {
     id: "cleanup",
@@ -525,6 +690,10 @@ export interface DemoWorld {
   tasks: () => ListTasksResponse
   /** 已注册的处理器类型名（对齐后端「无调度器返回空列表」的语义） */
   taskTypeNames: () => ListTaskTypeNamesResponse
+  /** 组织单元根节点分页（只根、children 不预填） */
+  orgUnitRoots: (page: number) => ListOrgUnitsResponse
+  /** 某节点的直接子节点（不递归） */
+  orgUnitChildren: (code: string) => ListOrgUnitChildrenResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -859,6 +1028,12 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     },
     // 演示世界没有调度器——照后端语义返回空列表（它区分「无调度器」与「无任务」，
     // 但契约只给列表，所以页面靠 control 的 503 才能区分；演示里两者都不存在）
+    orgUnitRoots(page) {
+      return demoOrgRoots(page)
+    },
+    orgUnitChildren(code) {
+      return demoOrgChildren(code)
+    },
     taskTypeNames() {
       return { type_names: [] }
     },

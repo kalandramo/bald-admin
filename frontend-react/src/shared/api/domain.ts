@@ -234,3 +234,63 @@ export interface TaskActionOutcome {
   /** start-all / restart-all 的成功计数；stop-all 为 null */
   readonly count: number | null
 }
+
+/**
+ * 组织单元类型。**注意与菜单域的差别**：这里契约给的是带前缀的枚举名
+ * （`TYPE_COMPANY`），而 `Menu.type` 是自由字符串、后端存裸名（`CATALOG`）。
+ * 两个域对「枚举字符串」的约定不一致，是仓库内的既成事实——前端在各自的映射层
+ * 归一，提交时按各自要求的形状回写（本域必须带 `TYPE_` 前缀，否则 protojson
+ * 会把它解析成 UNSPECIFIED 并被省略，实测如此）。
+ */
+export type OrgUnitKind
+  = | "company"
+    | "division"
+    | "department"
+    | "team"
+    | "project"
+    | "committee"
+    | "region"
+    | "subsidiary"
+    | "branch"
+    | "other"
+    | "unknown"
+
+/**
+ * 组织单元节点。
+ *
+ * `path` 是**组织层级路径**（`/acme/eng/platform`，只由 code 组成）。它此前把
+ * 内部主键 `<tenant>:<code>` 拼了进去（`/t-default:acme/...`），2026-12-14 已修；
+ * 老数据仍是旧形态，故页面只**展示**不解析它。
+ */
+export interface OrgUnitNode {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+  readonly kind: OrgUnitKind
+  /** 父节点 code；根节点为空串 */
+  readonly parentCode: string
+  readonly path: string
+  readonly enabled: boolean
+  readonly sortOrder: number
+  readonly leaderId: string
+  readonly leaderName: string
+  readonly remark: string
+  readonly description: string
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+/**
+ * 组织单元的一页结果。
+ *
+ * 本域与菜单不同：`GET /v1/org-units` **只返回根节点**，子节点由
+ * `GET /v1/org-units/{code}/children` 单独分页取（不递归），所以页面是懒加载树。
+ * `total` 来自 `meta.total`，契约里它是 **string**（proto int64 的 JSON 形态）。
+ */
+export interface OrgUnitPage {
+  readonly items: readonly OrgUnitNode[]
+  readonly total: number
+  readonly totalPages: number
+  readonly currentPage: number
+  readonly pageSize: number
+}

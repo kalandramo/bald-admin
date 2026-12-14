@@ -22,6 +22,9 @@ import type {
   MenuKind,
   MenuNode,
   MenuTree,
+  OrgUnitKind,
+  OrgUnitNode,
+  OrgUnitPage,
   Overview,
   TaskActionOutcome,
   TaskList,
@@ -31,11 +34,13 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, Language, ListUsersResponse, Menu, Task, User } from "@/api/generated/model"
+import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Task, User } from "@/api/generated/model"
+import { CreateOrgUnitRequestType } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
+import { OrgUnitServiceListOrgUnitsResponse } from "@/api/generated/zod/org-unit-service.zod"
 import {
   TaskServiceCountTasksResponse,
   TaskServiceListTasksResponse,
@@ -422,5 +427,152 @@ export function toTaskActionOutcome(raw: unknown, action: "start" | "stop" | "re
       const receipt = wire.message ?? "stopped"
       return { message: `已发送停止请求（后端回执 ${receipt}，不返回计数）`, count: null }
     }
+  }
+}
+
+/* ── 组织单元（懒加载树：根节点分页 + children 独立分页） ───────────────── */
+
+/** 生成物里 OrgUnit 的 type 是 `TYPE_*` 枚举名；领域侧归一成小写词。 */
+const ORG_UNIT_KINDS: readonly OrgUnitKind[] = [
+  "company",
+  "division",
+  "department",
+  "team",
+  "project",
+  "committee",
+  "region",
+  "subsidiary",
+  "branch",
+  "other"
+]
+
+/**
+ * 把契约里的 `TYPE_DIVISION` 归一成 `division`。
+ *
+ * 同时接受裸名（`DIVISION`）：本域契约给的是带前缀形态，但菜单域是裸名——收窄到
+ * 一种写法会让「将来后端统一枚举形状」变成前端事故（那时读到的值会突然不认得）。
+ * 未知值落 `unknown`，不猜。
+ */
+export function toOrgUnitKind(value: string | undefined): OrgUnitKind {
+  if (value === undefined || value === "") {
+    return "unknown"
+  }
+  const bare = value.startsWith("TYPE_")
+    ? value.slice("TYPE_".length)
+    : value
+  const lower = bare.toLowerCase()
+  return (ORG_UNIT_KINDS as readonly string[]).includes(lower)
+    ? lower as OrgUnitKind
+    : "unknown"
+}
+
+/**
+ * 领域 → 契约：提交时必须带 `TYPE_` 前缀（裸名会被 protojson 解析成 UNSPECIFIED）。
+ *
+ * 表值全部取自**生成物**的枚举常量，不手写 `"TYPE_COMPANY"` 之类的字面量——
+ * 否则契约改了（比如新增一种组织类型或改名）这里不会红，页面会静默发错值（D2）。
+ */
+const KIND_TO_WIRE: Readonly<Record<OrgUnitKind, CreateOrgUnitRequestType>> = {
+  company: CreateOrgUnitRequestType.TYPE_COMPANY,
+  division: CreateOrgUnitRequestType.TYPE_DIVISION,
+  department: CreateOrgUnitRequestType.TYPE_DEPARTMENT,
+  team: CreateOrgUnitRequestType.TYPE_TEAM,
+  project: CreateOrgUnitRequestType.TYPE_PROJECT,
+  committee: CreateOrgUnitRequestType.TYPE_COMMITTEE,
+  region: CreateOrgUnitRequestType.TYPE_REGION,
+  subsidiary: CreateOrgUnitRequestType.TYPE_SUBSIDIARY,
+  branch: CreateOrgUnitRequestType.TYPE_BRANCH,
+  other: CreateOrgUnitRequestType.TYPE_OTHER,
+  unknown: CreateOrgUnitRequestType.TYPE_UNSPECIFIED
+}
+
+export function toOrgUnitTypeWire(kind: OrgUnitKind): CreateOrgUnitRequestType {
+  return KIND_TO_WIRE[kind]
+}
+
+/** `STATUS_ON` / `ON` → enabled；未知与 UNSPECIFIED 都按停用处理（不假装启用）。 */
+function toOrgUnitEnabled(value: string | undefined): boolean {
+  if (value === undefined || value === "") {
+    return false
+  }
+  const bare = value.startsWith("STATUS_")
+    ? value.slice("STATUS_".length)
+    : value
+  return bare === "ON"
+}
+
+/** ListOrgUnitsResponse 里 OrgUnit schema 的宽松版本（children 递归校验用）。 */
+// items 在契约里是 optional（proto repeated 可为空）→ 先剥 optional 再取数组元素 schema。
+const orgUnitNodeSchema = OrgUnitServiceListOrgUnitsResponse.shape.items.unwrap().element
+
+type OrgUnitWire = Omit<OrgUnit, "children"> & {
+  children?: readonly OrgUnitWire[]
+}
+
+/**
+ * 逐层校验：与菜单页同一处限制——orval 对自引用类型只能生成
+ * `children: zod.array(zod.unknown())`。本域当前 children 恒为空（根列表不预填、
+ * children 接口返回扁平列表），但契约形状允许它有值，所以照样递归校验，
+ * 免得将来后端补上 children 时深层数据绕过 FR-8。
+ */
+function parseOrgUnitNode(raw: unknown): OrgUnitWire {
+  const { children, ...rest } = orgUnitNodeSchema.parse(raw)
+  if (!Array.isArray(children) || children.length === 0) {
+    return rest
+  }
+  return {
+    ...rest,
+    children: children.map(child => parseOrgUnitNode(child))
+  }
+}
+
+export function toOrgUnitNode(raw: unknown): OrgUnitNode {
+  return toOrgUnitNodeWire(parseOrgUnitNode(raw))
+}
+
+function toOrgUnitNodeWire(wire: OrgUnitWire): OrgUnitNode {
+  return {
+    id: wire.id ?? "",
+    code: wire.code ?? "",
+    name: wire.name ?? "",
+    kind: toOrgUnitKind(wire.type),
+    parentCode: wire.parent_id ?? "",
+    path: wire.path ?? "",
+    enabled: toOrgUnitEnabled(wire.status),
+    sortOrder: wire.sort_order ?? 0,
+    leaderId: wire.leader_id ?? "",
+    leaderName: wire.leader_name ?? "",
+    remark: wire.remark ?? "",
+    description: wire.description ?? "",
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/** `meta.total` 在契约里是 string（proto int64）；parse 失败按 0，不猜。 */
+function parseMetaTotal(value: string | undefined): number {
+  if (value === undefined || value === "") {
+    return 0
+  }
+  const n = Number.parseInt(value, 10)
+  return Number.isNaN(n)
+    ? 0
+    : n
+}
+
+/**
+ * 一页组织单元。`items` 逐条过 zod（每条都是完整节点 schema），`meta` 取分页字段。
+ * 根列表与 children 列表共用（两者响应形状相同，只有 meta 语义不同：前者 total 是
+ * 根节点总数，后者是该父节点下的直接子节点数）。
+ */
+export function toOrgUnitPage(raw: unknown): OrgUnitPage {
+  const wire = OrgUnitServiceListOrgUnitsResponse.parse(raw)
+  const meta = wire.meta
+  return {
+    items: (wire.items ?? []).map(item => toOrgUnitNode(item)),
+    total: parseMetaTotal(meta?.total),
+    totalPages: meta?.total_pages ?? 0,
+    currentPage: meta?.current_page ?? 1,
+    pageSize: meta?.page_size ?? 0
   }
 }

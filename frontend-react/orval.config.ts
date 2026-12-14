@@ -29,7 +29,8 @@ const INPUT = {
       "LanguageService",
       "DictTypeService",
       "DictEntryService",
-      "TaskService"
+      "TaskService",
+      "OrgUnitService"
     ]
   }
 }
