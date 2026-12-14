@@ -319,6 +319,7 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 | TS 7 升级 | 被 typescript-eslint peer 卡住 | 跟踪上游；届时同步切 oxlint 提速门禁 |
 | live 全链路与 reduced-motion | 本机后端未运行 / IAB 无法模拟媒体查询 | 列入验收清单，联调时补验 |
 | WebGL 不可用降级 | 静态图已实现，无 GPU 环境未实测 | 验收清单 |
+| `Task.type` 是自由字符串（任务页引入） | proto 只声明 `string type`，封闭集（PERIODIC / DELAY / WAIT_RESULT）仅存在于后端 `taskbiz` 常量里，生成物给不出枚举 | 前端在 `TaskKind` 注释里显式标注来源，不假装是生成物。**根治要给 proto 加 enum**（值保持裸名可保 wire 兼容），但那会改校验与模型转换，属后端改动，需单独评估 |
 
 > 二期已落地的一条经验（2026-12-14）：**orval 对自引用类型生成的 `children` 是
 > `zod.array(zod.unknown())`**——递归 schema 它撑不住，于是「响应在进入领域层前必须经
