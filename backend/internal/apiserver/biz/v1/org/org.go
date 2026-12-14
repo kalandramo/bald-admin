@@ -147,8 +147,17 @@ func (b *Biz) CreateOrgUnit(ctx context.Context, tenantID string, u OrgUnit) (*O
 		}
 		return nil, fmt.Errorf("org: create org unit: %w", err)
 	}
-	// Path 需要自己的 ID，创建后回填（path 含自身）。
-	m.Path = path + "/" + m.ID
+	// Path 需要自身标识，创建后回填（path 含自身）。
+	//
+	// **拼 code 而不是 m.ID**：m.ID 是内部主键 `"<tenant>:<code>"`，直接拼会把
+	// 租户前缀漏进对外字段——实测 GET /v1/org-units 返回
+	// `path: "/t-default:acme/t-default:eng"`，而同一响应的 parent_id 是干净的
+	// `"acme"`（toOrgUnit 做了 codeFromKey）。path 表达的是**组织层级**，理应只
+	// 由 code 组成：`/acme/eng`。判据：TestCreateOrgUnit_PathUsesCodes。
+	//
+	// 存量说明：本字段此前零消费者（仅存储与回读），修的是对外形状；已落库的旧行
+	// 仍是旧形态，需要重新导入或一次性迁移（仓库无种子、无消费者，未附迁移脚本）。
+	m.Path = path + "/" + m.Code
 	_, _ = b.orgUnitStore.Update(ctx, m) // best-effort（v0.11.0 起返回 (rows, error)）
 	return toOrgUnit(m), nil
 }
