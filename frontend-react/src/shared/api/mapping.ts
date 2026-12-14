@@ -23,16 +23,26 @@ import type {
   MenuNode,
   MenuTree,
   Overview,
+  TaskActionOutcome,
+  TaskList,
+  TaskRecord,
   TokenPair,
   TrendPoint,
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, Language, ListUsersResponse, Menu, User } from "@/api/generated/model"
+import type { DictEntry, DictType, Language, ListUsersResponse, Menu, Task, User } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
+import {
+  TaskServiceCountTasksResponse,
+  TaskServiceListTasksResponse,
+  TaskServiceRestartAllTasksResponse,
+  TaskServiceStartAllTasksResponse,
+  TaskServiceStopAllTasksResponse
+} from "@/api/generated/zod/task-service.zod"
 
 /** protojson 的 Timestamp 是 RFC 3339 字符串，转成 epoch 毫秒；不可解析记为 null */
 function parseTimestamp(value: string | undefined): number | null {
@@ -358,4 +368,59 @@ export function toDictEntryList(raw: unknown): DictEntryList {
   const wire = DictEntryServiceListDictEntriesResponse.parse(raw)
   const items = (wire.items ?? []).map(toDictEntry)
   return { items, total: wire.total ?? items.length }
+}
+
+/**
+ * 任务：契约 → 领域。
+ *
+ * `running` 原样透传（后端是进程内状态，缺省即 false），不做任何推断——
+ * 把「没在跑」当成「已停用」是这类页最容易犯的错，enable 与 running 是两件事。
+ */
+export function toTaskRecord(wire: Task): TaskRecord {
+  return {
+    id: wire.id ?? "",
+    typeName: wire.type_name ?? "",
+    kind: wire.type ?? "",
+    cronSpec: wire.cron_spec ?? "",
+    taskPayload: wire.task_payload ?? "",
+    enabled: wire.enable ?? false,
+    taskOptions: wire.task_options ?? "",
+    remark: wire.remark ?? "",
+    running: wire.running ?? false,
+    createdAt: parseTimestamp(wire.created_at)
+  }
+}
+
+/** 任务列表。契约里 ListTasksResponse 没有 total，用条数补齐（与 count 接口对账是另一件事） */
+export function toTaskList(raw: unknown): TaskList {
+  const wire = TaskServiceListTasksResponse.parse(raw)
+  const items = (wire.items ?? []).map(toTaskRecord)
+  return { items, total: items.length }
+}
+
+/** CountTasks：独立接口，单独校验 */
+export function toTaskCount(raw: unknown): number {
+  return TaskServiceCountTasksResponse.parse(raw).total ?? 0
+}
+
+/** 批量动作结果：start/restart 有计数，stop 只有 message——不把缺失的计数据编成 0 */
+export function toTaskActionOutcome(raw: unknown, action: "start" | "stop" | "restart"): TaskActionOutcome {
+  switch (action) {
+    case "start": {
+      const wire = TaskServiceStartAllTasksResponse.parse(raw)
+      return { message: "已启动", count: wire.started ?? 0 }
+    }
+    case "restart": {
+      const wire = TaskServiceRestartAllTasksResponse.parse(raw)
+      return { message: "已重启", count: wire.restarted ?? 0 }
+    }
+    default: {
+      // 后端 stop-all 只回一句 message，**不含计数**（start/restart 才有）。
+      // 所以文案不能写成「已停止 N 个」——那个 N 是编出来的。实测：无调度器时
+      // 它同样 200 + "stopped"（停止是幂等 no-op），更不能拿它当「确实停了」的证据。
+      const wire = TaskServiceStopAllTasksResponse.parse(raw)
+      const receipt = wire.message ?? "stopped"
+      return { message: `已发送停止请求（后端回执 ${receipt}，不返回计数）`, count: null }
+    }
+  }
 }

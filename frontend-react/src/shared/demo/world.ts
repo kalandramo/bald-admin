@@ -7,7 +7,10 @@ import type {
   ListDictTypesResponse,
   ListLanguagesResponse,
   ListMenusResponse,
+  ListTasksResponse,
+  ListTaskTypeNamesResponse,
   Menu,
+  Task,
   User
 } from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
@@ -263,6 +266,48 @@ const DEMO_DICT_TYPES: readonly DictType[] = [
   }
 ]
 
+/**
+ * 演示任务：三条任务覆盖三种 type，其中一条停用、一条 running。
+ *
+ * `running` 在后端是**进程内状态**（内存 map，重启即 false），演示里给一条 true
+ * 是为了让「运行中 / 未运行」两种渲染都走得到，不代表真实调度发生过。
+ * 其余条目**省略** running / enable：protojson 不输出 false，演示数据照真实形状走。
+ */
+const DEMO_TASKS: readonly Task[] = [
+  {
+    id: "cleanup",
+    type_name: "cleanup",
+    type: "PERIODIC",
+    cron_spec: "0 3 * * *",
+    task_payload: "{\"scope\":\"logs\"}",
+    enable: true,
+    task_options: "{\"queue\":\"default\"}",
+    remark: "每日清理过期审计日志",
+    running: true,
+    created_at: "2026-03-02T02:10:00Z"
+  },
+  {
+    id: "digest",
+    type_name: "digest",
+    type: "PERIODIC",
+    cron_spec: "*/30 * * * *",
+    enable: true,
+    remark: "每半小时汇总一次运营指标",
+    // running 缺席（不是写成 false）：真实 protojson 对 false 省略字段，
+    // 演示数据必须照这个形状走，否则「false 兜底」这类缺陷测不出来。
+    created_at: "2026-05-19T09:44:00Z"
+  },
+  {
+    id: "warmup",
+    type_name: "warmup",
+    type: "DELAY",
+    task_payload: "{\"tenant\":\"t-default\"}",
+    // enable 也缺席：停用状态在真实响应里同样是省略（零值不输出）
+    remark: "停用中：预热缓存",
+    created_at: "2026-08-11T06:00:00Z"
+  }
+]
+
 const DEMO_DICT_ENTRIES: readonly DictEntry[] = [
   {
     id: "gender:male",
@@ -476,6 +521,10 @@ export interface DemoWorld {
   dictTypes: () => ListDictTypesResponse
   /** 字典项：typeCode 非空时只返回该类型下的条目（对齐后端 Cache-Aside 分支） */
   dictEntries: (typeCode: string) => ListDictEntriesResponse
+  /** 任务列表的演示数据（只读：演示模式不支持写入与控制） */
+  tasks: () => ListTasksResponse
+  /** 已注册的处理器类型名（对齐后端「无调度器返回空列表」的语义） */
+  taskTypeNames: () => ListTaskTypeNamesResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -802,6 +851,16 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
         items: [...items],
         total: items.length
       }
+    },
+    tasks() {
+      return {
+        items: [...DEMO_TASKS]
+      }
+    },
+    // 演示世界没有调度器——照后端语义返回空列表（它区分「无调度器」与「无任务」，
+    // 但契约只给列表，所以页面靠 control 的 503 才能区分；演示里两者都不存在）
+    taskTypeNames() {
+      return { type_names: [] }
     },
     loginStatus() {
       return [

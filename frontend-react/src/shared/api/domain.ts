@@ -193,3 +193,44 @@ export interface DictEntryList {
   readonly items: readonly DictEntryRecord[]
   readonly total: number
 }
+
+/**
+ * 任务类型。契约里 `Task.type` 声明为**自由字符串**（proto 没给 enum），
+ * 所以这三个值没有生成物可依——它们对应后端 `taskbiz.TypePeriodic/TypeDelay/
+ * TypeWaitResult` 三个常量。这是契约的一处缺口：封闭集只活在 Go 常量里，
+ * 前端无法从生成物推断。修它要给 proto 加 enum（会动 wire 校验与模型转换），
+ * 属后端改动，不在本页范围内；此处如实标注来源，不假装是生成物。
+ */
+export type TaskKind = "PERIODIC" | "DELAY" | "WAIT_RESULT"
+
+/**
+ * 任务定义 + 运行态。
+ *
+ * **`running` 是进程内状态**：后端 `Biz.running` 是内存 map（typeName → entryID），
+ * 进程重启后全部归 false，且数据库里没有这一列。页面必须如实说明，不能让人以为
+ * 「running=false」等于「被停用」——停用看 enable。
+ */
+export interface TaskRecord {
+  readonly id: string
+  readonly typeName: string
+  readonly kind: string
+  readonly cronSpec: string
+  readonly taskPayload: string
+  readonly enabled: boolean
+  readonly taskOptions: string
+  readonly remark: string
+  readonly running: boolean
+  readonly createdAt: number | null
+}
+
+export interface TaskList {
+  readonly items: readonly TaskRecord[]
+  readonly total: number
+}
+
+/** 批量运维动作的返回：started / restarted 是计数，stop 只回一句 message */
+export interface TaskActionOutcome {
+  readonly message: string
+  /** start-all / restart-all 的成功计数；stop-all 为 null */
+  readonly count: number | null
+}

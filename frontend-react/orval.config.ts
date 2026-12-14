@@ -28,7 +28,8 @@ const INPUT = {
       "MenuService",
       "LanguageService",
       "DictTypeService",
-      "DictEntryService"
+      "DictEntryService",
+      "TaskService"
     ]
   }
 }

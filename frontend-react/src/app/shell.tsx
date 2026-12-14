@@ -115,6 +115,13 @@ export function Shell() {
             字典
           </Link>
           <Link
+            to="/tasks"
+            className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
+            activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}
+          >
+            任务
+          </Link>
+          <Link
             to="/languages"
             className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
             activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}
