@@ -2,8 +2,8 @@
 
 > 状态：一期（脚手架 + 登录 + 运行指挥台 + 审计流）已完成并通过全部门禁；
 > 二期进行中：orval 契约层已接入（`UserService` / `MenuService` / `LanguageService` /
-> `DictTypeService` + `DictEntryService` / `TaskService` / `OrgUnitService` / `PositionService`），
-> 用户、菜单、语言、字典、任务、组织、职位七页已迁移；
+> `DictTypeService` + `DictEntryService` / `TaskService` / `OrgUnitService` / `PositionService` /
+> `TenantService`），用户、菜单、语言、字典、任务、组织、职位、租户八页已迁移；
 > `frontend-react/` 已在 CI 观测面内（`frontend.yml` 的 `react` job）。
 > 后续期（其余业务域 CRUD 迁移）见「实施计划」。
 > 代码位置：仓库根 `frontend-react/`（与现有 Vue 前端 `frontend/` 并行，互不影响）。
@@ -298,7 +298,7 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 
 1. 一期（本文档，已完成）：地基 + 三页 + 演示模式 + 门禁全绿。
 2. 二期（建议顺序，括号内为当前状态）：live 端到端验收 → 动态菜单路由接入
-   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织/职位七页迁移（**已完成**，
+   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织/职位/租户八页迁移（**已完成**，
    orval 生成 hooks + zod，见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在
    `openapi.yaml` 的 tag 面里，待后端把角色管理面并进契约后再做）。
 3. 三期：Vue 前端退役、CI（`.github/workflows/frontend.yml`）从「两个 job 并行」收敛为只剩 React 门禁。
@@ -332,6 +332,18 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 > 也不是手写第二份 DTO：从已生成的 `GetMenuResponse.shape.menu` 取出节点 schema，用它
 > 对 `children` 逐层重跑（`mapping.ts` 的 `parseMenuNode`）。判据是页面测试里那条
 > 「第三层的按钮节点也在」——它同时证明递归渲染与逐层映射成立。
+
+> 二期第二条经验（2026-12-15）：**同一个仓里，「枚举怎么存」并不统一**——菜单/字典/租户
+> 的存储侧是裸名（`ON`、`CATALOG`），组织/职位存的是带前缀枚举名（`STATUS_ON`、
+> `TYPE_COMPANY`），而 `Task.type` 的枚举值名本身就是裸名。于是 `convert` 层直接查
+> `Xxx_value[...]` 时，**只要约定对不上就全 miss → 零值 → protojson 省略字段**，客户端
+> 连「这个租户是停用还是冻结」都看不到。
+>
+> 已按域逐个修过三次（菜单 type/status、组织 path 同源、租户状态读+写），当前口径是
+> 「**读两种都认、写按该域自己的约定**」，每处都有判据。没有统一成一种写法，是因为那要
+> 迁移存量数据（DB 里两套值形态并存），属独立改造；但**新加枚举字段时必须先确认该域的
+> 存储约定**，否则会再犯。租户那次更严重：写侧 gin 发 `STATUS_OFF`、biz 只认 `OFF`，
+> 「改状态」这个功能此前 100% 不可用。
 
 > 实现后同步（2026-12-12）：初版设计（手写 SVG 图表 + rAF 补间 + axios 意向）在审阅与
 > 「成熟组件优先」原则下修订为 Recharts + Motion + fetch 平台 API，axios 依赖已移除。
