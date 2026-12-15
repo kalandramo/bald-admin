@@ -3,9 +3,14 @@
 #   test  —— `frontend/`（Vue 3，已冻结：只留维护性验证）
 #   react —— `frontend-react/`（React，唯一演进方向，见 tasks/前端技术栈声明.md）
 #
-# 触发面 = 两个工程 + backend 的 openapi.yaml（monorepo 路径过滤）——后者是两个
-# orval 配置的共同输入，spec 单独变更也要跑漂移检查，拦住「重生成 spec 却忘
-# pnpm api:gen」。
+# 触发面 = 两个工程 + backend 的 openapi.yaml（monorepo 路径过滤）——后者是**两个
+# orval 配置的共同输入**（frontend 无 tag 过滤全量生成，frontend-react 按 tag 过滤），
+# spec 单独变更也要跑漂移检查，拦住「重生成 spec 却忘 pnpm api:gen」。
+#
+# 实测教训（2026-12-15）：改 proto 语义后只重跑了 React 侧，Vue 的生成物立刻过期，
+# 本工作流的 `test` job 当场红（`type?: string` → `type?: UpdateTaskRequestType`）。
+# 改 proto / 重生成 openapi 之后，**两个工程都要 `pnpm api:gen`**——两个 job 各拦一次，
+# 不是重复检查，而是两边都有生成物要跟。
 # 说明：
 # - 不用 pnpm test（script 是 vitest watch 模式，CI 会挂死）——显式
 #   vitest run；不用 pnpm lint（带 --fix 会改文件）——显式裸 eslint。
