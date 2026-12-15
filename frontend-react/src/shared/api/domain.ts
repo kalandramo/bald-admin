@@ -295,3 +295,53 @@ export interface OrgUnitPage {
   readonly currentPage: number
   readonly pageSize: number
 }
+
+/**
+ * 职位类型。契约给的是 proto enum（`TYPE_REGULAR` 等），归一成小写词——与组织单元
+ * 同一套读法（`OrgUnitKind` 的注释解释了「两个域枚举形状不一致」这件事）。
+ */
+export type PositionKind
+  = | "regular"
+    | "leader"
+    | "manager"
+    | "intern"
+    | "contract"
+    | "other"
+    | "unknown"
+
+/**
+ * 职位。平表，但带**两个外键式引用**：所属组织单元与汇报上级职位，两条都由后端
+ * 回填 `*_name`（`refs` 里的名字只用于展示，写回去时用 code）。
+ *
+ * `headcount` / `sortOrder` / `level` 的「改成 0」需要通过 `*_set` 位表达——契约
+ * 声明了这些位，页面也必须传（见 PositionDraft 的说明）。
+ */
+export interface PositionRecord {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+  readonly kind: PositionKind
+  readonly enabled: boolean
+  readonly headcount: number
+  readonly sortOrder: number
+  readonly level: number
+  readonly isKeyPosition: boolean
+  /** 所属组织单元 code（空 = 未分配） */
+  readonly orgUnitCode: string
+  /** 后端回填的组织名（code 对应的实体已删时可能为空） */
+  readonly orgUnitName: string
+  /** 汇报上级职位 code（空 = 无上级） */
+  readonly reportsToCode: string
+  readonly reportsToName: string
+  readonly jobFamily: string
+  readonly jobGrade: string
+  readonly remark: string
+  readonly description: string
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+export interface PositionList {
+  readonly items: readonly PositionRecord[]
+  readonly total: number
+}

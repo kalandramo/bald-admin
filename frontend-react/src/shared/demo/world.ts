@@ -9,10 +9,12 @@ import type {
   ListMenusResponse,
   ListOrgUnitChildrenResponse,
   ListOrgUnitsResponse,
+  ListPositionsResponse,
   ListTasksResponse,
   ListTaskTypeNamesResponse,
   Menu,
   OrgUnit,
+  Position,
   Task,
   User
 } from "@/api/generated/model"
@@ -404,6 +406,125 @@ const DEMO_ORG_UNITS: readonly OrgUnit[] = [
   }
 ]
 
+/**
+ * 演示职位。平表，但带两个引用（所属组织 / 汇报上级）；名称由演示世界按 code 回填，
+ * 与后端 `enrichPositions` 同形状——页面因此走同一套映射。
+ *
+ * 刻意包含三种「容易漏掉的组合」：
+ *   - 有没有上级（`reports_to_position_id` 缺省 = protojson 省略）；
+ *   - 关键岗位 + 停用（停用仍可能被标为关键）；
+ *   - headcount 缺省（0 会被省略，页面必须显示成 0 而不是「—」）。
+ */
+const DEMO_POSITIONS: readonly Omit<Position, "org_unit_name" | "reports_to_position_name">[] = [
+  {
+    id: "t-default:pos:eng_head",
+    code: "eng_head",
+    name: "研发负责人",
+    type: "TYPE_MANAGER",
+    status: "STATUS_ON",
+    org_unit_id: "eng",
+    headcount: 1,
+    is_key_position: true,
+    sort_order: 1,
+    level: 2,
+    job_family: "技术",
+    job_grade: "M2",
+    remark: "关键岗位",
+    created_at: "2026-02-03T02:10:00Z"
+  },
+  {
+    id: "t-default:pos:eng_arch",
+    code: "eng_arch",
+    name: "首席架构师",
+    type: "TYPE_LEADER",
+    status: "STATUS_ON",
+    org_unit_id: "platform",
+    reports_to_position_id: "eng_head",
+    headcount: 2,
+    is_key_position: true,
+    sort_order: 2,
+    level: 3,
+    job_family: "技术",
+    job_grade: "P7",
+    created_at: "2026-02-05T06:30:00Z"
+  },
+  {
+    id: "t-default:pos:eng_dev",
+    code: "eng_dev",
+    name: "研发工程师",
+    type: "TYPE_REGULAR",
+    status: "STATUS_ON",
+    org_unit_id: "platform",
+    reports_to_position_id: "eng_head",
+    headcount: 8,
+    sort_order: 3,
+    level: 1,
+    job_family: "技术",
+    job_grade: "P5",
+    created_at: "2026-02-05T06:40:00Z"
+  },
+  {
+    id: "t-default:pos:sales_head",
+    code: "sales_head",
+    name: "销售负责人",
+    type: "TYPE_MANAGER",
+    status: "STATUS_ON",
+    org_unit_id: "sales",
+    headcount: 1,
+    is_key_position: true,
+    sort_order: 4,
+    level: 2,
+    job_family: "销售",
+    job_grade: "M2",
+    created_at: "2026-02-06T01:20:00Z"
+  },
+  // 停用但仍标为关键（组合本身合法，页面不该把它藏起来）
+  {
+    id: "t-default:pos:legacy_lead",
+    code: "legacy_lead",
+    name: "遗留系统负责人",
+    type: "TYPE_LEADER",
+    status: "STATUS_OFF",
+    org_unit_id: "legacy",
+    is_key_position: true,
+    sort_order: 9,
+    level: 2,
+    remark: "随遗留系统部一起裁撤",
+    created_at: "2026-02-20T03:00:00Z"
+  },
+  {
+    id: "t-default:pos:intern",
+    code: "intern",
+    name: "实习生",
+    type: "TYPE_INTERN",
+    status: "STATUS_ON",
+    org_unit_id: "platform",
+    reports_to_position_id: "eng_dev",
+    sort_order: 10,
+    level: 1,
+    job_family: "技术",
+    created_at: "2026-06-01T08:00:00Z"
+  }
+]
+
+function demoPositionName(code: string): string {
+  return DEMO_POSITIONS.find(p => p.code === code)?.name ?? ""
+}
+
+function demoOrgUnitName(code: string): string {
+  return DEMO_ORG_UNITS.find(u => u.code === code)?.name ?? ""
+}
+
+/** 职位列表：按 code 回填两个名称（对齐后端 enrichPositions 的两次批量查询）。 */
+function demoPositions(): ListPositionsResponse {
+  const items = DEMO_POSITIONS.map(p => ({
+    ...p,
+    org_unit_name: demoOrgUnitName(p.org_unit_id ?? ""),
+    reports_to_position_name: demoPositionName(p.reports_to_position_id ?? "")
+  })) as Position[]
+  return { items, total: items.length }
+}
+
 const DEMO_ORG_PAGE_SIZE = 20
 
 /** 根节点（parent_id 空）的演示分页——对齐「ListOrgUnits 只列根节点」。 */
@@ -694,6 +815,8 @@ export interface DemoWorld {
   orgUnitRoots: (page: number) => ListOrgUnitsResponse
   /** 某节点的直接子节点（不递归） */
   orgUnitChildren: (code: string) => ListOrgUnitChildrenResponse
+  /** 职位列表（两个引用都已回填名称） */
+  positions: () => ListPositionsResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -1033,6 +1156,9 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     },
     orgUnitChildren(code) {
       return demoOrgChildren(code)
+    },
+    positions() {
+      return demoPositions()
     },
     taskTypeNames() {
       return { type_names: [] }

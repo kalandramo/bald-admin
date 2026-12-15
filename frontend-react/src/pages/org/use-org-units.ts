@@ -183,3 +183,76 @@ export function useDeleteOrgUnit() {
     onSuccess: () => invalidateAll(queryClient)
   })
 }
+
+/**
+ * 组织单元的**扁平索引**（code → name），供其它页的表单做「所属组织」下拉。
+ *
+ * 为什么需要它：契约**没有「全量组织」接口**——`GET /v1/org-units` 只给根节点且
+ * 分页，子节点要按 code 逐个调 `children`。所以这里做一次 BFS（逐层取 children），
+ * 把整棵树摊平。组织树通常很小（本页演示 10 个节点，2 层），代价可接受；若将来
+ * 组织规模到几百上千，应改用契约新增的全量/搜索接口，而不是把 BFS 加深。
+ *
+ * 与页面懒加载不冲突：那一页是「按需展开」，这里是「表单要全量候选」，两者需求不同。
+ */
+export interface OrgUnitOption {
+  readonly code: string
+  readonly name: string
+  readonly depth: number
+}
+
+export function useOrgUnitIndex(enabled: boolean) {
+  const source = useAppStore(state => state.source)
+  return useQuery({
+    queryKey: [...ORG_UNITS_QUERY_KEY, "index", source],
+    enabled,
+    queryFn: async (): Promise<readonly OrgUnitOption[]> => {
+      if (source === "demo") {
+        const world = getDemoWorld()
+        const out: OrgUnitOption[] = []
+        const walk = (code: string, depth: number): void => {
+          const page = toOrgUnitPage(world.orgUnitChildren(code))
+          for (const node of page.items) {
+            out.push({ code: node.code, name: node.name, depth })
+            walk(node.code, depth + 1)
+          }
+        }
+        // 演示世界没有「只给根」的入参，直接用 parent 为空来筛根
+        const roots = toOrgUnitPage(world.orgUnitRoots(1)).items
+        for (const root of roots) {
+          out.push({ code: root.code, name: root.name, depth: 0 })
+          walk(root.code, 1)
+        }
+        return out
+      }
+
+      const out: OrgUnitOption[] = []
+      const page = toOrgUnitPage(await orgUnitServiceListOrgUnits({
+        "paging.page": 1,
+        "paging.page_size": ORG_ROOTS_PAGE_SIZE
+      }))
+      for (const root of page.items) {
+        out.push({ code: root.code, name: root.name, depth: 0 })
+      }
+      // 逐层展开：BFS 而不是递归（避免深树把调用栈吃满，也让「按层」更易读）
+      let frontier = page.items.map(node => node.code)
+      let depth = 1
+      // 深度上限防御：脏数据成环时不会无限请求（后端有防环，但这里不依赖它）
+      while (frontier.length > 0 && depth <= 8) {
+        const next: string[] = []
+        for (const code of frontier) {
+          const children = toOrgUnitPage(await orgUnitServiceListOrgUnitChildren({ code }, {
+            "paging.page": 1,
+            "paging.page_size": ORG_CHILDREN_PAGE_SIZE
+          }))
+          for (const child of children.items) {
+            out.push({ code: child.code, name: child.name, depth })
+            next.push(child.code)
+          }
+        }
+        frontier = next
+        depth += 1
+      }
+      return out
+    }
+  })
+}

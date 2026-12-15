@@ -26,6 +26,9 @@ import type {
   OrgUnitNode,
   OrgUnitPage,
   Overview,
+  PositionKind,
+  PositionList,
+  PositionRecord,
   TaskActionOutcome,
   TaskList,
   TaskRecord,
@@ -34,13 +37,14 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Task, User } from "@/api/generated/model"
-import { CreateOrgUnitRequestType } from "@/api/generated/model"
+import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, User } from "@/api/generated/model"
+import { CreateOrgUnitRequestType, CreatePositionRequestStatus, CreatePositionRequestType } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 import { OrgUnitServiceListOrgUnitsResponse } from "@/api/generated/zod/org-unit-service.zod"
+import { PositionServiceListPositionsResponse } from "@/api/generated/zod/position-service.zod"
 import {
   TaskServiceCountTasksResponse,
   TaskServiceListTasksResponse,
@@ -575,4 +579,92 @@ export function toOrgUnitPage(raw: unknown): OrgUnitPage {
     currentPage: meta?.current_page ?? 1,
     pageSize: meta?.page_size ?? 0
   }
+}
+
+/* ── 职位（平表 + 两个引用，两者都回填名称） ─────────────────────────── */
+
+const POSITION_KINDS: readonly PositionKind[] = [
+  "regular",
+  "leader",
+  "manager",
+  "intern",
+  "contract",
+  "other"
+]
+
+/** `TYPE_MANAGER` / `MANAGER` → `manager`；未知落 unknown（与 OrgUnitKind 同口径）。 */
+export function toPositionKind(value: string | undefined): PositionKind {
+  if (value === undefined || value === "") {
+    return "unknown"
+  }
+  const bare = value.startsWith("TYPE_")
+    ? value.slice("TYPE_".length)
+    : value
+  const lower = bare.toLowerCase()
+  return (POSITION_KINDS as readonly string[]).includes(lower)
+    ? lower as PositionKind
+    : "unknown"
+}
+
+/** 领域 → 契约：值取自生成常量，不写字面量（D2）。 */
+const POSITION_KIND_TO_WIRE: Readonly<Record<PositionKind, CreatePositionRequestType>> = {
+  regular: CreatePositionRequestType.TYPE_REGULAR,
+  leader: CreatePositionRequestType.TYPE_LEADER,
+  manager: CreatePositionRequestType.TYPE_MANAGER,
+  intern: CreatePositionRequestType.TYPE_INTERN,
+  contract: CreatePositionRequestType.TYPE_CONTRACT,
+  other: CreatePositionRequestType.TYPE_OTHER,
+  unknown: CreatePositionRequestType.TYPE_UNSPECIFIED
+}
+
+export function toPositionTypeWire(kind: PositionKind): CreatePositionRequestType {
+  return POSITION_KIND_TO_WIRE[kind]
+}
+
+/** 启用状态 → 契约枚举（值取自生成常量）。 */
+export function toPositionStatusWire(enabled: boolean): CreatePositionRequestStatus {
+  return enabled
+    ? CreatePositionRequestStatus.STATUS_ON
+    : CreatePositionRequestStatus.STATUS_OFF
+}
+
+/** `STATUS_ON` / `ON` → enabled；未知按停用（不假装启用）。 */
+const positionEnabled = toOrgUnitEnabled
+
+const positionNodeSchema = PositionServiceListPositionsResponse.shape.items.unwrap().element
+
+export function toPositionRecord(raw: unknown): PositionRecord {
+  const wire = positionNodeSchema.parse(raw) as Position
+  return {
+    id: wire.id ?? "",
+    code: wire.code ?? "",
+    name: wire.name ?? "",
+    kind: toPositionKind(wire.type),
+    enabled: positionEnabled(wire.status),
+    headcount: wire.headcount ?? 0,
+    sortOrder: wire.sort_order ?? 0,
+    level: wire.level ?? 0,
+    isKeyPosition: wire.is_key_position ?? false,
+    orgUnitCode: wire.org_unit_id ?? "",
+    orgUnitName: wire.org_unit_name ?? "",
+    reportsToCode: wire.reports_to_position_id ?? "",
+    reportsToName: wire.reports_to_position_name ?? "",
+    jobFamily: wire.job_family ?? "",
+    jobGrade: wire.job_grade ?? "",
+    remark: wire.remark ?? "",
+    description: wire.description ?? "",
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/**
+ * 职位列表。契约里 `ListPositionsResponse` 有一个 `total`，**但我按 items 计数**：
+ * 该字段是后端 `uint32(len(out))` 的现算值（见 gin 的 ListPositions），与 items 恒等；
+ * 用它反而多一处「total 与 items 不一致时该信谁」的歧义。
+ */
+export function toPositionList(raw: unknown): PositionList {
+  const wire = PositionServiceListPositionsResponse.parse(raw)
+  const items = (wire.items ?? []).map(item => toPositionRecord(item))
+  return { items, total: items.length }
 }

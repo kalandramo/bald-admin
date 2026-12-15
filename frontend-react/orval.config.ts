@@ -30,7 +30,8 @@ const INPUT = {
       "DictTypeService",
       "DictEntryService",
       "TaskService",
-      "OrgUnitService"
+      "OrgUnitService",
+      "PositionService"
     ]
   }
 }
