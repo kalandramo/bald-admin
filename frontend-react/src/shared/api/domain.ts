@@ -375,3 +375,22 @@ export interface TenantList {
   readonly items: readonly TenantRecord[]
   readonly total: number
 }
+
+/**
+ * 已取到的机密。**只有「按 ID 取到」这一种到达方式**——机密是受限资源，契约里
+ * 没有 List RPC（`GET /v1/secret` 实测 404），所以页面不能做成列表，只能检索。
+ * 这不是页面偷懒，是后端的访问姿态：知道 ID 才拿得到，也就无法枚举。
+ *
+ * `content` 是明文（后端不做遮罩），遮罩只发生在展示层——由页面决定「先不显示、
+ * 点一下才显示」，并在切换 ID 时自动收回。
+ */
+export interface SecretRecord {
+  readonly id: string
+  readonly name: string
+  /** 明文机密内容。展示层必须默认遮罩 */
+  readonly content: string
+  /** 归属租户（后端从 ctx 租户隔离后读到的那一条） */
+  readonly tenantId: string
+  /** 本次读取的操作者名——审计语义，后端在响应里回填 */
+  readonly viewer: string
+}

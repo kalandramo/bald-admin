@@ -29,6 +29,7 @@ import type {
   PositionKind,
   PositionList,
   PositionRecord,
+  SecretRecord,
   TaskActionOutcome,
   TaskList,
   TaskRecord,
@@ -40,7 +41,7 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, Tenant, User } from "@/api/generated/model"
+import type { DictEntry, DictType, GetSecretResponse, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, Tenant, User } from "@/api/generated/model"
 import { CreateOrgUnitRequestType, CreatePositionRequestStatus, CreatePositionRequestType, TenantStatus } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
@@ -48,6 +49,7 @@ import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/langua
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 import { OrgUnitServiceListOrgUnitsResponse } from "@/api/generated/zod/org-unit-service.zod"
 import { PositionServiceListPositionsResponse } from "@/api/generated/zod/position-service.zod"
+import { SecretServiceGetSecretResponse } from "@/api/generated/zod/secret-service.zod"
 import {
   TaskServiceCountTasksResponse,
   TaskServiceListTasksResponse,
@@ -734,4 +736,35 @@ export function toTenantList(raw: unknown): TenantList {
   const wire = TenantServiceListTenantsResponse.parse(raw)
   const items = (wire.items ?? []).map(item => toTenantRecord(item))
   return { items, total: items.length }
+}
+
+/* ── 机密（受限资源：按 ID 取，无列表） ───────────────────────────────── */
+
+/**
+ * 机密响应 → 领域。getSecretResponse 在 zod 里是**直接对象**（不是 {secret: ...}
+ * 包裹），因为它沿用的是加性演化后的平铺形状（id/content/viewer/name/tenant_id）。
+ */
+export function toSecretRecord(raw: unknown): SecretRecord {
+  const wire = SecretServiceGetSecretResponse.parse(raw) as GetSecretResponse
+  return {
+    id: wire.id ?? "",
+    name: wire.name ?? "",
+    content: wire.content ?? "",
+    tenantId: wire.tenant_id ?? "",
+    viewer: wire.viewer ?? ""
+  }
+}
+
+/**
+ * 遮罩后的展示串：只露首尾各 2 个字符，中间用固定个数的星号（不按真实长度铺，
+ * 免得把密钥长度也泄露出去）。长度 <= 8 时整串遮掉。
+ */
+export function maskSecret(content: string): string {
+  if (content === "") {
+    return ""
+  }
+  if (content.length <= 8) {
+    return "••••••••"
+  }
+  return `${content.slice(0, 2)}••••${content.slice(-2)}`
 }

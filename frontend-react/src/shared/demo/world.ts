@@ -2,6 +2,7 @@ import type { Random } from "./random"
 import type {
   DictEntry,
   DictType,
+  GetSecretResponse,
   Language,
   ListDictEntriesResponse,
   ListDictTypesResponse,
@@ -571,6 +572,27 @@ function demoTenants(): ListTenantsResponse {
   }
 }
 
+/**
+ * 演示机密：与后端种子同 id / name（content 是另一串假值——真口令不该进演示数据）。
+ * `secret(id)` 只按 ID 命中；未知 ID 返回 null，由数据层转成与真实后端同码的 404。
+ */
+const DEMO_SECRETS: readonly GetSecretResponse[] = [
+  {
+    id: "s-db-pwd",
+    name: "数据库口令",
+    content: "demo-db-pwd-1a2b3c",
+    tenant_id: "t-default",
+    viewer: "admin"
+  },
+  {
+    id: "s-api-key",
+    name: "开放平台密钥",
+    content: "demo-ak-9f8e7d",
+    tenant_id: "t-default",
+    viewer: "admin"
+  }
+]
+
 const DEMO_ORG_PAGE_SIZE = 20
 
 /** 根节点（parent_id 空）的演示分页——对齐「ListOrgUnits 只列根节点」。 */
@@ -863,6 +885,8 @@ export interface DemoWorld {
   orgUnitChildren: (code: string) => ListOrgUnitChildrenResponse
   /** 职位列表（两个引用都已回填名称） */
   positions: () => ListPositionsResponse
+  /** 按 ID 取机密；未知 ID 返回 null（对齐后端 404，不是列表） */
+  secret: (id: string) => GetSecretResponse | null
   /** 租户列表（平台级：跨租户全量、不分页） */
   tenants: () => ListTenantsResponse
   loginTrend: (days: number) => TrendPoint[]
@@ -1210,6 +1234,11 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     },
     tenants() {
       return demoTenants()
+    },
+    // 受限资源：只按 ID 取。命中返回该条，未命中返回 null —— 与真实后端的
+    // 404 同语义（页面因此不需要为演示/实时写两条分支）。
+    secret(id) {
+      return DEMO_SECRETS.find(item => item.id === id) ?? null
     },
     taskTypeNames() {
       return { type_names: [] }
