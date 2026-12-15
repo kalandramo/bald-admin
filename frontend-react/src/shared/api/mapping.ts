@@ -32,13 +32,16 @@ import type {
   TaskActionOutcome,
   TaskList,
   TaskRecord,
+  TenantList,
+  TenantRecord,
+  TenantState,
   TokenPair,
   TrendPoint,
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, User } from "@/api/generated/model"
-import { CreateOrgUnitRequestType, CreatePositionRequestStatus, CreatePositionRequestType } from "@/api/generated/model"
+import type { DictEntry, DictType, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, Tenant, User } from "@/api/generated/model"
+import { CreateOrgUnitRequestType, CreatePositionRequestStatus, CreatePositionRequestType, TenantStatus } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
@@ -52,6 +55,7 @@ import {
   TaskServiceStartAllTasksResponse,
   TaskServiceStopAllTasksResponse
 } from "@/api/generated/zod/task-service.zod"
+import { TenantServiceListTenantsResponse } from "@/api/generated/zod/tenant-service.zod"
 
 /** protojson 的 Timestamp 是 RFC 3339 字符串，转成 epoch 毫秒；不可解析记为 null */
 function parseTimestamp(value: string | undefined): number | null {
@@ -666,5 +670,68 @@ export function toPositionRecord(raw: unknown): PositionRecord {
 export function toPositionList(raw: unknown): PositionList {
   const wire = PositionServiceListPositionsResponse.parse(raw)
   const items = (wire.items ?? []).map(item => toPositionRecord(item))
+  return { items, total: items.length }
+}
+
+/* ── 租户（平台级：跨租户全量、不分页） ─────────────────────────────── */
+
+const TENANT_STATE_TO_WIRE: Readonly<Record<Exclude<TenantState, "unknown">, TenantStatus>> = {
+  on: TenantStatus.STATUS_ON,
+  off: TenantStatus.STATUS_OFF,
+  freeze: TenantStatus.STATUS_FREEZE
+}
+
+/**
+ * 读：`STATUS_ON` → `on`。**未知落 unknown 而不是 on/off**——把读不懂的状态猜成
+ * 「启用」会让页面显示一个假的乐观结论。
+ */
+export function toTenantState(value: string | undefined): TenantState {
+  if (value === undefined || value === "") {
+    return "unknown"
+  }
+  switch (value) {
+    case TenantStatus.STATUS_ON:
+      return "on"
+    case TenantStatus.STATUS_OFF:
+      return "off"
+    case TenantStatus.STATUS_FREEZE:
+      return "freeze"
+    default:
+      return "unknown"
+  }
+}
+
+/** 写：只能发 ON / OFF / FREEZE 三种（UNSPECIFIED 表示「不改」，更新时不该出现）。 */
+export function toTenantStatusWire(state: Exclude<TenantState, "unknown">): TenantStatus {
+  return TENANT_STATE_TO_WIRE[state]
+}
+
+/** 平台租户受保护：后端拒删（400 `tenant/platform_protected`），页面提前禁用入口。 */
+export const PROTECTED_TENANT_ID = "platform"
+
+const tenantNodeSchema = TenantServiceListTenantsResponse.shape.items.unwrap().element
+
+export function toTenantRecord(raw: unknown): TenantRecord {
+  const wire = tenantNodeSchema.parse(raw) as Tenant
+  const id = wire.id ?? ""
+  return {
+    id,
+    name: wire.name ?? "",
+    state: toTenantState(wire.status),
+    remark: wire.remark ?? "",
+    protected: id === PROTECTED_TENANT_ID,
+    createdAt: parseTimestamp(wire.created_at),
+    updatedAt: parseTimestamp(wire.updated_at)
+  }
+}
+
+/**
+ * 租户列表。契约的 `total` 是 **uint32 → 数字**（不是组织单元那种 string），
+ * 但后端就是 `uint32(len(items))` 的现算值，所以仍以 items 为准：两边不一致时
+ * 没有「该信谁」的歧义。
+ */
+export function toTenantList(raw: unknown): TenantList {
+  const wire = TenantServiceListTenantsResponse.parse(raw)
+  const items = (wire.items ?? []).map(item => toTenantRecord(item))
   return { items, total: items.length }
 }

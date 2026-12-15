@@ -31,7 +31,8 @@ const INPUT = {
       "DictEntryService",
       "TaskService",
       "OrgUnitService",
-      "PositionService"
+      "PositionService",
+      "TenantService"
     ]
   }
 }

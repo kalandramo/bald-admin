@@ -12,10 +12,12 @@ import type {
   ListPositionsResponse,
   ListTasksResponse,
   ListTaskTypeNamesResponse,
+  ListTenantsResponse,
   Menu,
   OrgUnit,
   Position,
   Task,
+  Tenant,
   User
 } from "@/api/generated/model"
 import type { AuditEvent, AuditPage, DistributionItem, Overview, TrendPoint } from "@/shared/api/domain"
@@ -525,6 +527,50 @@ function demoPositions(): ListPositionsResponse {
   return { items, total: items.length }
 }
 
+/**
+ * 演示租户。**平台语义**：跨租户，包含受保护的 platform 与一条冻结态（FREEZE），
+ * 让页面三种状态 + 保护标记都能被看到。
+ *
+ * 与其它演示数据同口径：status 用契约的枚举名（STATUS_*），缺省字段直接省略。
+ */
+const DEMO_TENANTS: readonly Tenant[] = [
+  {
+    id: "platform",
+    name: "平台租户",
+    status: "STATUS_ON",
+    remark: "平台管理上下文",
+    created_at: "2026-01-02T00:00:00Z"
+  },
+  {
+    id: "t-default",
+    name: "默认租户",
+    status: "STATUS_ON",
+    created_at: "2026-01-02T00:05:00Z"
+  },
+  {
+    id: "t-other",
+    name: "第二租户",
+    status: "STATUS_OFF",
+    remark: "多租户隔离验证用",
+    created_at: "2026-01-02T00:10:00Z"
+  },
+  // 冻结态样本：只有租户域有这个状态，页面必须区分「停用」与「冻结」
+  {
+    id: "t-archive",
+    name: "归档租户",
+    status: "STATUS_FREEZE",
+    remark: "已冻结，仅保留数据",
+    created_at: "2026-04-20T03:00:00Z"
+  }
+]
+
+function demoTenants(): ListTenantsResponse {
+  return {
+    items: [...DEMO_TENANTS],
+    total: DEMO_TENANTS.length
+  }
+}
+
 const DEMO_ORG_PAGE_SIZE = 20
 
 /** 根节点（parent_id 空）的演示分页——对齐「ListOrgUnits 只列根节点」。 */
@@ -817,6 +863,8 @@ export interface DemoWorld {
   orgUnitChildren: (code: string) => ListOrgUnitChildrenResponse
   /** 职位列表（两个引用都已回填名称） */
   positions: () => ListPositionsResponse
+  /** 租户列表（平台级：跨租户全量、不分页） */
+  tenants: () => ListTenantsResponse
   loginTrend: (days: number) => TrendPoint[]
   operationActions: () => DistributionItem[]
   loginStatus: () => DistributionItem[]
@@ -1159,6 +1207,9 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     },
     positions() {
       return demoPositions()
+    },
+    tenants() {
+      return demoTenants()
     },
     taskTypeNames() {
       return { type_names: [] }

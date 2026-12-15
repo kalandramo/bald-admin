@@ -106,6 +106,12 @@ const languagesRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/languages/languages-page"), "LanguagesPage")
 })
 
+const tenantsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/tenants",
+  component: lazyRouteComponent(() => import("@/pages/tenants/tenants-page"), "TenantsPage")
+})
+
 const positionsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/positions",
@@ -142,7 +148,8 @@ const routeTree = rootRoute.addChildren([
     dictsRoute,
     tasksRoute,
     orgUnitsRoute,
-    positionsRoute
+    positionsRoute,
+    tenantsRoute
   ])
 ])
 

@@ -345,3 +345,33 @@ export interface PositionList {
   readonly items: readonly PositionRecord[]
   readonly total: number
 }
+
+/**
+ * 租户状态。契约给了**四个**值（比其他域多一个 `FREEZE` 冻结态），生成物里是
+ * `tenant.v1.Tenant_Status`。这里归一成小写词；`unknown` 保留「读到未指定/脏值」的情形，
+ * 页面因此能把「未知」与「停用」分开显示，而不是把两者混成一个。
+ */
+export type TenantState = "on" | "off" | "freeze" | "unknown"
+
+/**
+ * 租户。**平台级数据**：没有租户隔离（表里没有 TenantID），列表跨租户全量、
+ * 不分页（契约的 `total` 就是 items 长度）。
+ *
+ * `protected` 是前端的**保护标记**（id 为 platform）：后端会拒绝删除它
+ * （400 `tenant/platform_protected`），页面据此把删除入口直接禁用并说明——
+ * 而不是让用户点下去才吃到错误。
+ */
+export interface TenantRecord {
+  readonly id: string
+  readonly name: string
+  readonly state: TenantState
+  readonly remark: string
+  readonly protected: boolean
+  readonly createdAt: number | null
+  readonly updatedAt: number | null
+}
+
+export interface TenantList {
+  readonly items: readonly TenantRecord[]
+  readonly total: number
+}
