@@ -443,6 +443,19 @@ type Position struct {
 	Remark                string
 	Description           string
 	StartAt               *time.Time
+
+	// 四个 set 位与契约的 `*_set` 字段一一对应（proto 已声明，此前 gin 读了却被
+	// 本层丢掉——因为旧实现用「> 0 / != 0」判断是否要写）。
+	//
+	// 为什么必须有它们：`Headcount > 0` 这类判断让「改成 0」永远不生效，
+	// `IsKeyPosition` 更是**完全不可改**（旧代码根本不读该字段）。实测
+	// 2026-12-15：`{"headcount":0,"headcount_set":true}` 后 headcount 仍是 5；
+	// `{"is_key_position":false,"is_key_position_set":true}` 后仍是 true。
+	// 契约声明了 set 位就是承诺，兑现它。
+	HeadcountSet     bool
+	SortOrderSet     bool
+	LevelSet         bool
+	IsKeyPositionSet bool
 }
 
 func posID(tenantID, code string) string { return tenantID + ":pos:" + code }
@@ -579,10 +592,12 @@ func (b *Biz) UpdatePosition(ctx context.Context, tenantID, code string, p Posit
 	if p.Type != "" {
 		m.Type = p.Type
 	}
-	if p.Headcount > 0 {
+	// set 位优先（能表达 0）；否则退回「非零即更新」——保留旧调用方语义
+	// （业务代码与测试可能只填值不填 set 位）。
+	if p.HeadcountSet || p.Headcount > 0 {
 		m.Headcount = p.Headcount
 	}
-	if p.SortOrder > 0 { // O2 修复：接入
+	if p.SortOrderSet || p.SortOrder > 0 { // O2 修复：接入
 		m.SortOrder = p.SortOrder
 	}
 	if p.JobFamily != "" {
@@ -591,7 +606,7 @@ func (b *Biz) UpdatePosition(ctx context.Context, tenantID, code string, p Posit
 	if p.JobGrade != "" {
 		m.JobGrade = p.JobGrade
 	}
-	if p.Level != 0 {
+	if p.LevelSet || p.Level != 0 {
 		m.Level = p.Level
 	}
 	if p.Remark != "" {
@@ -599,6 +614,11 @@ func (b *Biz) UpdatePosition(ctx context.Context, tenantID, code string, p Posit
 	}
 	if p.Description != "" {
 		m.Description = p.Description
+	}
+	// IsKeyPosition 此前**只有创建能写**：更新路径压根不读该字段，于是「设为关键
+	// 岗位」在编辑页上改不了、也不报错。现在按 set 位认。
+	if p.IsKeyPositionSet {
+		m.IsKeyPosition = p.IsKeyPosition
 	}
 	if p.OrgUnitID != "" {
 		m.OrgUnitID = orgID(tenantID, p.OrgUnitID)

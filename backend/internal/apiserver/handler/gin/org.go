@@ -235,17 +235,19 @@ func (s *orgService) UpdatePosition(ctx context.Context, req *identityv1.UpdateP
 	if req.GetStatus() != identityv1.Position_STATUS_UNSPECIFIED {
 		in.Status = req.GetStatus().String()
 	}
+	// set 位必须**传下去**：只赋值不传标志时，biz 的「> 0」判断会把 0 丢掉
+	// （2026-12-15 实测的静默失效，见 orgbiz.Position 的字段注释）。
 	if req.GetHeadcountSet() {
-		in.Headcount = req.GetHeadcount()
+		in.Headcount, in.HeadcountSet = req.GetHeadcount(), true
 	}
 	if req.GetSortOrderSet() {
-		in.SortOrder = req.GetSortOrder()
+		in.SortOrder, in.SortOrderSet = req.GetSortOrder(), true
 	}
 	if req.GetLevelSet() {
-		in.Level = req.GetLevel()
+		in.Level, in.LevelSet = req.GetLevel(), true
 	}
 	if req.GetIsKeyPositionSet() {
-		in.IsKeyPosition = req.GetIsKeyPosition()
+		in.IsKeyPosition, in.IsKeyPositionSet = req.GetIsKeyPosition(), true
 	}
 	if err := s.biz.UpdatePosition(ctx, tenantID(ctx), req.GetCode(), in); err != nil {
 		return nil, mapBizErr(err)
