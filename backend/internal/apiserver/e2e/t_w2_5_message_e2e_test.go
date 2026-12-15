@@ -278,10 +278,10 @@ func TestWave2_5_InboxLifecycle(t *testing.T) {
 	}
 
 	// 标记已读。
-	if err := biz.MarkAsRead(ctx, rid); err != nil {
+	if err := biz.MarkAsRead(ctx, uid, rid); err != nil {
 		t.Fatalf("MarkAsRead: %v", err)
 	}
-	got, _ := biz.GetRecipient(ctx, rid)
+	got, _ := biz.GetRecipient(ctx, uid, rid)
 	if got.Status != msgbiz.RecipientRead || got.ReadAt == 0 {
 		t.Fatalf("已读后 status=%s readAt=%d", got.Status, got.ReadAt)
 	}
@@ -289,16 +289,16 @@ func TestWave2_5_InboxLifecycle(t *testing.T) {
 	// **重复标记已读 → 幂等成功，ReadAt 不变**。
 	firstReadAt := got.ReadAt
 	time.Sleep(1100 * time.Millisecond) // 跨秒，确保若重新赋值则值会变
-	if err := biz.MarkAsRead(ctx, rid); err != nil {
+	if err := biz.MarkAsRead(ctx, uid, rid); err != nil {
 		t.Fatalf("重复 MarkAsRead 应幂等成功: %v", err)
 	}
-	got2, _ := biz.GetRecipient(ctx, rid)
+	got2, _ := biz.GetRecipient(ctx, uid, rid)
 	if got2.ReadAt != firstReadAt {
 		t.Fatalf("重复标记已读改写了 ReadAt：%d → %d（幂等失效）", firstReadAt, got2.ReadAt)
 	}
 
 	// 从收件箱删除 → 列表不再出现（软删除）。
-	if err := biz.DeleteFromInbox(ctx, rid); err != nil {
+	if err := biz.DeleteFromInbox(ctx, uid, rid); err != nil {
 		t.Fatalf("DeleteFromInbox: %v", err)
 	}
 	inbox, _ = biz.ListUserInbox(ctx, uid)
@@ -306,7 +306,7 @@ func TestWave2_5_InboxLifecycle(t *testing.T) {
 		t.Fatalf("删除后收件箱仍有 %d 条, want 0", len(inbox))
 	}
 	// 但记录本身还在（软删除，可审计）。
-	got3, err := biz.GetRecipient(ctx, rid)
+	got3, err := biz.GetRecipient(ctx, uid, rid)
 	if err != nil || got3.Status != msgbiz.RecipientDeleted {
 		t.Fatalf("软删除后记录应保留且状态 DELETED: err=%v status=%v", err, got3)
 	}
@@ -339,11 +339,11 @@ func TestWave2_5_Revoke(t *testing.T) {
 		t.Fatalf("RevokeMessage: %v", err)
 	}
 
-	r1, _ := biz.GetRecipient(ctx, res.MessageID+":"+u1)
+	r1, _ := biz.GetRecipient(ctx, u1, res.MessageID+":"+u1)
 	if r1.Status != msgbiz.RecipientRevoked {
 		t.Fatalf("u1 status=%s, want REVOKED", r1.Status)
 	}
-	r2, _ := biz.GetRecipient(ctx, res.MessageID+":"+u2)
+	r2, _ := biz.GetRecipient(ctx, u2, res.MessageID+":"+u2)
 	if r2.Status != msgbiz.RecipientUnread {
 		t.Fatalf("u2 不应受影响: status=%s", r2.Status)
 	}

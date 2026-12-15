@@ -199,7 +199,8 @@ func (s *inboxService) ListUserInbox(ctx context.Context, _ *messagev1.ListUserI
 }
 
 func (s *inboxService) GetRecipient(ctx context.Context, req *messagev1.GetRecipientRequest) (*messagev1.GetRecipientResponse, error) {
-	res, err := s.biz.GetRecipient(ctx, req.GetId())
+	_, uid, _ := msgOp(ctx)
+	res, err := s.biz.GetRecipient(ctx, uid, req.GetId())
 	if err != nil {
 		return nil, mapMsgErr(err)
 	}
@@ -207,21 +208,24 @@ func (s *inboxService) GetRecipient(ctx context.Context, req *messagev1.GetRecip
 }
 
 func (s *inboxService) MarkAsRead(ctx context.Context, req *messagev1.MarkAsReadRequest) (*messagev1.MarkAsReadResponse, error) {
-	if err := s.biz.MarkAsRead(ctx, req.GetId()); err != nil {
+	_, uid, _ := msgOp(ctx)
+	if err := s.biz.MarkAsRead(ctx, uid, req.GetId()); err != nil {
 		return nil, mapMsgErr(err)
 	}
 	return &messagev1.MarkAsReadResponse{Message: "marked as read"}, nil
 }
 
 func (s *inboxService) MarkStatus(ctx context.Context, req *messagev1.MarkStatusRequest) (*messagev1.MarkStatusResponse, error) {
-	if err := s.biz.MarkStatus(ctx, req.GetIds(), req.GetStatus()); err != nil {
+	_, uid, _ := msgOp(ctx)
+	if err := s.biz.MarkStatus(ctx, uid, req.GetIds(), req.GetStatus()); err != nil {
 		return nil, mapMsgErr(err)
 	}
 	return &messagev1.MarkStatusResponse{Message: "ok"}, nil
 }
 
 func (s *inboxService) DeleteFromInbox(ctx context.Context, req *messagev1.DeleteFromInboxRequest) (*messagev1.DeleteFromInboxResponse, error) {
-	if err := s.biz.DeleteFromInbox(ctx, req.GetId()); err != nil {
+	_, uid, _ := msgOp(ctx)
+	if err := s.biz.DeleteFromInbox(ctx, uid, req.GetId()); err != nil {
 		return nil, mapMsgErr(err)
 	}
 	return &messagev1.DeleteFromInboxResponse{Message: "deleted"}, nil

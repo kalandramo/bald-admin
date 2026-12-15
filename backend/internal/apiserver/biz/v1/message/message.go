@@ -530,10 +530,15 @@ func (b *Biz) ListUserInbox(ctx context.Context, userID string) ([]Recipient, er
 	return out, nil
 }
 
-// GetRecipient 按 id 查询。
-func (b *Biz) GetRecipient(ctx context.Context, id string) (*Recipient, error) {
+// GetRecipient 按 id 查询**当前用户自己的**收件记录。
+//
+// 必须带 userID 过滤：收件记录的 id 是可推导的（`<tenant>:msg:<uuid>:<userID>`），
+// 只按 id 查等于把任何人的收件箱内容交给任何已登录用户（2026-12-15 联调实测：
+// alice 用 bob 的 id 读到了他的消息正文）。
+// 越权一律按 NotFound 处理，不区分「不存在」与「不属于你」——与 secret 域同一姿态。
+func (b *Biz) GetRecipient(ctx context.Context, userID, id string) (*Recipient, error) {
 	m, err := b.recipientStore.Get(ctx, &store.Where{
-		Filters: []*storev1.FilterCondition{store.Eq("id", id)},
+		Filters: []*storev1.FilterCondition{store.Eq("id", id), store.Eq("recipient_user_id", userID)},
 	})
 	if err != nil {
 		return nil, err
@@ -558,9 +563,9 @@ func (b *Biz) GetRecipientsByIDs(ctx context.Context, ids []string) ([]Recipient
 
 // MarkAsRead 标记已读。
 // **幂等**：已读的再标仍返回成功（不重复更新 ReadAt）。
-func (b *Biz) MarkAsRead(ctx context.Context, id string) error {
+func (b *Biz) MarkAsRead(ctx context.Context, userID, id string) error {
 	m, err := b.recipientStore.Get(ctx, &store.Where{
-		Filters: []*storev1.FilterCondition{store.Eq("id", id)},
+		Filters: []*storev1.FilterCondition{store.Eq("id", id), store.Eq("recipient_user_id", userID)},
 	})
 	if err != nil {
 		return err
@@ -578,13 +583,20 @@ func (b *Biz) MarkAsRead(ctx context.Context, id string) error {
 }
 
 // MarkStatus 批量标记状态。
-func (b *Biz) MarkStatus(ctx context.Context, ids []string, status string) error {
-	if status == "" {
-		return fmt.Errorf("%w: status required", ErrValidation)
+func (b *Biz) MarkStatus(ctx context.Context, userID string, ids []string, status string) error {
+	// 白名单：用户能自己设的只有「已读 / 未读」。DELETED 走 DeleteFromInbox，
+	// REVOKED 是发送方撤销的语义——都不该由收件人通过这个接口写入。
+	// 此前无校验，实测 `{"status":"GARBAGE"}` 会被原样落库，条目随后既不是
+	// READ 也不是 UNREAD，任何按状态分类的界面都归不了类。
+	switch status {
+	case RecipientUnread, RecipientRead:
+	default:
+		return fmt.Errorf("%w: status must be %s or %s, got %q",
+			ErrValidation, RecipientUnread, RecipientRead, status)
 	}
 	for _, id := range ids {
 		m, err := b.recipientStore.Get(ctx, &store.Where{
-			Filters: []*storev1.FilterCondition{store.Eq("id", id)},
+			Filters: []*storev1.FilterCondition{store.Eq("id", id), store.Eq("recipient_user_id", userID)},
 		})
 		if err != nil {
 			continue
@@ -603,9 +615,9 @@ func (b *Biz) MarkStatus(ctx context.Context, ids []string, status string) error
 
 // DeleteFromInbox 从收件箱删除。
 // **软删除**（标 DELETED 而非物理删）——保留投递审计痕迹。
-func (b *Biz) DeleteFromInbox(ctx context.Context, id string) error {
+func (b *Biz) DeleteFromInbox(ctx context.Context, userID, id string) error {
 	m, err := b.recipientStore.Get(ctx, &store.Where{
-		Filters: []*storev1.FilterCondition{store.Eq("id", id)},
+		Filters: []*storev1.FilterCondition{store.Eq("id", id), store.Eq("recipient_user_id", userID)},
 	})
 	if err != nil {
 		return err
