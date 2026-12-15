@@ -2,8 +2,8 @@
 
 > 状态：一期（脚手架 + 登录 + 运行指挥台 + 审计流）已完成并通过全部门禁；
 > 二期进行中：orval 契约层已接入（`UserService` / `MenuService` / `LanguageService` /
-> `DictTypeService` + `DictEntryService` / `TaskService` / `OrgUnitService`），
-> 用户、菜单、语言、字典、任务、组织六页已迁移；
+> `DictTypeService` + `DictEntryService` / `TaskService` / `OrgUnitService` / `PositionService`），
+> 用户、菜单、语言、字典、任务、组织、职位七页已迁移；
 > `frontend-react/` 已在 CI 观测面内（`frontend.yml` 的 `react` job）。
 > 后续期（其余业务域 CRUD 迁移）见「实施计划」。
 > 代码位置：仓库根 `frontend-react/`（与现有 Vue 前端 `frontend/` 并行，互不影响）。
@@ -298,8 +298,8 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 
 1. 一期（本文档，已完成）：地基 + 三页 + 演示模式 + 门禁全绿。
 2. 二期（建议顺序，括号内为当前状态）：live 端到端验收 → 动态菜单路由接入
-   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织六页迁移（**已完成**，orval
-   生成 hooks + zod，见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在
+   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织/职位七页迁移（**已完成**，
+   orval 生成 hooks + zod，见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在
    `openapi.yaml` 的 tag 面里，待后端把角色管理面并进契约后再做）。
 3. 三期：Vue 前端退役、CI（`.github/workflows/frontend.yml`）从「两个 job 并行」收敛为只剩 React 门禁。
    （React 的 CI 门禁已在二期接入：`react` job 覆盖类型 / lint / 单测 / 构建 / 契约漂移，
@@ -320,9 +320,11 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 | TS 7 升级 | 被 typescript-eslint peer 卡住 | 跟踪上游；届时同步切 oxlint 提速门禁 |
 | live 全链路与 reduced-motion | 本机后端未运行 / IAB 无法模拟媒体查询 | 列入验收清单，联调时补验 |
 | WebGL 不可用降级 | 静态图已实现，无 GPU 环境未实测 | 验收清单 |
-| `Task.type` 是自由字符串（任务页引入） | proto 只声明 `string type`，封闭集（PERIODIC / DELAY / WAIT_RESULT）仅存在于后端 `taskbiz` 常量里，生成物给不出枚举 | 前端在 `TaskKind` 注释里显式标注来源，不假装是生成物。**根治要给 proto 加 enum**（值保持裸名可保 wire 兼容），但那会改校验与模型转换，属后端改动，需单独评估 |
+| ~~`Task.type` 是自由字符串~~ | **已修**（2026-12-15）：改为 proto enum `task.v1.TaskType`，值名刻意保持裸名以保 wire 兼容（`buf.yaml` 登记 `ENUM_VALUE_PREFIX` except）。判据 `TestTaskTypeToPB_BareNames` / `TestTaskTypeFromPB_UnspecifiedIsEmpty` + 前端「选项 == 生成枚举去掉 UNSPECIFIED」 | — |
 | 两个域对「枚举字符串」的约定不一致（组织页暴露） | `Menu.type` 是自由字符串、后端存裸名（`CATALOG`）；`OrgUnit.type` 是 proto enum、存带前缀名（`TYPE_COMPANY`）。前端提交时若发错形状会被 protojson 静默解析成 UNSPECIFIED | 前端在各自映射层归一（读两种都认、写按各自要求），并在 `OrgUnitKind` / `TaskKind` 注释里写明来源。**根治是统一约定**，但那要改 proto 或改存储，属后端改动 | 后端统一枚举形状时 |
 | 组织单元的旧 `path` 数据 | 修复只作用于新写入：已落库的行仍是 `/t-default:acme` 形态 | 本仓该域无种子、无消费者，未附迁移脚本；消费者接入前需重新导入或一次性迁移 | 该域有真实存量数据时 |
+| 职位「所属组织」没有全量接口（职位页暴露） | `GET /v1/org-units` 只给根节点、分页；子节点按 code 逐个调 `children`。职位表单要选任意组织，只能 BFS 逐层取 | `useOrgUnitIndex` 做 BFS（深度上限 8），注释写明了缺口与代价。组织规模到几百上千时应改用契约新增的全量/搜索接口 | 组织数增长到影响表单响应时 |
+| 职位更新不校验 `org_unit_id` 是否存在（职位页暴露） | 创建校验（不存在 → 400），更新**不校验**——可能写出指向已删组织的悬挂引用 | 页面下拉只给真实存在的 code，不提供手填，降低触发面；根治要在 biz 的 Update 加校验（需先决定「历史脏数据是否要能被更新」） | 后端统一「引用完整性」时 |
 
 > 二期已落地的一条经验（2026-12-14）：**orval 对自引用类型生成的 `children` 是
 > `zod.array(zod.unknown())`**——递归 schema 它撑不住，于是「响应在进入领域层前必须经
