@@ -3,11 +3,12 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
+import type { CreateTaskResponseType } from './createTaskResponseType.ts';
 
 export interface CreateTaskResponse {
   id?: string;
   type_name?: string;
-  type?: string;
+  type?: CreateTaskResponseType;
   cron_spec?: string;
   task_payload?: string;
   enable?: boolean;

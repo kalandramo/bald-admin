@@ -3,11 +3,12 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
+import type { UpdateTaskRequestType } from './updateTaskRequestType.ts';
 
 export interface UpdateTaskRequest {
   type_name?: string;
   id?: string;
-  type?: string;
+  type?: UpdateTaskRequestType;
   cron_spec?: string;
   task_payload?: string;
   enable?: boolean;
