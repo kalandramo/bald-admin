@@ -29,10 +29,31 @@ func TenantToPB(t *authmodel.Tenant) *tenantv1.Tenant {
 		CreatedAt: timestamppb.New(t.CreatedAt),
 		UpdatedAt: timestamppb.New(t.UpdatedAt),
 	}
-	if v, ok := tenantv1.Tenant_Status_value[t.Status]; ok {
-		pb.Status = tenantv1.Tenant_Status(v)
-	}
+	pb.Status = tenantStatusEnum(t.Status)
 	return pb
+}
+
+// tenantStatusEnum 把存储侧的状态翻成 proto 枚举。**两种写法都认**：裸名（"ON"）
+// 与带前缀的枚举名（"STATUS_ON"）。
+//
+// 为什么必须都认：本仓各域对「枚举怎么存」的约定并不统一——菜单/字典/租户的存储侧
+// 是**裸名**（种子手写 "ON"，gin 也剥前缀），而组织/职位存的是**带前缀名**
+// （gin 用 `.String()` 直接落库）。直接查 `_value` 表时，裸名一律 miss → 零值 →
+// protojson **省略字段**，客户端连「这个租户是停用还是冻结」都看不到。
+//
+// 2026-12-15 实测：种子的 3 个租户 status 全部缺失、新建租户也缺失。判据
+// TestTenantToPB_StatusFromBareAndPrefixed。
+func tenantStatusEnum(s string) tenantv1.Tenant_Status {
+	if s == "" {
+		return tenantv1.Tenant_STATUS_UNSPECIFIED
+	}
+	if v, ok := tenantv1.Tenant_Status_value[s]; ok {
+		return tenantv1.Tenant_Status(v)
+	}
+	if v, ok := tenantv1.Tenant_Status_value["STATUS_"+s]; ok {
+		return tenantv1.Tenant_Status(v)
+	}
+	return tenantv1.Tenant_STATUS_UNSPECIFIED
 }
 
 // UserToPB 用户 model → proto（密码哈希不外泄）。

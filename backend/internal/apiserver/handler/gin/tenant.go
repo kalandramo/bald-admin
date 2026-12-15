@@ -23,6 +23,17 @@ func NewTenantService(biz *tenantbiz.Biz) *tenantService {
 	return &tenantService{biz: biz}
 }
 
+// tenantStatusString proto 枚举 → 存储用的裸名（UNSPECIFIED=不改→空串）。
+//
+// 与 biz.Update 的 switch（"ON"/"OFF"/"FREEZE"）必须同源；写成单独函数是为了能被
+// 判据直接测（否则这条只在真起服务时才暴露，正是它长期没被发现的原因）。
+func tenantStatusString(st tenantv1.Tenant_Status) string {
+	if st == tenantv1.Tenant_STATUS_UNSPECIFIED {
+		return ""
+	}
+	return st.String()[len("STATUS_"):] // "STATUS_OFF" → "OFF"
+}
+
 func (s *tenantService) ListTenants(ctx context.Context, _ *tenantv1.ListTenantsRequest) (*tenantv1.ListTenantsResponse, error) {
 	ts, err := s.biz.List(ctx)
 	if err != nil {
@@ -59,10 +70,14 @@ func (s *tenantService) UpdateTenant(ctx context.Context, req *tenantv1.UpdateTe
 		return nil, err
 	}
 	// STATUS_UNSPECIFIED 表示「不改」，映射为空串交给 biz 跳过校验。
-	status := ""
-	if req.GetStatus() != tenantv1.Tenant_STATUS_UNSPECIFIED {
-		status = req.GetStatus().String()
-	}
+	//
+	// **必须剥前缀**：`req.GetStatus().String()` 给的是 "STATUS_OFF"，而 biz.Update
+	// 的 switch 只接受裸名 "ON"/"OFF"/"FREEZE"。直接传前缀会让**每一次状态更新**都
+	// 400 `tenant/invalid_status`——2026-12-15 实测确认，且因为客户端只能发契约形状
+	// （STATUS_*），这条路径此前 100% 不可用。剥前缀后：请求 "STATUS_OFF" → "OFF" →
+	// biz 接受 → 存 "OFF" → 读侧两种都认（convert.tenantStatusEnum）→ 回来是
+	// "STATUS_OFF"。闭环。
+	status := tenantStatusString(req.GetStatus())
 	t, err := s.biz.Update(ctx, req.GetId(), req.GetName(), status, req.GetRemark())
 	if err != nil {
 		return nil, mapBizErr(err)
