@@ -394,3 +394,33 @@ export interface SecretRecord {
   /** 本次读取的操作者名——审计语义，后端在响应里回填 */
   readonly viewer: string
 }
+
+/**
+ * 收件状态。契约里是**自由字符串**（proto 只给 `string status`），但 biz 现在有
+ * 白名单：用户能自己设的只有 UNREAD / READ（2026-12-15 修，见后端判据
+ * `TestInbox_MarkStatusWhitelist`）；DELETED 由「从收件箱删除」软删写入，
+ * REVOKED 是发送方撤销的语义。
+ *
+ * 因此 `unknown` 只应出现在两种情况下：历史脏数据（修复前写进去的），或后端将来
+ * 新增了状态。页面把它单独显示成「未知状态」，不猜成已读或未读。
+ */
+export type InboxState = "unread" | "read" | "deleted" | "revoked" | "unknown"
+
+/**
+ * 收件箱条目。**每收件人一份**：同一条消息发给 3 个人就是 3 条记录，id 形如
+ * `<tenant>:msg:<uuid>:<userID>`。
+ *
+ * **用户作用域**：后端四个入口（get / markRead / markStatus / delete）都按
+ * `recipient_user_id = 当前用户` 过滤，越权一律 404（不区分「不存在」与「不是你的」）。
+ */
+export interface InboxItem {
+  readonly id: string
+  readonly messageId: string
+  readonly senderUserId: string
+  readonly title: string
+  readonly content: string
+  readonly state: InboxState
+  /** 已读时间（epoch 毫秒）；未读为 null */
+  readonly readAt: number | null
+  readonly createdAt: number | null
+}

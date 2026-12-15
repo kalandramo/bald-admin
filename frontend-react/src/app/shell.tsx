@@ -143,6 +143,13 @@ export function Shell() {
             租户
           </Link>
           <Link
+            to="/inbox"
+            className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
+            activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}
+          >
+            收件箱
+          </Link>
+          <Link
             to="/secrets"
             className="whitespace-nowrap px-3 py-1.5 text-sm text-ink-2 transition-colors duration-200 ease-out-quart hover:bg-raised hover:text-ink"
             activeProps={{ "className": "bg-raised text-ink", "aria-current": "page" }}

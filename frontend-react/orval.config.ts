@@ -33,7 +33,8 @@ const INPUT = {
       "OrgUnitService",
       "PositionService",
       "TenantService",
-      "SecretService"
+      "SecretService",
+      "InboxService"
     ]
   }
 }

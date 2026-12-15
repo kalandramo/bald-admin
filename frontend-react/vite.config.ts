@@ -20,7 +20,11 @@ export default defineConfig({
     // 与 frontend/ 同口径：接口反代到本地 bald-admin（:8080）
     proxy: {
       "/v1": { target: "http://localhost:8080", changeOrigin: true },
-      "/admin/v1": { target: "http://localhost:8080", changeOrigin: true }
+      "/admin/v1": { target: "http://localhost:8080", changeOrigin: true },
+      // SSE 是**独立端口**（契约 server.sse.addr，示例默认 :8090），不与 API 同源，
+      // 所以 /events 必须单独代理；生产环境由部署侧反代到该端口，或用
+      // VITE_SSE_BASE_URL 显式指定绝对地址。
+      "/events": { target: "http://localhost:8090", changeOrigin: true }
     }
   },
   build: {

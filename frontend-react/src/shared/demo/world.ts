@@ -14,9 +14,11 @@ import type {
   ListTasksResponse,
   ListTaskTypeNamesResponse,
   ListTenantsResponse,
+  ListUserInboxResponse,
   Menu,
   OrgUnit,
   Position,
+  Recipient,
   Task,
   Tenant,
   User
@@ -593,6 +595,44 @@ const DEMO_SECRETS: readonly GetSecretResponse[] = [
   }
 ]
 
+/**
+ * 演示收件箱：三条，覆盖「未读 / 已读 / 已撤销」三种状态（撤销态来自发送方撤回，
+ * 收件人可见但不可再改）。id 形状照抄真实后端 `<tenant>:msg:<uuid>:<userID>`。
+ */
+const DEMO_INBOX: readonly Recipient[] = [
+  {
+    id: "t-default:msg:demo-3:u-admin",
+    message_id: "t-default:msg:demo-3",
+    recipient_user_id: "u-admin",
+    sender_user_id: "u-alice",
+    title: "周报已提交",
+    content: "本期周报已提交，请复核。",
+    status: "UNREAD",
+    created_at: "2026-12-15T02:40:00Z"
+  },
+  {
+    id: "t-default:msg:demo-2:u-admin",
+    message_id: "t-default:msg:demo-2",
+    recipient_user_id: "u-admin",
+    sender_user_id: "u-bob",
+    title: "权限申请",
+    content: "申请 /v1/secret/* 的读权限，用于值班排障。",
+    status: "READ",
+    read_at: "2026-12-14T09:12:00Z",
+    created_at: "2026-12-14T08:55:00Z"
+  },
+  {
+    id: "t-default:msg:demo-1:u-admin",
+    message_id: "t-default:msg:demo-1",
+    recipient_user_id: "u-admin",
+    sender_user_id: "u-admin",
+    title: "旧通知（已撤回）",
+    content: "这条已被发送方撤回。",
+    status: "REVOKED",
+    created_at: "2026-12-13T06:00:00Z"
+  }
+]
+
 const DEMO_ORG_PAGE_SIZE = 20
 
 /** 根节点（parent_id 空）的演示分页——对齐「ListOrgUnits 只列根节点」。 */
@@ -887,6 +927,8 @@ export interface DemoWorld {
   positions: () => ListPositionsResponse
   /** 按 ID 取机密；未知 ID 返回 null（对齐后端 404，不是列表） */
   secret: (id: string) => GetSecretResponse | null
+  /** 收件箱（按时间倒序；演示模式不支持写操作） */
+  inbox: () => ListUserInboxResponse
   /** 租户列表（平台级：跨租户全量、不分页） */
   tenants: () => ListTenantsResponse
   loginTrend: (days: number) => TrendPoint[]
@@ -1239,6 +1281,11 @@ export function createDemoWorld(options: DemoWorldOptions = {}): DemoWorld {
     // 404 同语义（页面因此不需要为演示/实时写两条分支）。
     secret(id) {
       return DEMO_SECRETS.find(item => item.id === id) ?? null
+    },
+    inbox() {
+      return {
+        items: [...DEMO_INBOX]
+      }
     },
     taskTypeNames() {
       return { type_names: [] }

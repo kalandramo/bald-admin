@@ -17,6 +17,8 @@ import type {
   DictTypeList,
   DictTypeRecord,
   DistributionItem,
+  InboxItem,
+  InboxState,
   LanguageList,
   LanguageRecord,
   MenuKind,
@@ -41,10 +43,11 @@ import type {
   UserPage,
   UserRecord
 } from "./domain"
-import type { DictEntry, DictType, GetSecretResponse, Language, ListUsersResponse, Menu, OrgUnit, Position, Task, Tenant, User } from "@/api/generated/model"
+import type { DictEntry, DictType, GetSecretResponse, Language, ListUsersResponse, Menu, OrgUnit, Position, Recipient, Task, Tenant, User } from "@/api/generated/model"
 import { CreateOrgUnitRequestType, CreatePositionRequestStatus, CreatePositionRequestType, TenantStatus } from "@/api/generated/model"
 import { DictEntryServiceListDictEntriesResponse } from "@/api/generated/zod/dict-entry-service.zod"
 import { DictTypeServiceListDictTypesResponse } from "@/api/generated/zod/dict-type-service.zod"
+import { InboxServiceListUserInboxResponse } from "@/api/generated/zod/inbox-service.zod"
 import { LanguageServiceListLanguagesResponse } from "@/api/generated/zod/language-service.zod"
 import { MenuServiceGetMenuResponse, MenuServiceListMenusResponse } from "@/api/generated/zod/menu-service.zod"
 import { OrgUnitServiceListOrgUnitsResponse } from "@/api/generated/zod/org-unit-service.zod"
@@ -767,4 +770,48 @@ export function maskSecret(content: string): string {
     return "••••••••"
   }
   return `${content.slice(0, 2)}••••${content.slice(-2)}`
+}
+
+/* ── 收件箱 ───────────────────────────────────────────────────────────── */
+
+/** 契约的自由字符串 → 领域状态。未知值单独成档，不猜成已读/未读。 */
+export function toInboxState(value: string | undefined): InboxState {
+  switch (value) {
+    case "UNREAD":
+      return "unread"
+    case "READ":
+      return "read"
+    case "DELETED":
+      return "deleted"
+    case "REVOKED":
+      return "revoked"
+    default:
+      return "unknown"
+  }
+}
+
+export function toInboxItem(wire: Recipient): InboxItem {
+  return {
+    id: wire.id ?? "",
+    messageId: wire.message_id ?? "",
+    senderUserId: wire.sender_user_id ?? "",
+    title: wire.title ?? "",
+    content: wire.content ?? "",
+    state: toInboxState(wire.status),
+    readAt: parseTimestamp(wire.read_at),
+    createdAt: parseTimestamp(wire.created_at)
+  }
+}
+
+/**
+ * 收件箱列表 → 领域，**按时间倒序**（新的在前）。
+ *
+ * 契约不保证顺序（后端直接 `store.List`，没有 ORDER BY），所以排序在前端定死，
+ * 并作为判据钉住——否则同一份数据在不同时刻渲染出不同顺序，用户会以为有新消息。
+ */
+export function toInboxList(raw: unknown): readonly InboxItem[] {
+  const wire = InboxServiceListUserInboxResponse.parse(raw) as { items?: Recipient[] }
+  return (wire.items ?? [])
+    .map(toInboxItem)
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
 }

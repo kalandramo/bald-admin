@@ -106,6 +106,12 @@ const languagesRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/languages/languages-page"), "LanguagesPage")
 })
 
+const inboxRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/inbox",
+  component: lazyRouteComponent(() => import("@/pages/inbox/inbox-page"), "InboxPage")
+})
+
 const secretsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/secrets",
@@ -156,7 +162,8 @@ const routeTree = rootRoute.addChildren([
     orgUnitsRoute,
     positionsRoute,
     tenantsRoute,
-    secretsRoute
+    secretsRoute,
+    inboxRoute
   ])
 ])
 
