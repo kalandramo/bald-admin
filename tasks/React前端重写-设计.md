@@ -3,8 +3,8 @@
 > 状态：一期（脚手架 + 登录 + 运行指挥台 + 审计流）已完成并通过全部门禁；
 > 二期进行中：orval 契约层已接入（`UserService` / `MenuService` / `LanguageService` /
 > `DictTypeService` + `DictEntryService` / `TaskService` / `OrgUnitService` / `PositionService` /
-> `TenantService` / `SecretService`），用户、菜单、语言、字典、任务、组织、职位、租户、
-> 机密九页已迁移；
+> `TenantService` / `SecretService` / `InboxService`），用户、菜单、语言、字典、任务、组织、
+> 职位、租户、机密、收件箱十页已迁移；
 > `frontend-react/` 已在 CI 观测面内（`frontend.yml` 的 `react` job）。
 > 后续期（其余业务域 CRUD 迁移）见「实施计划」。
 > 代码位置：仓库根 `frontend-react/`（与现有 Vue 前端 `frontend/` 并行，互不影响）。
@@ -299,7 +299,7 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 
 1. 一期（本文档，已完成）：地基 + 三页 + 演示模式 + 门禁全绿。
 2. 二期（建议顺序，括号内为当前状态）：live 端到端验收 → 动态菜单路由接入
-   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织/职位/租户/机密九页迁移（**已完成**，
+   （`GET /admin/v1/routes`）→ 用户/菜单/语言/字典/任务/组织/职位/租户/机密/收件箱十页迁移（**已完成**，
    orval 生成 hooks + zod，见下「二期已落地的一条经验」）→ 其余业务域批量迁移（角色不在
    `openapi.yaml` 的 tag 面里，待后端把角色管理面并进契约后再做）。
 3. 三期：Vue 前端退役、CI（`.github/workflows/frontend.yml`）从「两个 job 并行」收敛为只剩 React 门禁。
@@ -327,6 +327,8 @@ wire（snake_case）与 domain 分离：`contract.ts` zod schema 只在校验边
 | 组织单元的旧 `path` 数据 | 修复只作用于新写入：已落库的行仍是 `/t-default:acme` 形态 | 本仓该域无种子、无消费者，未附迁移脚本；消费者接入前需重新导入或一次性迁移 | 该域有真实存量数据时 |
 | 职位「所属组织」没有全量接口（职位页暴露） | `GET /v1/org-units` 只给根节点、分页；子节点按 code 逐个调 `children`。职位表单要选任意组织，只能 BFS 逐层取 | `useOrgUnitIndex` 做 BFS（深度上限 8），注释写明了缺口与代价。组织规模到几百上千时应改用契约新增的全量/搜索接口 | 组织数增长到影响表单响应时 |
 | 职位更新不校验 `org_unit_id` 是否存在（职位页暴露） | 创建校验（不存在 → 400），更新**不校验**——可能写出指向已删组织的悬挂引用 | 页面下拉只给真实存在的 code，不提供手填，降低触发面；根治要在 biz 的 Update 加校验（需先决定「历史脏数据是否要能被更新」） | 后端统一「引用完整性」时 |
+| 窄视口（实测 359px）下顶栏的「实时 / 演示 / 进入全屏」被裁掉 | 这些控件的 `left` 在 737~886，而 `documentElement.scrollWidth === clientWidth`（无横向滚动条），说明被父容器 `overflow:hidden` 裁切——**手机上无法退出演示模式**。属 shell 既有缺口，非收件箱页引入 | 影响所有页面，改动需覆盖全部页的顶栏回归，故留作专项；本轮已在收件箱页内保证自身控件不折行 | 下一轮顶栏响应式专项 |
+| 跨租户发消息：报 `delivered=1` 但收件人看不到 | 实测 admin(t-default) 发给 u-bob(t-other) → `delivered:1`、收件记录已写入，但 bob 的 `GET /v1/inbox` 返回空：记录按**发送方**租户落库，收件人查询被自己的租户过滤挡住 | 后端语义问题（收件记录的租户该取谁）。需先定产品口径：是禁止跨租户投递（发送时报错），还是按收件人租户落库 | 与后端一起裁决 |
 
 > 二期已落地的一条经验（2026-12-14）：**orval 对自引用类型生成的 `children` 是
 > `zod.array(zod.unknown())`**——递归 schema 它撑不住，于是「响应在进入领域层前必须经
