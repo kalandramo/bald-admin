@@ -46,32 +46,25 @@ const (
 // BatchCreate 返回 UNIMPLEMENTED（未实现，避免自创语义）。
 type LanguageServiceClient interface {
 	// ListLanguages 列出语言（sort_order 升序）。
-	//
-	//	REST: GET /v1/language
+	//   REST: GET /v1/language
 	ListLanguages(ctx context.Context, in *ListLanguagesRequest, opts ...grpc.CallOption) (*ListLanguagesResponse, error)
 	// GetLanguage 取单个语言。
-	//
-	//	REST: GET /v1/language/{id}
+	//   REST: GET /v1/language/{id}
 	GetLanguage(ctx context.Context, in *GetLanguageRequest, opts ...grpc.CallOption) (*GetLanguageResponse, error)
 	// CreateLanguage 创建语言（language_code 为业务键，重复 → 409）。
-	//
-	//	REST: POST /v1/language
+	//   REST: POST /v1/language
 	CreateLanguage(ctx context.Context, in *CreateLanguageRequest, opts ...grpc.CallOption) (*CreateLanguageResponse, error)
 	// BatchCreateLanguages 批量创建。**源未实现**（见 service 头注）→ UNIMPLEMENTED。
-	//
-	//	REST: POST /v1/language/batch
+	//   REST: POST /v1/language/batch
 	BatchCreateLanguages(ctx context.Context, in *BatchCreateLanguagesRequest, opts ...grpc.CallOption) (*BatchCreateLanguagesResponse, error)
 	// UpdateLanguage 更新语言（非空字段即更新；language_code 不可变）。
-	//
-	//	REST: PUT /v1/language/{id}
+	//   REST: PUT /v1/language/{id}
 	UpdateLanguage(ctx context.Context, in *UpdateLanguageRequest, opts ...grpc.CallOption) (*UpdateLanguageResponse, error)
 	// DeleteLanguage 删除语言。
-	//
-	//	REST: DELETE /v1/language/{id}
+	//   REST: DELETE /v1/language/{id}
 	DeleteLanguage(ctx context.Context, in *DeleteLanguageRequest, opts ...grpc.CallOption) (*DeleteLanguageResponse, error)
 	// CountLanguages 统计语言数量。
-	//
-	//	REST: GET /v1/language/count
+	//   REST: GET /v1/language/count
 	CountLanguages(ctx context.Context, in *CountLanguagesRequest, opts ...grpc.CallOption) (*CountLanguagesResponse, error)
 }
 
@@ -171,32 +164,25 @@ func (c *languageServiceClient) CountLanguages(ctx context.Context, in *CountLan
 // BatchCreate 返回 UNIMPLEMENTED（未实现，避免自创语义）。
 type LanguageServiceServer interface {
 	// ListLanguages 列出语言（sort_order 升序）。
-	//
-	//	REST: GET /v1/language
+	//   REST: GET /v1/language
 	ListLanguages(context.Context, *ListLanguagesRequest) (*ListLanguagesResponse, error)
 	// GetLanguage 取单个语言。
-	//
-	//	REST: GET /v1/language/{id}
+	//   REST: GET /v1/language/{id}
 	GetLanguage(context.Context, *GetLanguageRequest) (*GetLanguageResponse, error)
 	// CreateLanguage 创建语言（language_code 为业务键，重复 → 409）。
-	//
-	//	REST: POST /v1/language
+	//   REST: POST /v1/language
 	CreateLanguage(context.Context, *CreateLanguageRequest) (*CreateLanguageResponse, error)
 	// BatchCreateLanguages 批量创建。**源未实现**（见 service 头注）→ UNIMPLEMENTED。
-	//
-	//	REST: POST /v1/language/batch
+	//   REST: POST /v1/language/batch
 	BatchCreateLanguages(context.Context, *BatchCreateLanguagesRequest) (*BatchCreateLanguagesResponse, error)
 	// UpdateLanguage 更新语言（非空字段即更新；language_code 不可变）。
-	//
-	//	REST: PUT /v1/language/{id}
+	//   REST: PUT /v1/language/{id}
 	UpdateLanguage(context.Context, *UpdateLanguageRequest) (*UpdateLanguageResponse, error)
 	// DeleteLanguage 删除语言。
-	//
-	//	REST: DELETE /v1/language/{id}
+	//   REST: DELETE /v1/language/{id}
 	DeleteLanguage(context.Context, *DeleteLanguageRequest) (*DeleteLanguageResponse, error)
 	// CountLanguages 统计语言数量。
-	//
-	//	REST: GET /v1/language/count
+	//   REST: GET /v1/language/count
 	CountLanguages(context.Context, *CountLanguagesRequest) (*CountLanguagesResponse, error)
 	mustEmbedUnimplementedLanguageServiceServer()
 }

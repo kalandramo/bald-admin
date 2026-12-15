@@ -46,16 +46,13 @@ const (
 // ——plan_module 的 module 字段语义未落，强行实现会造无数据来源的逻辑。
 type AdminPortalServiceClient interface {
 	// GetNavigation 查询前端路由表（当前用户可见的菜单树，去 BUTTON 类型）。
-	//
-	//	REST: GET /admin/v1/routes
+	//   REST: GET /admin/v1/routes
 	GetNavigation(ctx context.Context, in *GetNavigationRequest, opts ...grpc.CallOption) (*ListRouteResponse, error)
 	// GetMyPermissionCode 查询当前用户的权限码列表。
-	//
-	//	REST: GET /admin/v1/perm-codes
+	//   REST: GET /admin/v1/perm-codes
 	GetMyPermissionCode(ctx context.Context, in *GetMyPermissionCodeRequest, opts ...grpc.CallOption) (*ListPermissionCodeResponse, error)
 	// GetInitialContext 一次性获取进入后台所需的所有上下文（菜单树 + 权限码）。
-	//
-	//	REST: GET /admin/v1/initial-context
+	//   REST: GET /admin/v1/initial-context
 	GetInitialContext(ctx context.Context, in *GetInitialContextRequest, opts ...grpc.CallOption) (*InitialContextResponse, error)
 }
 
@@ -119,16 +116,13 @@ func (c *adminPortalServiceClient) GetInitialContext(ctx context.Context, in *Ge
 // ——plan_module 的 module 字段语义未落，强行实现会造无数据来源的逻辑。
 type AdminPortalServiceServer interface {
 	// GetNavigation 查询前端路由表（当前用户可见的菜单树，去 BUTTON 类型）。
-	//
-	//	REST: GET /admin/v1/routes
+	//   REST: GET /admin/v1/routes
 	GetNavigation(context.Context, *GetNavigationRequest) (*ListRouteResponse, error)
 	// GetMyPermissionCode 查询当前用户的权限码列表。
-	//
-	//	REST: GET /admin/v1/perm-codes
+	//   REST: GET /admin/v1/perm-codes
 	GetMyPermissionCode(context.Context, *GetMyPermissionCodeRequest) (*ListPermissionCodeResponse, error)
 	// GetInitialContext 一次性获取进入后台所需的所有上下文（菜单树 + 权限码）。
-	//
-	//	REST: GET /admin/v1/initial-context
+	//   REST: GET /admin/v1/initial-context
 	GetInitialContext(context.Context, *GetInitialContextRequest) (*InitialContextResponse, error)
 	mustEmbedUnimplementedAdminPortalServiceServer()
 }

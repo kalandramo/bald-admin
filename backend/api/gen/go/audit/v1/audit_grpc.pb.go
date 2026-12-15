@@ -42,12 +42,10 @@ const (
 // 见 biz/v1/auditlog/auditlog.go 的包注释。
 type AuditServiceClient interface {
 	// ListAuditRecords 分页查询审计日志（category/subject/object/action/result/ip 过滤）。
-	//
-	//	REST: GET /v1/audit
+	//   REST: GET /v1/audit
 	ListAuditRecords(ctx context.Context, in *ListAuditRecordsRequest, opts ...grpc.CallOption) (*ListAuditRecordsResponse, error)
 	// GetAuditRecord 取单条审计日志详情。
-	//
-	//	REST: GET /v1/audit/{id}
+	//   REST: GET /v1/audit/{id}
 	GetAuditRecord(ctx context.Context, in *GetAuditRecordRequest, opts ...grpc.CallOption) (*GetAuditRecordResponse, error)
 }
 
@@ -98,12 +96,10 @@ func (c *auditServiceClient) GetAuditRecord(ctx context.Context, in *GetAuditRec
 // 见 biz/v1/auditlog/auditlog.go 的包注释。
 type AuditServiceServer interface {
 	// ListAuditRecords 分页查询审计日志（category/subject/object/action/result/ip 过滤）。
-	//
-	//	REST: GET /v1/audit
+	//   REST: GET /v1/audit
 	ListAuditRecords(context.Context, *ListAuditRecordsRequest) (*ListAuditRecordsResponse, error)
 	// GetAuditRecord 取单条审计日志详情。
-	//
-	//	REST: GET /v1/audit/{id}
+	//   REST: GET /v1/audit/{id}
 	GetAuditRecord(context.Context, *GetAuditRecordRequest) (*GetAuditRecordResponse, error)
 	mustEmbedUnimplementedAuditServiceServer()
 }

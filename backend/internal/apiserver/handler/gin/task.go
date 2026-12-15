@@ -33,7 +33,7 @@ func taskTenantFromCtx(ctx context.Context) string {
 // reqTask 把平铺 create 请求还原为 biz Task。
 func reqTask(req *taskv1.CreateTaskRequest) taskbiz.Task {
 	return taskbiz.Task{
-		ID: req.GetId(), TypeName: req.GetTypeName(), Type: req.GetType(),
+		ID: req.GetId(), TypeName: req.GetTypeName(), Type: convert.TaskTypeFromPB(req.GetType()),
 		CronSpec: req.GetCronSpec(), TaskPayload: req.GetTaskPayload(),
 		Enable: req.GetEnable(), TaskOptions: req.GetTaskOptions(),
 		Remark: req.GetRemark(), Running: req.GetRunning(),
@@ -41,9 +41,12 @@ func reqTask(req *taskv1.CreateTaskRequest) taskbiz.Task {
 }
 
 // updateTask 把平铺 update 请求还原为 biz Task（type_name 走 path，body 也带同名字段）。
+//
+// `Type` 不进这里：biz.UpdateTask 根本不读它（类型不可改），此前填进去的是死字段。
+// 保持不填，避免「请求里带了 type 就以为能改」的误读。
 func updateTask(req *taskv1.UpdateTaskRequest) taskbiz.Task {
 	return taskbiz.Task{
-		ID: req.GetId(), TypeName: req.GetTypeName(), Type: req.GetType(),
+		ID: req.GetId(), TypeName: req.GetTypeName(),
 		CronSpec: req.GetCronSpec(), TaskPayload: req.GetTaskPayload(),
 		Enable: req.GetEnable(), TaskOptions: req.GetTaskOptions(),
 		Remark: req.GetRemark(), Running: req.GetRunning(),

@@ -2,6 +2,7 @@
  * 前端领域模型。与线上契约（contract.ts）分离：页面只认这里的类型，
  * 线上字段名、零值缺省这些传输层细节止步于映射函数。
  */
+import type { TaskType } from "@/api/generated/model"
 
 export interface Overview {
   readonly userCount: number
@@ -195,13 +196,13 @@ export interface DictEntryList {
 }
 
 /**
- * 任务类型。契约里 `Task.type` 声明为**自由字符串**（proto 没给 enum），
- * 所以这三个值没有生成物可依——它们对应后端 `taskbiz.TypePeriodic/TypeDelay/
- * TypeWaitResult` 三个常量。这是契约的一处缺口：封闭集只活在 Go 常量里，
- * 前端无法从生成物推断。修它要给 proto 加 enum（会动 wire 校验与模型转换），
- * 属后端改动，不在本页范围内；此处如实标注来源，不假装是生成物。
+ * 任务类型。**取自生成物**：契约里 `Task.type` 已是 proto enum（`task.v1.TaskType`），
+ * 值名刻意保持裸名（`PERIODIC` 等）以保 wire 兼容，所以生成物直接给出了这个封闭集。
+ *
+ * 这里剔除 `TASK_TYPE_UNSPECIFIED`：它是「未指定」而非一种任务类型，把它放进页面的
+ * 类型选择器等于把一个非法输入当选项卖。后端对它的处置是 400（文案列出三个可选值）。
  */
-export type TaskKind = "PERIODIC" | "DELAY" | "WAIT_RESULT"
+export type TaskKind = Exclude<TaskType, "TASK_TYPE_UNSPECIFIED">
 
 /**
  * 任务定义 + 运行态。

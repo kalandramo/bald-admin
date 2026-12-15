@@ -135,7 +135,13 @@ func (b *Biz) CreateTask(ctx context.Context, tenantID string, t Task) (*Task, e
 	case TypeDelay, TypeWaitResult:
 		// 无需 cronSpec
 	default:
-		return nil, fmt.Errorf("%w: unknown task type %q", ErrValidation, t.Type)
+		// 契约改成 enum 之后，**protojson 对未知枚举名静默落 UNSPECIFIED**
+		// （实测 `{"type":"CRON"}` → 解析成功、type=TASK_TYPE_UNSPECIFIED，
+		// err=nil）。所以这里分不清「没给 type」与「给了个非法值」——两者到达
+		// 时都是空串。文案因此不引用 t.Type（那只会打印一个让人误解的 ""），
+		// 改为说清「可选什么」；同时这也覆盖了 gRPC 面直接传 0 的调用方。
+		return nil, fmt.Errorf("%w: task type is missing or unsupported; allowed: %s / %s / %s",
+			ErrValidation, TypePeriodic, TypeDelay, TypeWaitResult)
 	}
 	m := &authmodel.Task{
 		ID: t.TypeName, TenantID: tenantID, TypeName: t.TypeName, Type: t.Type,

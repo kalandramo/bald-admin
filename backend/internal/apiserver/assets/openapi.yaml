@@ -3926,7 +3926,13 @@ components:
                 type_name:
                     type: string
                 type:
+                    enum:
+                        - TASK_TYPE_UNSPECIFIED
+                        - PERIODIC
+                        - DELAY
+                        - WAIT_RESULT
                     type: string
+                    format: enum
                 cron_spec:
                     type: string
                 task_payload:
@@ -3947,7 +3953,13 @@ components:
                 type_name:
                     type: string
                 type:
+                    enum:
+                        - TASK_TYPE_UNSPECIFIED
+                        - PERIODIC
+                        - DELAY
+                        - WAIT_RESULT
                     type: string
+                    format: enum
                 cron_spec:
                     type: string
                 task_payload:
@@ -4614,7 +4626,13 @@ components:
                 type_name:
                     type: string
                 type:
+                    enum:
+                        - TASK_TYPE_UNSPECIFIED
+                        - PERIODIC
+                        - DELAY
+                        - WAIT_RESULT
                     type: string
+                    format: enum
                 cron_spec:
                     type: string
                 task_payload:
@@ -5574,7 +5592,13 @@ components:
                 type_name:
                     type: string
                 type:
+                    enum:
+                        - TASK_TYPE_UNSPECIFIED
+                        - PERIODIC
+                        - DELAY
+                        - WAIT_RESULT
                     type: string
+                    format: enum
                 cron_spec:
                     type: string
                 task_payload:
@@ -6026,7 +6050,13 @@ components:
                 id:
                     type: string
                 type:
+                    enum:
+                        - TASK_TYPE_UNSPECIFIED
+                        - PERIODIC
+                        - DELAY
+                        - WAIT_RESULT
                     type: string
+                    format: enum
                 cron_spec:
                     type: string
                 task_payload:

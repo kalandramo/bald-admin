@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
+import { TaskType } from "@/api/generated/model"
 import { useAppStore } from "@/shared/source/app-store"
+import { KIND_OPTIONS } from "./task-kinds"
 import { TasksPage } from "./tasks-page"
 
 /**
@@ -112,5 +114,24 @@ describe("任务管理页（演示数据）", () => {
     expect(screen.queryByText("cleanup")).not.toBeInTheDocument()
     // 计数栏改为「显示 N」，说明是客户端筛选
     expect(screen.getByText(/显示 1/)).toBeInTheDocument()
+  })
+})
+
+describe("任务类型的封闭集来自生成物", () => {
+  it("页面选项 == 生成枚举去掉 UNSPECIFIED（不漏、不夹带）", () => {
+    const fromGenerated = Object.values(TaskType).filter(v => v !== TaskType.TASK_TYPE_UNSPECIFIED)
+    const fromPage = KIND_OPTIONS.map(option => option.value)
+
+    // 不漏：契约新增类型而页面没跟上时，这里会红
+    expect([...fromPage].sort()).toEqual([...fromGenerated].sort())
+    // 不夹带：UNSPECIFIED 不是一种任务类型，不能出现在选择器里（后端对它回 400）
+    expect(fromPage).not.toContain(TaskType.TASK_TYPE_UNSPECIFIED)
+  })
+
+  it("每个选项都有可读标签（不是把枚举名直接甩给用户）", () => {
+    for (const option of KIND_OPTIONS) {
+      expect(option.label.length).toBeGreaterThan(0)
+      expect(option.label).not.toBe(option.value)
+    }
   })
 })

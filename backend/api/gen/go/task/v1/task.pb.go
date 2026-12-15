@@ -24,11 +24,73 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// TaskType 任务类型。此前 `type` 是自由字符串，封闭集只活在后端
+// taskbiz.TypePeriodic/Delay/WaitResult 三个常量里——生成物给不出枚举，前端只能
+// 手写一份并标注来源（D2 的例外）。改成 enum 后封闭集进入契约。
+//
+// **值名刻意不带 TASK_TYPE_ 前缀**（与 STANDARD lint 的 ENUM_VALUE_PREFIX 冲突，
+// buf.yaml 已登记 except）：wire 上 protojson 用**值名**序列化，保持裸名才能与
+// 已发布形态逐字一致——`"PERIODIC"` 仍是 `"PERIODIC"`，存量数据、前端与既有
+// 消费者零改动。若改成 `TASK_TYPE_PERIODIC`，wire 会跟着变，那是一次真实的
+// 破坏性变更（DB 里存的也是裸名），超出「把封闭集写进契约」的范围。
+type TaskType int32
+
+const (
+	// 未指定：创建时视为非法（400），更新时表示「不改」。
+	TaskType_TASK_TYPE_UNSPECIFIED TaskType = 0
+	TaskType_PERIODIC              TaskType = 1
+	TaskType_DELAY                 TaskType = 2
+	TaskType_WAIT_RESULT           TaskType = 3
+)
+
+// Enum value maps for TaskType.
+var (
+	TaskType_name = map[int32]string{
+		0: "TASK_TYPE_UNSPECIFIED",
+		1: "PERIODIC",
+		2: "DELAY",
+		3: "WAIT_RESULT",
+	}
+	TaskType_value = map[string]int32{
+		"TASK_TYPE_UNSPECIFIED": 0,
+		"PERIODIC":              1,
+		"DELAY":                 2,
+		"WAIT_RESULT":           3,
+	}
+)
+
+func (x TaskType) Enum() *TaskType {
+	p := new(TaskType)
+	*p = x
+	return p
+}
+
+func (x TaskType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskType) Descriptor() protoreflect.EnumDescriptor {
+	return file_task_v1_task_proto_enumTypes[0].Descriptor()
+}
+
+func (TaskType) Type() protoreflect.EnumType {
+	return &file_task_v1_task_proto_enumTypes[0]
+}
+
+func (x TaskType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskType.Descriptor instead.
+func (TaskType) EnumDescriptor() ([]byte, []int) {
+	return file_task_v1_task_proto_rawDescGZIP(), []int{0}
+}
+
 type Task struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	TypeName      string                 `protobuf:"bytes,2,opt,name=type_name,json=typeName,proto3" json:"type_name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type          TaskType               `protobuf:"varint,3,opt,name=type,proto3,enum=go.bald.admin.task.v1.TaskType" json:"type,omitempty"`
 	CronSpec      string                 `protobuf:"bytes,4,opt,name=cron_spec,json=cronSpec,proto3" json:"cron_spec,omitempty"`
 	TaskPayload   string                 `protobuf:"bytes,5,opt,name=task_payload,json=taskPayload,proto3" json:"task_payload,omitempty"`
 	Enable        bool                   `protobuf:"varint,6,opt,name=enable,proto3" json:"enable,omitempty"`
@@ -84,11 +146,11 @@ func (x *Task) GetTypeName() string {
 	return ""
 }
 
-func (x *Task) GetType() string {
+func (x *Task) GetType() TaskType {
 	if x != nil {
 		return x.Type
 	}
-	return ""
+	return TaskType_TASK_TYPE_UNSPECIFIED
 }
 
 func (x *Task) GetCronSpec() string {
@@ -144,7 +206,7 @@ type CreateTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	TypeName      string                 `protobuf:"bytes,2,opt,name=type_name,json=typeName,proto3" json:"type_name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type          TaskType               `protobuf:"varint,3,opt,name=type,proto3,enum=go.bald.admin.task.v1.TaskType" json:"type,omitempty"`
 	CronSpec      string                 `protobuf:"bytes,4,opt,name=cron_spec,json=cronSpec,proto3" json:"cron_spec,omitempty"`
 	TaskPayload   string                 `protobuf:"bytes,5,opt,name=task_payload,json=taskPayload,proto3" json:"task_payload,omitempty"`
 	Enable        bool                   `protobuf:"varint,6,opt,name=enable,proto3" json:"enable,omitempty"`
@@ -199,11 +261,11 @@ func (x *CreateTaskRequest) GetTypeName() string {
 	return ""
 }
 
-func (x *CreateTaskRequest) GetType() string {
+func (x *CreateTaskRequest) GetType() TaskType {
 	if x != nil {
 		return x.Type
 	}
-	return ""
+	return TaskType_TASK_TYPE_UNSPECIFIED
 }
 
 func (x *CreateTaskRequest) GetCronSpec() string {
@@ -252,7 +314,7 @@ type CreateTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	TypeName      string                 `protobuf:"bytes,2,opt,name=type_name,json=typeName,proto3" json:"type_name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type          TaskType               `protobuf:"varint,3,opt,name=type,proto3,enum=go.bald.admin.task.v1.TaskType" json:"type,omitempty"`
 	CronSpec      string                 `protobuf:"bytes,4,opt,name=cron_spec,json=cronSpec,proto3" json:"cron_spec,omitempty"`
 	TaskPayload   string                 `protobuf:"bytes,5,opt,name=task_payload,json=taskPayload,proto3" json:"task_payload,omitempty"`
 	Enable        bool                   `protobuf:"varint,6,opt,name=enable,proto3" json:"enable,omitempty"`
@@ -308,11 +370,11 @@ func (x *CreateTaskResponse) GetTypeName() string {
 	return ""
 }
 
-func (x *CreateTaskResponse) GetType() string {
+func (x *CreateTaskResponse) GetType() TaskType {
 	if x != nil {
 		return x.Type
 	}
-	return ""
+	return TaskType_TASK_TYPE_UNSPECIFIED
 }
 
 func (x *CreateTaskResponse) GetCronSpec() string {
@@ -892,7 +954,7 @@ type GetTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	TypeName      string                 `protobuf:"bytes,2,opt,name=type_name,json=typeName,proto3" json:"type_name,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type          TaskType               `protobuf:"varint,3,opt,name=type,proto3,enum=go.bald.admin.task.v1.TaskType" json:"type,omitempty"`
 	CronSpec      string                 `protobuf:"bytes,4,opt,name=cron_spec,json=cronSpec,proto3" json:"cron_spec,omitempty"`
 	TaskPayload   string                 `protobuf:"bytes,5,opt,name=task_payload,json=taskPayload,proto3" json:"task_payload,omitempty"`
 	Enable        bool                   `protobuf:"varint,6,opt,name=enable,proto3" json:"enable,omitempty"`
@@ -948,11 +1010,11 @@ func (x *GetTaskResponse) GetTypeName() string {
 	return ""
 }
 
-func (x *GetTaskResponse) GetType() string {
+func (x *GetTaskResponse) GetType() TaskType {
 	if x != nil {
 		return x.Type
 	}
-	return ""
+	return TaskType_TASK_TYPE_UNSPECIFIED
 }
 
 func (x *GetTaskResponse) GetCronSpec() string {
@@ -1008,7 +1070,7 @@ type UpdateTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TypeName      string                 `protobuf:"bytes,1,opt,name=type_name,json=typeName,proto3" json:"type_name,omitempty"`
 	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Type          TaskType               `protobuf:"varint,3,opt,name=type,proto3,enum=go.bald.admin.task.v1.TaskType" json:"type,omitempty"`
 	CronSpec      string                 `protobuf:"bytes,4,opt,name=cron_spec,json=cronSpec,proto3" json:"cron_spec,omitempty"`
 	TaskPayload   string                 `protobuf:"bytes,5,opt,name=task_payload,json=taskPayload,proto3" json:"task_payload,omitempty"`
 	Enable        bool                   `protobuf:"varint,6,opt,name=enable,proto3" json:"enable,omitempty"`
@@ -1063,11 +1125,11 @@ func (x *UpdateTaskRequest) GetId() string {
 	return ""
 }
 
-func (x *UpdateTaskRequest) GetType() string {
+func (x *UpdateTaskRequest) GetType() TaskType {
 	if x != nil {
 		return x.Type
 	}
-	return ""
+	return TaskType_TASK_TYPE_UNSPECIFIED
 }
 
 func (x *UpdateTaskRequest) GetCronSpec() string {
@@ -1344,11 +1406,11 @@ var File_task_v1_task_proto protoreflect.FileDescriptor
 
 const file_task_v1_task_proto_rawDesc = "" +
 	"\n" +
-	"\x12task/v1/task.proto\x12\x15go.bald.admin.task.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xaf\x02\n" +
+	"\x12task/v1/task.proto\x12\x15go.bald.admin.task.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ebald/rest/v1/annotations.proto\"\xd0\x02\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttype_name\x18\x02 \x01(\tR\btypeName\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1b\n" +
+	"\ttype_name\x18\x02 \x01(\tR\btypeName\x123\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1f.go.bald.admin.task.v1.TaskTypeR\x04type\x12\x1b\n" +
 	"\tcron_spec\x18\x04 \x01(\tR\bcronSpec\x12!\n" +
 	"\ftask_payload\x18\x05 \x01(\tR\vtaskPayload\x12\x16\n" +
 	"\x06enable\x18\x06 \x01(\bR\x06enable\x12!\n" +
@@ -1357,21 +1419,21 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\arunning\x18\t \x01(\bR\arunning\x129\n" +
 	"\n" +
 	"created_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x81\x02\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xa2\x02\n" +
 	"\x11CreateTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttype_name\x18\x02 \x01(\tR\btypeName\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1b\n" +
+	"\ttype_name\x18\x02 \x01(\tR\btypeName\x123\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1f.go.bald.admin.task.v1.TaskTypeR\x04type\x12\x1b\n" +
 	"\tcron_spec\x18\x04 \x01(\tR\bcronSpec\x12!\n" +
 	"\ftask_payload\x18\x05 \x01(\tR\vtaskPayload\x12\x16\n" +
 	"\x06enable\x18\x06 \x01(\bR\x06enable\x12!\n" +
 	"\ftask_options\x18\a \x01(\tR\vtaskOptions\x12\x16\n" +
 	"\x06remark\x18\b \x01(\tR\x06remark\x12\x18\n" +
-	"\arunning\x18\t \x01(\bR\arunning\"\xbd\x02\n" +
+	"\arunning\x18\t \x01(\bR\arunning\"\xde\x02\n" +
 	"\x12CreateTaskResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttype_name\x18\x02 \x01(\tR\btypeName\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1b\n" +
+	"\ttype_name\x18\x02 \x01(\tR\btypeName\x123\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1f.go.bald.admin.task.v1.TaskTypeR\x04type\x12\x1b\n" +
 	"\tcron_spec\x18\x04 \x01(\tR\bcronSpec\x12!\n" +
 	"\ftask_payload\x18\x05 \x01(\tR\vtaskPayload\x12\x16\n" +
 	"\x06enable\x18\x06 \x01(\bR\x06enable\x12!\n" +
@@ -1401,11 +1463,11 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\x17RestartAllTasksResponse\x12\x1c\n" +
 	"\trestarted\x18\x01 \x01(\rR\trestarted\"-\n" +
 	"\x0eGetTaskRequest\x12\x1b\n" +
-	"\ttype_name\x18\x01 \x01(\tR\btypeName\"\xba\x02\n" +
+	"\ttype_name\x18\x01 \x01(\tR\btypeName\"\xdb\x02\n" +
 	"\x0fGetTaskResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\ttype_name\x18\x02 \x01(\tR\btypeName\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1b\n" +
+	"\ttype_name\x18\x02 \x01(\tR\btypeName\x123\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1f.go.bald.admin.task.v1.TaskTypeR\x04type\x12\x1b\n" +
 	"\tcron_spec\x18\x04 \x01(\tR\bcronSpec\x12!\n" +
 	"\ftask_payload\x18\x05 \x01(\tR\vtaskPayload\x12\x16\n" +
 	"\x06enable\x18\x06 \x01(\bR\x06enable\x12!\n" +
@@ -1414,11 +1476,11 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\arunning\x18\t \x01(\bR\arunning\x129\n" +
 	"\n" +
 	"created_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x81\x02\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xa2\x02\n" +
 	"\x11UpdateTaskRequest\x12\x1b\n" +
 	"\ttype_name\x18\x01 \x01(\tR\btypeName\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1b\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x123\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1f.go.bald.admin.task.v1.TaskTypeR\x04type\x12\x1b\n" +
 	"\tcron_spec\x18\x04 \x01(\tR\bcronSpec\x12!\n" +
 	"\ftask_payload\x18\x05 \x01(\tR\vtaskPayload\x12\x16\n" +
 	"\x06enable\x18\x06 \x01(\bR\x06enable\x12!\n" +
@@ -1435,7 +1497,12 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\ttype_name\x18\x01 \x01(\tR\btypeName\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\bR\x05start\"/\n" +
 	"\x13ControlTaskResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage2\xc1\v\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage*O\n" +
+	"\bTaskType\x12\x19\n" +
+	"\x15TASK_TYPE_UNSPECIFIED\x10\x00\x12\f\n" +
+	"\bPERIODIC\x10\x01\x12\t\n" +
+	"\x05DELAY\x10\x02\x12\x0f\n" +
+	"\vWAIT_RESULT\x10\x032\xc1\v\n" +
 	"\vTaskService\x12|\n" +
 	"\n" +
 	"CreateTask\x12(.go.bald.admin.task.v1.CreateTaskRequest\x1a).go.bald.admin.task.v1.CreateTaskResponse\"\x19\xc0\xda\"\xc9\x01\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/v1/tasks\x12q\n" +
@@ -1466,65 +1533,72 @@ func file_task_v1_task_proto_rawDescGZIP() []byte {
 	return file_task_v1_task_proto_rawDescData
 }
 
+var file_task_v1_task_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_task_v1_task_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_task_v1_task_proto_goTypes = []any{
-	(*Task)(nil),                      // 0: go.bald.admin.task.v1.Task
-	(*CreateTaskRequest)(nil),         // 1: go.bald.admin.task.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),        // 2: go.bald.admin.task.v1.CreateTaskResponse
-	(*ListTasksRequest)(nil),          // 3: go.bald.admin.task.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),         // 4: go.bald.admin.task.v1.ListTasksResponse
-	(*CountTasksRequest)(nil),         // 5: go.bald.admin.task.v1.CountTasksRequest
-	(*CountTasksResponse)(nil),        // 6: go.bald.admin.task.v1.CountTasksResponse
-	(*ListTaskTypeNamesRequest)(nil),  // 7: go.bald.admin.task.v1.ListTaskTypeNamesRequest
-	(*ListTaskTypeNamesResponse)(nil), // 8: go.bald.admin.task.v1.ListTaskTypeNamesResponse
-	(*StartAllTasksRequest)(nil),      // 9: go.bald.admin.task.v1.StartAllTasksRequest
-	(*StartAllTasksResponse)(nil),     // 10: go.bald.admin.task.v1.StartAllTasksResponse
-	(*StopAllTasksRequest)(nil),       // 11: go.bald.admin.task.v1.StopAllTasksRequest
-	(*StopAllTasksResponse)(nil),      // 12: go.bald.admin.task.v1.StopAllTasksResponse
-	(*RestartAllTasksRequest)(nil),    // 13: go.bald.admin.task.v1.RestartAllTasksRequest
-	(*RestartAllTasksResponse)(nil),   // 14: go.bald.admin.task.v1.RestartAllTasksResponse
-	(*GetTaskRequest)(nil),            // 15: go.bald.admin.task.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),           // 16: go.bald.admin.task.v1.GetTaskResponse
-	(*UpdateTaskRequest)(nil),         // 17: go.bald.admin.task.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),        // 18: go.bald.admin.task.v1.UpdateTaskResponse
-	(*DeleteTaskRequest)(nil),         // 19: go.bald.admin.task.v1.DeleteTaskRequest
-	(*DeleteTaskResponse)(nil),        // 20: go.bald.admin.task.v1.DeleteTaskResponse
-	(*ControlTaskRequest)(nil),        // 21: go.bald.admin.task.v1.ControlTaskRequest
-	(*ControlTaskResponse)(nil),       // 22: go.bald.admin.task.v1.ControlTaskResponse
-	(*timestamppb.Timestamp)(nil),     // 23: google.protobuf.Timestamp
+	(TaskType)(0),                     // 0: go.bald.admin.task.v1.TaskType
+	(*Task)(nil),                      // 1: go.bald.admin.task.v1.Task
+	(*CreateTaskRequest)(nil),         // 2: go.bald.admin.task.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),        // 3: go.bald.admin.task.v1.CreateTaskResponse
+	(*ListTasksRequest)(nil),          // 4: go.bald.admin.task.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),         // 5: go.bald.admin.task.v1.ListTasksResponse
+	(*CountTasksRequest)(nil),         // 6: go.bald.admin.task.v1.CountTasksRequest
+	(*CountTasksResponse)(nil),        // 7: go.bald.admin.task.v1.CountTasksResponse
+	(*ListTaskTypeNamesRequest)(nil),  // 8: go.bald.admin.task.v1.ListTaskTypeNamesRequest
+	(*ListTaskTypeNamesResponse)(nil), // 9: go.bald.admin.task.v1.ListTaskTypeNamesResponse
+	(*StartAllTasksRequest)(nil),      // 10: go.bald.admin.task.v1.StartAllTasksRequest
+	(*StartAllTasksResponse)(nil),     // 11: go.bald.admin.task.v1.StartAllTasksResponse
+	(*StopAllTasksRequest)(nil),       // 12: go.bald.admin.task.v1.StopAllTasksRequest
+	(*StopAllTasksResponse)(nil),      // 13: go.bald.admin.task.v1.StopAllTasksResponse
+	(*RestartAllTasksRequest)(nil),    // 14: go.bald.admin.task.v1.RestartAllTasksRequest
+	(*RestartAllTasksResponse)(nil),   // 15: go.bald.admin.task.v1.RestartAllTasksResponse
+	(*GetTaskRequest)(nil),            // 16: go.bald.admin.task.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),           // 17: go.bald.admin.task.v1.GetTaskResponse
+	(*UpdateTaskRequest)(nil),         // 18: go.bald.admin.task.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),        // 19: go.bald.admin.task.v1.UpdateTaskResponse
+	(*DeleteTaskRequest)(nil),         // 20: go.bald.admin.task.v1.DeleteTaskRequest
+	(*DeleteTaskResponse)(nil),        // 21: go.bald.admin.task.v1.DeleteTaskResponse
+	(*ControlTaskRequest)(nil),        // 22: go.bald.admin.task.v1.ControlTaskRequest
+	(*ControlTaskResponse)(nil),       // 23: go.bald.admin.task.v1.ControlTaskResponse
+	(*timestamppb.Timestamp)(nil),     // 24: google.protobuf.Timestamp
 }
 var file_task_v1_task_proto_depIdxs = []int32{
-	23, // 0: go.bald.admin.task.v1.Task.created_at:type_name -> google.protobuf.Timestamp
-	23, // 1: go.bald.admin.task.v1.CreateTaskResponse.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: go.bald.admin.task.v1.ListTasksResponse.items:type_name -> go.bald.admin.task.v1.Task
-	23, // 3: go.bald.admin.task.v1.GetTaskResponse.created_at:type_name -> google.protobuf.Timestamp
-	1,  // 4: go.bald.admin.task.v1.TaskService.CreateTask:input_type -> go.bald.admin.task.v1.CreateTaskRequest
-	3,  // 5: go.bald.admin.task.v1.TaskService.ListTasks:input_type -> go.bald.admin.task.v1.ListTasksRequest
-	5,  // 6: go.bald.admin.task.v1.TaskService.CountTasks:input_type -> go.bald.admin.task.v1.CountTasksRequest
-	7,  // 7: go.bald.admin.task.v1.TaskService.ListTaskTypeNames:input_type -> go.bald.admin.task.v1.ListTaskTypeNamesRequest
-	9,  // 8: go.bald.admin.task.v1.TaskService.StartAllTasks:input_type -> go.bald.admin.task.v1.StartAllTasksRequest
-	11, // 9: go.bald.admin.task.v1.TaskService.StopAllTasks:input_type -> go.bald.admin.task.v1.StopAllTasksRequest
-	13, // 10: go.bald.admin.task.v1.TaskService.RestartAllTasks:input_type -> go.bald.admin.task.v1.RestartAllTasksRequest
-	15, // 11: go.bald.admin.task.v1.TaskService.GetTask:input_type -> go.bald.admin.task.v1.GetTaskRequest
-	17, // 12: go.bald.admin.task.v1.TaskService.UpdateTask:input_type -> go.bald.admin.task.v1.UpdateTaskRequest
-	19, // 13: go.bald.admin.task.v1.TaskService.DeleteTask:input_type -> go.bald.admin.task.v1.DeleteTaskRequest
-	21, // 14: go.bald.admin.task.v1.TaskService.ControlTask:input_type -> go.bald.admin.task.v1.ControlTaskRequest
-	2,  // 15: go.bald.admin.task.v1.TaskService.CreateTask:output_type -> go.bald.admin.task.v1.CreateTaskResponse
-	4,  // 16: go.bald.admin.task.v1.TaskService.ListTasks:output_type -> go.bald.admin.task.v1.ListTasksResponse
-	6,  // 17: go.bald.admin.task.v1.TaskService.CountTasks:output_type -> go.bald.admin.task.v1.CountTasksResponse
-	8,  // 18: go.bald.admin.task.v1.TaskService.ListTaskTypeNames:output_type -> go.bald.admin.task.v1.ListTaskTypeNamesResponse
-	10, // 19: go.bald.admin.task.v1.TaskService.StartAllTasks:output_type -> go.bald.admin.task.v1.StartAllTasksResponse
-	12, // 20: go.bald.admin.task.v1.TaskService.StopAllTasks:output_type -> go.bald.admin.task.v1.StopAllTasksResponse
-	14, // 21: go.bald.admin.task.v1.TaskService.RestartAllTasks:output_type -> go.bald.admin.task.v1.RestartAllTasksResponse
-	16, // 22: go.bald.admin.task.v1.TaskService.GetTask:output_type -> go.bald.admin.task.v1.GetTaskResponse
-	18, // 23: go.bald.admin.task.v1.TaskService.UpdateTask:output_type -> go.bald.admin.task.v1.UpdateTaskResponse
-	20, // 24: go.bald.admin.task.v1.TaskService.DeleteTask:output_type -> go.bald.admin.task.v1.DeleteTaskResponse
-	22, // 25: go.bald.admin.task.v1.TaskService.ControlTask:output_type -> go.bald.admin.task.v1.ControlTaskResponse
-	15, // [15:26] is the sub-list for method output_type
-	4,  // [4:15] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 0: go.bald.admin.task.v1.Task.type:type_name -> go.bald.admin.task.v1.TaskType
+	24, // 1: go.bald.admin.task.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: go.bald.admin.task.v1.CreateTaskRequest.type:type_name -> go.bald.admin.task.v1.TaskType
+	0,  // 3: go.bald.admin.task.v1.CreateTaskResponse.type:type_name -> go.bald.admin.task.v1.TaskType
+	24, // 4: go.bald.admin.task.v1.CreateTaskResponse.created_at:type_name -> google.protobuf.Timestamp
+	1,  // 5: go.bald.admin.task.v1.ListTasksResponse.items:type_name -> go.bald.admin.task.v1.Task
+	0,  // 6: go.bald.admin.task.v1.GetTaskResponse.type:type_name -> go.bald.admin.task.v1.TaskType
+	24, // 7: go.bald.admin.task.v1.GetTaskResponse.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 8: go.bald.admin.task.v1.UpdateTaskRequest.type:type_name -> go.bald.admin.task.v1.TaskType
+	2,  // 9: go.bald.admin.task.v1.TaskService.CreateTask:input_type -> go.bald.admin.task.v1.CreateTaskRequest
+	4,  // 10: go.bald.admin.task.v1.TaskService.ListTasks:input_type -> go.bald.admin.task.v1.ListTasksRequest
+	6,  // 11: go.bald.admin.task.v1.TaskService.CountTasks:input_type -> go.bald.admin.task.v1.CountTasksRequest
+	8,  // 12: go.bald.admin.task.v1.TaskService.ListTaskTypeNames:input_type -> go.bald.admin.task.v1.ListTaskTypeNamesRequest
+	10, // 13: go.bald.admin.task.v1.TaskService.StartAllTasks:input_type -> go.bald.admin.task.v1.StartAllTasksRequest
+	12, // 14: go.bald.admin.task.v1.TaskService.StopAllTasks:input_type -> go.bald.admin.task.v1.StopAllTasksRequest
+	14, // 15: go.bald.admin.task.v1.TaskService.RestartAllTasks:input_type -> go.bald.admin.task.v1.RestartAllTasksRequest
+	16, // 16: go.bald.admin.task.v1.TaskService.GetTask:input_type -> go.bald.admin.task.v1.GetTaskRequest
+	18, // 17: go.bald.admin.task.v1.TaskService.UpdateTask:input_type -> go.bald.admin.task.v1.UpdateTaskRequest
+	20, // 18: go.bald.admin.task.v1.TaskService.DeleteTask:input_type -> go.bald.admin.task.v1.DeleteTaskRequest
+	22, // 19: go.bald.admin.task.v1.TaskService.ControlTask:input_type -> go.bald.admin.task.v1.ControlTaskRequest
+	3,  // 20: go.bald.admin.task.v1.TaskService.CreateTask:output_type -> go.bald.admin.task.v1.CreateTaskResponse
+	5,  // 21: go.bald.admin.task.v1.TaskService.ListTasks:output_type -> go.bald.admin.task.v1.ListTasksResponse
+	7,  // 22: go.bald.admin.task.v1.TaskService.CountTasks:output_type -> go.bald.admin.task.v1.CountTasksResponse
+	9,  // 23: go.bald.admin.task.v1.TaskService.ListTaskTypeNames:output_type -> go.bald.admin.task.v1.ListTaskTypeNamesResponse
+	11, // 24: go.bald.admin.task.v1.TaskService.StartAllTasks:output_type -> go.bald.admin.task.v1.StartAllTasksResponse
+	13, // 25: go.bald.admin.task.v1.TaskService.StopAllTasks:output_type -> go.bald.admin.task.v1.StopAllTasksResponse
+	15, // 26: go.bald.admin.task.v1.TaskService.RestartAllTasks:output_type -> go.bald.admin.task.v1.RestartAllTasksResponse
+	17, // 27: go.bald.admin.task.v1.TaskService.GetTask:output_type -> go.bald.admin.task.v1.GetTaskResponse
+	19, // 28: go.bald.admin.task.v1.TaskService.UpdateTask:output_type -> go.bald.admin.task.v1.UpdateTaskResponse
+	21, // 29: go.bald.admin.task.v1.TaskService.DeleteTask:output_type -> go.bald.admin.task.v1.DeleteTaskResponse
+	23, // 30: go.bald.admin.task.v1.TaskService.ControlTask:output_type -> go.bald.admin.task.v1.ControlTaskResponse
+	20, // [20:31] is the sub-list for method output_type
+	9,  // [9:20] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_task_v1_task_proto_init() }
@@ -1537,13 +1611,14 @@ func file_task_v1_task_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_task_v1_task_proto_rawDesc), len(file_task_v1_task_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_task_v1_task_proto_goTypes,
 		DependencyIndexes: file_task_v1_task_proto_depIdxs,
+		EnumInfos:         file_task_v1_task_proto_enumTypes,
 		MessageInfos:      file_task_v1_task_proto_msgTypes,
 	}.Build()
 	File_task_v1_task_proto = out.File

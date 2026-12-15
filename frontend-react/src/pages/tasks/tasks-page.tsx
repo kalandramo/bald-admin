@@ -8,6 +8,7 @@ import { useSource } from "@/shared/source/queries"
 import { Button, IconButton } from "@/shared/ui/button"
 import { EmptyState, ErrorState, LoadingState } from "@/shared/ui/states"
 import { TextField } from "@/shared/ui/text-field"
+import { KIND_OPTIONS, kindLabel } from "./task-kinds"
 import {
   useBulkTaskAction,
   useControlTask,
@@ -34,17 +35,6 @@ import {
  * 表单侧：`enable` 在更新时是**无条件覆盖**（不是 set 位），所以每次提交都带当前值；
  * 类型是封闭集但契约给了自由字符串（见 TaskKind 的说明），所以选项写在这里并注明来源。
  */
-const KIND_OPTIONS: readonly { readonly value: TaskKind, readonly label: string, readonly hint: string }[] = [
-  { value: "PERIODIC", label: "周期", hint: "cron 5 字段：分 时 日 月 周" },
-  { value: "DELAY", label: "延时", hint: "入队后延时执行一次" },
-  { value: "WAIT_RESULT", label: "等结果", hint: "触发后等待结果回写" }
-]
-
-function kindLabel(kind: string): string {
-  return KIND_OPTIONS.find(option => option.value === kind)?.label ?? kind
-}
-
-/** 后端把「启停失败」错因放在 details[0].reason，这里只挑影响文案的那一类 */
 function actionErrorMessage(error: Error | null): string | null {
   if (error === null) {
     return null

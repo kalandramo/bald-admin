@@ -19,7 +19,7 @@ func TaskToPB(m *taskbiz.Task) *taskv1.Task {
 		return nil
 	}
 	pb := &taskv1.Task{
-		Id: m.ID, TypeName: m.TypeName, Type: m.Type,
+		Id: m.ID, TypeName: m.TypeName, Type: TaskTypeToPB(m.Type),
 		CronSpec: m.CronSpec, TaskPayload: m.TaskPayload,
 		Enable: m.Enable, TaskOptions: m.TaskOptions,
 		Remark: m.Remark, Running: m.Running,
@@ -58,4 +58,32 @@ func GetTaskResponse(m *taskbiz.Task) *taskv1.GetTaskResponse {
 		Remark: pb.Remark, Running: pb.Running,
 		CreatedAt: pb.CreatedAt,
 	}
+}
+
+// TaskTypeToPB 把存储侧的**裸名**（"PERIODIC" / "DELAY" / "WAIT_RESULT"）翻成
+// proto 枚举。契约里 TaskType 的值名刻意就是裸名（见 task.proto 的说明），所以
+// 直接查 `_value` 表即可命中。
+//
+// 未知值落 UNSPECIFIED 而不是猜一个：脏数据（历史字符串时代的残留）在响应里
+// 表现为「未指定」，前端会显示成未知类型，比编造一个类型更诚实。
+func TaskTypeToPB(s string) taskv1.TaskType {
+	if s == "" {
+		return taskv1.TaskType_TASK_TYPE_UNSPECIFIED
+	}
+	if v, ok := taskv1.TaskType_value[s]; ok {
+		return taskv1.TaskType(v)
+	}
+	return taskv1.TaskType_TASK_TYPE_UNSPECIFIED
+}
+
+// TaskTypeFromPB 是反向：枚举 → 裸名，UNSPECIFIED 归成空串（表示「未提供」）。
+//
+// **不能直接用 .String()**：UNSPECIFIED 的 String() 是 "TASK_TYPE_UNSPECIFIED"
+// 而不是空串，直接落库会把「没有类型」写成一个有名字的值，biz 的
+// `unknown task type` 校验文案也会变。
+func TaskTypeFromPB(t taskv1.TaskType) string {
+	if t == taskv1.TaskType_TASK_TYPE_UNSPECIFIED {
+		return ""
+	}
+	return t.String()
 }

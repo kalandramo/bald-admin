@@ -18,6 +18,15 @@ modules:
         # 属独立重构；本仓 disallow_comment_ignores=true 无法逐行豁免，故整条
         # except 并在此登记。B 类新 proto 仍须手工遵守响应命名规范。
         - RPC_RESPONSE_STANDARD_NAME
+        # ENUM_VALUE_PREFIX：`task.v1.TaskType` 的值刻意用裸名（PERIODIC / DELAY /
+        # WAIT_RESULT）而不是 TASK_TYPE_ 前缀。理由是 **wire 兼容**：protojson 按
+        # 枚举**值名**序列化，裸名让 `type` 字段的线上形态与之前（自由字符串时代）
+        # 逐字一致，存量数据（DB 存裸名）、前端与既有消费者零改动。加前缀会把 wire
+        # 变成 "TASK_TYPE_PERIODIC"，那是真实的破坏性变更，超出「把封闭集写进契约」
+        # 这件事的范围。此处整条 except 而非逐行忽略——本仓
+        # disallow_comment_ignores=true，逐行豁免不可用（同 RPC_RESPONSE_STANDARD_NAME
+        # 的处置）。判据：前端 TaskKind 直接取自生成枚举。
+        - ENUM_VALUE_PREFIX
       disallow_comment_ignores: true
     breaking:
       use:

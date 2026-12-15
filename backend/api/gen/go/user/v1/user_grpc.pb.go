@@ -36,26 +36,20 @@ const (
 // ListUsers 接管 GET /v1/users（对象列表），避免 gateway 路由重复注册。
 type UserServiceClient interface {
 	// GetUser 取用户。
-	//
-	//	REST: GET /v1/user/{id}
-	//
+	//   REST: GET /v1/user/{id}
 	// REST 单数段与 gRPC DefaultGRPCObject("UserService/...")="user" 同源。
 	GetUser(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*GetUserResponse, error)
 	// ListUsers 列出当前租户用户（多租户隔离验证点，对象列表版本）。
-	//
-	//	REST: GET /v1/user
+	//   REST: GET /v1/user
 	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersResponse, error)
 	// CreateUser 创建用户（租户内）。
-	//
-	//	REST: POST /v1/user
+	//   REST: POST /v1/user
 	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*CreateUserResponse, error)
 	// UpdateUser 更新用户。
-	//
-	//	REST: PUT /v1/user/{id}
+	//   REST: PUT /v1/user/{id}
 	UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*UpdateUserResponse, error)
 	// DeleteUser 删除用户。
-	//
-	//	REST: DELETE /v1/user/{id}
+	//   REST: DELETE /v1/user/{id}
 	DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*DeleteUserResponse, error)
 }
 
@@ -127,26 +121,20 @@ func (c *userServiceClient) DeleteUser(ctx context.Context, in *DeleteUserReques
 // ListUsers 接管 GET /v1/users（对象列表），避免 gateway 路由重复注册。
 type UserServiceServer interface {
 	// GetUser 取用户。
-	//
-	//	REST: GET /v1/user/{id}
-	//
+	//   REST: GET /v1/user/{id}
 	// REST 单数段与 gRPC DefaultGRPCObject("UserService/...")="user" 同源。
 	GetUser(context.Context, *GetUserRequest) (*GetUserResponse, error)
 	// ListUsers 列出当前租户用户（多租户隔离验证点，对象列表版本）。
-	//
-	//	REST: GET /v1/user
+	//   REST: GET /v1/user
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
 	// CreateUser 创建用户（租户内）。
-	//
-	//	REST: POST /v1/user
+	//   REST: POST /v1/user
 	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	// UpdateUser 更新用户。
-	//
-	//	REST: PUT /v1/user/{id}
+	//   REST: PUT /v1/user/{id}
 	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 	// DeleteUser 删除用户。
-	//
-	//	REST: DELETE /v1/user/{id}
+	//   REST: DELETE /v1/user/{id}
 	DeleteUser(context.Context, *DeleteUserRequest) (*DeleteUserResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }

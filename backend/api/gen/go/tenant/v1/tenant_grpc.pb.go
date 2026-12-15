@@ -41,27 +41,21 @@ const (
 // 租户管理是平台侧操作：REST/gRPC 路由仅授予 platform:admin 角色（casbin 策略）。
 type TenantServiceClient interface {
 	// GetTenant 取租户。
-	//
-	//	REST: GET /v1/tenant/{id}
-	//
+	//   REST: GET /v1/tenant/{id}
 	// 注意 REST 用单数段：DefaultHTTPObject 取首资源段（"tenant"），与 gRPC
 	// DefaultGRPCObject("TenantService/...")="tenant" 同源（归一化，策略单写）。
 	GetTenant(ctx context.Context, in *GetTenantRequest, opts ...grpc.CallOption) (*GetTenantResponse, error)
 	// ListTenants 列出租户（平台上下文，跨租户全量）。
-	//
-	//	REST: GET /v1/tenant
+	//   REST: GET /v1/tenant
 	ListTenants(ctx context.Context, in *ListTenantsRequest, opts ...grpc.CallOption) (*ListTenantsResponse, error)
 	// CreateTenant 创建租户。
-	//
-	//	REST: POST /v1/tenant
+	//   REST: POST /v1/tenant
 	CreateTenant(ctx context.Context, in *CreateTenantRequest, opts ...grpc.CallOption) (*CreateTenantResponse, error)
 	// UpdateTenant 更新租户。
-	//
-	//	REST: PUT /v1/tenant/{id}
+	//   REST: PUT /v1/tenant/{id}
 	UpdateTenant(ctx context.Context, in *UpdateTenantRequest, opts ...grpc.CallOption) (*UpdateTenantResponse, error)
 	// DeleteTenant 删除租户。
-	//
-	//	REST: DELETE /v1/tenant/{id}
+	//   REST: DELETE /v1/tenant/{id}
 	DeleteTenant(ctx context.Context, in *DeleteTenantRequest, opts ...grpc.CallOption) (*DeleteTenantResponse, error)
 }
 
@@ -138,27 +132,21 @@ func (c *tenantServiceClient) DeleteTenant(ctx context.Context, in *DeleteTenant
 // 租户管理是平台侧操作：REST/gRPC 路由仅授予 platform:admin 角色（casbin 策略）。
 type TenantServiceServer interface {
 	// GetTenant 取租户。
-	//
-	//	REST: GET /v1/tenant/{id}
-	//
+	//   REST: GET /v1/tenant/{id}
 	// 注意 REST 用单数段：DefaultHTTPObject 取首资源段（"tenant"），与 gRPC
 	// DefaultGRPCObject("TenantService/...")="tenant" 同源（归一化，策略单写）。
 	GetTenant(context.Context, *GetTenantRequest) (*GetTenantResponse, error)
 	// ListTenants 列出租户（平台上下文，跨租户全量）。
-	//
-	//	REST: GET /v1/tenant
+	//   REST: GET /v1/tenant
 	ListTenants(context.Context, *ListTenantsRequest) (*ListTenantsResponse, error)
 	// CreateTenant 创建租户。
-	//
-	//	REST: POST /v1/tenant
+	//   REST: POST /v1/tenant
 	CreateTenant(context.Context, *CreateTenantRequest) (*CreateTenantResponse, error)
 	// UpdateTenant 更新租户。
-	//
-	//	REST: PUT /v1/tenant/{id}
+	//   REST: PUT /v1/tenant/{id}
 	UpdateTenant(context.Context, *UpdateTenantRequest) (*UpdateTenantResponse, error)
 	// DeleteTenant 删除租户。
-	//
-	//	REST: DELETE /v1/tenant/{id}
+	//   REST: DELETE /v1/tenant/{id}
 	DeleteTenant(context.Context, *DeleteTenantRequest) (*DeleteTenantResponse, error)
 	mustEmbedUnimplementedTenantServiceServer()
 }

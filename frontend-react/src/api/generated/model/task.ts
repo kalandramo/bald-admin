@@ -3,11 +3,12 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
+import type { TaskType } from './taskType';
 
 export interface Task {
   id?: string;
   type_name?: string;
-  type?: string;
+  type?: TaskType;
   cron_spec?: string;
   task_payload?: string;
   enable?: boolean;

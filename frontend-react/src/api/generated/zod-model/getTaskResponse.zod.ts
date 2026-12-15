@@ -3,11 +3,12 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
+import type { GetTaskResponseType } from './getTaskResponseType.zod';
 
 export interface GetTaskResponse {
   id?: string;
   type_name?: string;
-  type?: string;
+  type?: GetTaskResponseType;
   cron_spec?: string;
   task_payload?: string;
   enable?: boolean;

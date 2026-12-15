@@ -3,11 +3,12 @@
  * Do not edit manually.
  * OpenAPI spec version: 0.0.1
  */
+import type { CreateTaskRequestType } from './createTaskRequestType.zod';
 
 export interface CreateTaskRequest {
   id?: string;
   type_name?: string;
-  type?: string;
+  type?: CreateTaskRequestType;
   cron_spec?: string;
   task_payload?: string;
   enable?: boolean;

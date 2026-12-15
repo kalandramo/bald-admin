@@ -51,16 +51,13 @@ type FileServiceClient interface {
 	// + 二进制 mime）由手写逃生口承载——protojson 编码不适用于原始流。
 	DownloadFile(ctx context.Context, in *DownloadFileRequest, opts ...grpc.CallOption) (*DownloadFileResponse, error)
 	// GetFile 取文件元数据。
-	//
-	//	REST: GET /v1/file/{id}
+	//   REST: GET /v1/file/{id}
 	GetFile(ctx context.Context, in *GetFileRequest, opts ...grpc.CallOption) (*GetFileResponse, error)
 	// ListFiles 列出文件（租户过滤自动；原始文件名/内容类型过滤）。
-	//
-	//	REST: GET /v1/file
+	//   REST: GET /v1/file
 	ListFiles(ctx context.Context, in *ListFilesRequest, opts ...grpc.CallOption) (*ListFilesResponse, error)
 	// DeleteFile 删除文件（先删对象，再删元数据）。
-	//
-	//	REST: DELETE /v1/file/{id}
+	//   REST: DELETE /v1/file/{id}
 	DeleteFile(ctx context.Context, in *DeleteFileRequest, opts ...grpc.CallOption) (*DeleteFileResponse, error)
 }
 
@@ -147,16 +144,13 @@ type FileServiceServer interface {
 	// + 二进制 mime）由手写逃生口承载——protojson 编码不适用于原始流。
 	DownloadFile(context.Context, *DownloadFileRequest) (*DownloadFileResponse, error)
 	// GetFile 取文件元数据。
-	//
-	//	REST: GET /v1/file/{id}
+	//   REST: GET /v1/file/{id}
 	GetFile(context.Context, *GetFileRequest) (*GetFileResponse, error)
 	// ListFiles 列出文件（租户过滤自动；原始文件名/内容类型过滤）。
-	//
-	//	REST: GET /v1/file
+	//   REST: GET /v1/file
 	ListFiles(context.Context, *ListFilesRequest) (*ListFilesResponse, error)
 	// DeleteFile 删除文件（先删对象，再删元数据）。
-	//
-	//	REST: DELETE /v1/file/{id}
+	//   REST: DELETE /v1/file/{id}
 	DeleteFile(context.Context, *DeleteFileRequest) (*DeleteFileResponse, error)
 	mustEmbedUnimplementedFileServiceServer()
 }

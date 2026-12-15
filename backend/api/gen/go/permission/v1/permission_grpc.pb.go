@@ -44,38 +44,29 @@ const (
 // 管理面操作仅授予 admin 角色（策略本身也数据化于 RolePolicy 表）。
 type PermissionServiceClient interface {
 	// GetPermission 取权限点。
-	//
-	//	REST: GET /v1/permission/{id}
-	//
+	//   REST: GET /v1/permission/{id}
 	// 单数路径段与 DefaultGRPCObject("PermissionService/...")="permission" 同源。
 	GetPermission(ctx context.Context, in *GetPermissionRequest, opts ...grpc.CallOption) (*GetPermissionResponse, error)
 	// ListPermissions 列出权限点。
-	//
-	//	REST: GET /v1/permission
+	//   REST: GET /v1/permission
 	ListPermissions(ctx context.Context, in *ListPermissionsRequest, opts ...grpc.CallOption) (*ListPermissionsResponse, error)
 	// CreatePermission 创建权限点（ID 即权限码，如 "tenant:list"）。
-	//
-	//	REST: POST /v1/permission
+	//   REST: POST /v1/permission
 	CreatePermission(ctx context.Context, in *CreatePermissionRequest, opts ...grpc.CallOption) (*CreatePermissionResponse, error)
 	// UpdatePermission 更新权限点（空值字段不改）。
-	//
-	//	REST: PUT /v1/permission/{id}
+	//   REST: PUT /v1/permission/{id}
 	UpdatePermission(ctx context.Context, in *UpdatePermissionRequest, opts ...grpc.CallOption) (*UpdatePermissionResponse, error)
 	// DeletePermission 删除权限点（仅元数据；不联动 Role.Perms/RolePolicy）。
-	//
-	//	REST: DELETE /v1/permission/{id}
+	//   REST: DELETE /v1/permission/{id}
 	DeletePermission(ctx context.Context, in *DeletePermissionRequest, opts ...grpc.CallOption) (*DeletePermissionResponse, error)
 	// ListRolePolicies 列出角色策略（casbin p 行全量）。
-	//
-	//	REST: GET /v1/permission/policy
+	//   REST: GET /v1/permission/policy
 	ListRolePolicies(ctx context.Context, in *ListRolePoliciesRequest, opts ...grpc.CallOption) (*ListRolePoliciesResponse, error)
 	// CreateRolePolicy 新增角色策略行（重启后经数据化装载生效；本子集不做运行期热重载）。
-	//
-	//	REST: POST /v1/permission/policy
+	//   REST: POST /v1/permission/policy
 	CreateRolePolicy(ctx context.Context, in *CreateRolePolicyRequest, opts ...grpc.CallOption) (*CreateRolePolicyResponse, error)
 	// DeleteRolePolicy 删除角色策略行（同上，重启生效）。
-	//
-	//	REST: DELETE /v1/permission/policy/{id}
+	//   REST: DELETE /v1/permission/policy/{id}
 	DeleteRolePolicy(ctx context.Context, in *DeleteRolePolicyRequest, opts ...grpc.CallOption) (*DeleteRolePolicyResponse, error)
 }
 
@@ -182,38 +173,29 @@ func (c *permissionServiceClient) DeleteRolePolicy(ctx context.Context, in *Dele
 // 管理面操作仅授予 admin 角色（策略本身也数据化于 RolePolicy 表）。
 type PermissionServiceServer interface {
 	// GetPermission 取权限点。
-	//
-	//	REST: GET /v1/permission/{id}
-	//
+	//   REST: GET /v1/permission/{id}
 	// 单数路径段与 DefaultGRPCObject("PermissionService/...")="permission" 同源。
 	GetPermission(context.Context, *GetPermissionRequest) (*GetPermissionResponse, error)
 	// ListPermissions 列出权限点。
-	//
-	//	REST: GET /v1/permission
+	//   REST: GET /v1/permission
 	ListPermissions(context.Context, *ListPermissionsRequest) (*ListPermissionsResponse, error)
 	// CreatePermission 创建权限点（ID 即权限码，如 "tenant:list"）。
-	//
-	//	REST: POST /v1/permission
+	//   REST: POST /v1/permission
 	CreatePermission(context.Context, *CreatePermissionRequest) (*CreatePermissionResponse, error)
 	// UpdatePermission 更新权限点（空值字段不改）。
-	//
-	//	REST: PUT /v1/permission/{id}
+	//   REST: PUT /v1/permission/{id}
 	UpdatePermission(context.Context, *UpdatePermissionRequest) (*UpdatePermissionResponse, error)
 	// DeletePermission 删除权限点（仅元数据；不联动 Role.Perms/RolePolicy）。
-	//
-	//	REST: DELETE /v1/permission/{id}
+	//   REST: DELETE /v1/permission/{id}
 	DeletePermission(context.Context, *DeletePermissionRequest) (*DeletePermissionResponse, error)
 	// ListRolePolicies 列出角色策略（casbin p 行全量）。
-	//
-	//	REST: GET /v1/permission/policy
+	//   REST: GET /v1/permission/policy
 	ListRolePolicies(context.Context, *ListRolePoliciesRequest) (*ListRolePoliciesResponse, error)
 	// CreateRolePolicy 新增角色策略行（重启后经数据化装载生效；本子集不做运行期热重载）。
-	//
-	//	REST: POST /v1/permission/policy
+	//   REST: POST /v1/permission/policy
 	CreateRolePolicy(context.Context, *CreateRolePolicyRequest) (*CreateRolePolicyResponse, error)
 	// DeleteRolePolicy 删除角色策略行（同上，重启生效）。
-	//
-	//	REST: DELETE /v1/permission/policy/{id}
+	//   REST: DELETE /v1/permission/policy/{id}
 	DeleteRolePolicy(context.Context, *DeleteRolePolicyRequest) (*DeleteRolePolicyResponse, error)
 	mustEmbedUnimplementedPermissionServiceServer()
 }

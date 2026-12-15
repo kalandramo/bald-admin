@@ -35,8 +35,7 @@ const (
 // 单点故障导致整个监控页不可用。
 type RedisCacheMonitorServiceClient interface {
 	// GetRedisCacheMonitor 查询 Redis 缓存监控信息。
-	//
-	//	REST: GET /v1/redis-cache-monitor
+	//   REST: GET /v1/redis-cache-monitor
 	GetRedisCacheMonitor(ctx context.Context, in *GetRedisCacheMonitorRequest, opts ...grpc.CallOption) (*RedisCacheMonitorInfo, error)
 }
 
@@ -71,8 +70,7 @@ func (c *redisCacheMonitorServiceClient) GetRedisCacheMonitor(ctx context.Contex
 // 单点故障导致整个监控页不可用。
 type RedisCacheMonitorServiceServer interface {
 	// GetRedisCacheMonitor 查询 Redis 缓存监控信息。
-	//
-	//	REST: GET /v1/redis-cache-monitor
+	//   REST: GET /v1/redis-cache-monitor
 	GetRedisCacheMonitor(context.Context, *GetRedisCacheMonitorRequest) (*RedisCacheMonitorInfo, error)
 	mustEmbedUnimplementedRedisCacheMonitorServiceServer()
 }

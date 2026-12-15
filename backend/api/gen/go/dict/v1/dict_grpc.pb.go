@@ -37,26 +37,20 @@ const (
 // 展示属性可更新；删除类型级联删除其全部条目并失效对应缓存。
 type DictTypeServiceClient interface {
 	// GetDictType 取字典类型。
-	//
-	//	REST: GET /v1/dict_type/{id}
-	//
+	//   REST: GET /v1/dict_type/{id}
 	// 单数路径段与 DefaultGRPCObject("DictTypeService/...")="dict_type" 同源。
 	GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...grpc.CallOption) (*GetDictTypeResponse, error)
 	// ListDictTypes 列出调用方租户的字典类型（SortOrder 升序）。
-	//
-	//	REST: GET /v1/dict_type
+	//   REST: GET /v1/dict_type
 	ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...grpc.CallOption) (*ListDictTypesResponse, error)
 	// CreateDictType 创建字典类型（ID 即类型编码；默认启用）。
-	//
-	//	REST: POST /v1/dict_type
+	//   REST: POST /v1/dict_type
 	CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...grpc.CallOption) (*CreateDictTypeResponse, error)
 	// UpdateDictType 更新字典类型（空值字段不改；type_code 不可变）。
-	//
-	//	REST: PUT /v1/dict_type/{id}
+	//   REST: PUT /v1/dict_type/{id}
 	UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...grpc.CallOption) (*UpdateDictTypeResponse, error)
 	// DeleteDictType 删除字典类型（级联删除其全部条目 + 失效缓存）。
-	//
-	//	REST: DELETE /v1/dict_type/{id}
+	//   REST: DELETE /v1/dict_type/{id}
 	DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...grpc.CallOption) (*DeleteDictTypeResponse, error)
 }
 
@@ -129,26 +123,20 @@ func (c *dictTypeServiceClient) DeleteDictType(ctx context.Context, in *DeleteDi
 // 展示属性可更新；删除类型级联删除其全部条目并失效对应缓存。
 type DictTypeServiceServer interface {
 	// GetDictType 取字典类型。
-	//
-	//	REST: GET /v1/dict_type/{id}
-	//
+	//   REST: GET /v1/dict_type/{id}
 	// 单数路径段与 DefaultGRPCObject("DictTypeService/...")="dict_type" 同源。
 	GetDictType(context.Context, *GetDictTypeRequest) (*GetDictTypeResponse, error)
 	// ListDictTypes 列出调用方租户的字典类型（SortOrder 升序）。
-	//
-	//	REST: GET /v1/dict_type
+	//   REST: GET /v1/dict_type
 	ListDictTypes(context.Context, *ListDictTypesRequest) (*ListDictTypesResponse, error)
 	// CreateDictType 创建字典类型（ID 即类型编码；默认启用）。
-	//
-	//	REST: POST /v1/dict_type
+	//   REST: POST /v1/dict_type
 	CreateDictType(context.Context, *CreateDictTypeRequest) (*CreateDictTypeResponse, error)
 	// UpdateDictType 更新字典类型（空值字段不改；type_code 不可变）。
-	//
-	//	REST: PUT /v1/dict_type/{id}
+	//   REST: PUT /v1/dict_type/{id}
 	UpdateDictType(context.Context, *UpdateDictTypeRequest) (*UpdateDictTypeResponse, error)
 	// DeleteDictType 删除字典类型（级联删除其全部条目 + 失效缓存）。
-	//
-	//	REST: DELETE /v1/dict_type/{id}
+	//   REST: DELETE /v1/dict_type/{id}
 	DeleteDictType(context.Context, *DeleteDictTypeRequest) (*DeleteDictTypeResponse, error)
 	mustEmbedUnimplementedDictTypeServiceServer()
 }
@@ -334,25 +322,20 @@ const (
 // "<type_code>:<entry_value>"；ListEntries 是 Cache-Aside 的消费点。
 type DictEntryServiceClient interface {
 	// GetDictEntry 取字典项。
-	//
-	//	REST: GET /v1/dict_entry/{id}
+	//   REST: GET /v1/dict_entry/{id}
 	GetDictEntry(ctx context.Context, in *GetDictEntryRequest, opts ...grpc.CallOption) (*GetDictEntryResponse, error)
 	// ListDictEntries 列出字典项（SortOrder 升序）。type_code 非空时走 Cache-Aside
 	// （键含租户，未命中回填）；空则全量直连（跨类型聚合不缓存）。
-	//
-	//	REST: GET /v1/dict_entry?type_code=gender
+	//   REST: GET /v1/dict_entry?type_code=gender
 	ListDictEntries(ctx context.Context, in *ListDictEntriesRequest, opts ...grpc.CallOption) (*ListDictEntriesResponse, error)
 	// CreateDictEntry 创建字典项（校验类型存在；type_code:value 组合唯一）。
-	//
-	//	REST: POST /v1/dict_entry
+	//   REST: POST /v1/dict_entry
 	CreateDictEntry(ctx context.Context, in *CreateDictEntryRequest, opts ...grpc.CallOption) (*CreateDictEntryResponse, error)
 	// UpdateDictEntry 更新字典项展示属性（type_code/value 业务键不可变）。
-	//
-	//	REST: PUT /v1/dict_entry/{id}
+	//   REST: PUT /v1/dict_entry/{id}
 	UpdateDictEntry(ctx context.Context, in *UpdateDictEntryRequest, opts ...grpc.CallOption) (*UpdateDictEntryResponse, error)
 	// DeleteDictEntry 删除字典项。
-	//
-	//	REST: DELETE /v1/dict_entry/{id}
+	//   REST: DELETE /v1/dict_entry/{id}
 	DeleteDictEntry(ctx context.Context, in *DeleteDictEntryRequest, opts ...grpc.CallOption) (*DeleteDictEntryResponse, error)
 }
 
@@ -422,25 +405,20 @@ func (c *dictEntryServiceClient) DeleteDictEntry(ctx context.Context, in *Delete
 // "<type_code>:<entry_value>"；ListEntries 是 Cache-Aside 的消费点。
 type DictEntryServiceServer interface {
 	// GetDictEntry 取字典项。
-	//
-	//	REST: GET /v1/dict_entry/{id}
+	//   REST: GET /v1/dict_entry/{id}
 	GetDictEntry(context.Context, *GetDictEntryRequest) (*GetDictEntryResponse, error)
 	// ListDictEntries 列出字典项（SortOrder 升序）。type_code 非空时走 Cache-Aside
 	// （键含租户，未命中回填）；空则全量直连（跨类型聚合不缓存）。
-	//
-	//	REST: GET /v1/dict_entry?type_code=gender
+	//   REST: GET /v1/dict_entry?type_code=gender
 	ListDictEntries(context.Context, *ListDictEntriesRequest) (*ListDictEntriesResponse, error)
 	// CreateDictEntry 创建字典项（校验类型存在；type_code:value 组合唯一）。
-	//
-	//	REST: POST /v1/dict_entry
+	//   REST: POST /v1/dict_entry
 	CreateDictEntry(context.Context, *CreateDictEntryRequest) (*CreateDictEntryResponse, error)
 	// UpdateDictEntry 更新字典项展示属性（type_code/value 业务键不可变）。
-	//
-	//	REST: PUT /v1/dict_entry/{id}
+	//   REST: PUT /v1/dict_entry/{id}
 	UpdateDictEntry(context.Context, *UpdateDictEntryRequest) (*UpdateDictEntryResponse, error)
 	// DeleteDictEntry 删除字典项。
-	//
-	//	REST: DELETE /v1/dict_entry/{id}
+	//   REST: DELETE /v1/dict_entry/{id}
 	DeleteDictEntry(context.Context, *DeleteDictEntryRequest) (*DeleteDictEntryResponse, error)
 	mustEmbedUnimplementedDictEntryServiceServer()
 }

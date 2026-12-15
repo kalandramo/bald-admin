@@ -11,7 +11,7 @@ export const TaskServiceListTasksResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.string().optional(),
   "type_name": zod.string().optional(),
-  "type": zod.string().optional(),
+  "type": zod.enum(['TASK_TYPE_UNSPECIFIED', 'PERIODIC', 'DELAY', 'WAIT_RESULT']).optional(),
   "cron_spec": zod.string().optional(),
   "task_payload": zod.string().optional(),
   "enable": zod.boolean().optional(),
@@ -25,7 +25,7 @@ export const TaskServiceListTasksResponse = zod.object({
 export const TaskServiceCreateTaskBody = zod.object({
   "id": zod.string().optional(),
   "type_name": zod.string().optional(),
-  "type": zod.string().optional(),
+  "type": zod.enum(['TASK_TYPE_UNSPECIFIED', 'PERIODIC', 'DELAY', 'WAIT_RESULT']).optional(),
   "cron_spec": zod.string().optional(),
   "task_payload": zod.string().optional(),
   "enable": zod.boolean().optional(),
@@ -37,7 +37,7 @@ export const TaskServiceCreateTaskBody = zod.object({
 export const TaskServiceCreateTaskResponse = zod.object({
   "id": zod.string().optional(),
   "type_name": zod.string().optional(),
-  "type": zod.string().optional(),
+  "type": zod.enum(['TASK_TYPE_UNSPECIFIED', 'PERIODIC', 'DELAY', 'WAIT_RESULT']).optional(),
   "cron_spec": zod.string().optional(),
   "task_payload": zod.string().optional(),
   "enable": zod.boolean().optional(),
@@ -74,7 +74,7 @@ export const TaskServiceGetTaskParams = zod.object({
 export const TaskServiceGetTaskResponse = zod.object({
   "id": zod.string().optional(),
   "type_name": zod.string().optional(),
-  "type": zod.string().optional(),
+  "type": zod.enum(['TASK_TYPE_UNSPECIFIED', 'PERIODIC', 'DELAY', 'WAIT_RESULT']).optional(),
   "cron_spec": zod.string().optional(),
   "task_payload": zod.string().optional(),
   "enable": zod.boolean().optional(),
@@ -91,7 +91,7 @@ export const TaskServiceUpdateTaskParams = zod.object({
 export const TaskServiceUpdateTaskBody = zod.object({
   "type_name": zod.string().optional(),
   "id": zod.string().optional(),
-  "type": zod.string().optional(),
+  "type": zod.enum(['TASK_TYPE_UNSPECIFIED', 'PERIODIC', 'DELAY', 'WAIT_RESULT']).optional(),
   "cron_spec": zod.string().optional(),
   "task_payload": zod.string().optional(),
   "enable": zod.boolean().optional(),

@@ -75,10 +75,27 @@ service TaskService {
   }
 }
 
+// TaskType 任务类型。此前 `type` 是自由字符串，封闭集只活在后端
+// taskbiz.TypePeriodic/Delay/WaitResult 三个常量里——生成物给不出枚举，前端只能
+// 手写一份并标注来源（D2 的例外）。改成 enum 后封闭集进入契约。
+//
+// **值名刻意不带 TASK_TYPE_ 前缀**（与 STANDARD lint 的 ENUM_VALUE_PREFIX 冲突，
+// buf.yaml 已登记 except）：wire 上 protojson 用**值名**序列化，保持裸名才能与
+// 已发布形态逐字一致——`"PERIODIC"` 仍是 `"PERIODIC"`，存量数据、前端与既有
+// 消费者零改动。若改成 `TASK_TYPE_PERIODIC`，wire 会跟着变，那是一次真实的
+// 破坏性变更（DB 里存的也是裸名），超出「把封闭集写进契约」的范围。
+enum TaskType {
+  // 未指定：创建时视为非法（400），更新时表示「不改」。
+  TASK_TYPE_UNSPECIFIED = 0;
+  PERIODIC = 1;
+  DELAY = 2;
+  WAIT_RESULT = 3;
+}
+
 message Task {
   string id = 1;
   string type_name = 2;
-  string type = 3;
+  TaskType type = 3;
   string cron_spec = 4;
   string task_payload = 5;
   bool enable = 6;
@@ -91,7 +108,7 @@ message Task {
 message CreateTaskRequest {
   string id = 1;
   string type_name = 2;
-  string type = 3;
+  TaskType type = 3;
   string cron_spec = 4;
   string task_payload = 5;
   bool enable = 6;
@@ -103,7 +120,7 @@ message CreateTaskRequest {
 message CreateTaskResponse {
   string id = 1;
   string type_name = 2;
-  string type = 3;
+  TaskType type = 3;
   string cron_spec = 4;
   string task_payload = 5;
   bool enable = 6;
@@ -156,7 +173,7 @@ message GetTaskRequest {
 message GetTaskResponse {
   string id = 1;
   string type_name = 2;
-  string type = 3;
+  TaskType type = 3;
   string cron_spec = 4;
   string task_payload = 5;
   bool enable = 6;
@@ -169,7 +186,7 @@ message GetTaskResponse {
 message UpdateTaskRequest {
   string type_name = 1;
   string id = 2;
-  string type = 3;
+  TaskType type = 3;
   string cron_spec = 4;
   string task_payload = 5;
   bool enable = 6;
